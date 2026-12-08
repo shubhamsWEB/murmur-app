@@ -25,8 +25,21 @@
         "url": "https://github.com/shubhamsWEB/murmur-app",
         "wellKnown": "https://github.com/shubhamsWEB/murmur-app/blob/main/.well-known/funding-manifest-urls"
       },
-      "licenses": ["spdx:MIT"],
-      "tags": ["voice-assistant", "speech-recognition", "dictation", "accessibility", "productivity", "macos", "windows", "indian-languages", "local-first", "meeting-notes"]
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "voice-assistant",
+        "speech-recognition",
+        "dictation",
+        "accessibility",
+        "productivity",
+        "macos",
+        "windows",
+        "indian-languages",
+        "local-first",
+        "meeting-notes"
+      ]
     }
   ],
   "funding": {
@@ -43,11 +56,13 @@
         "guid": "murmur-2027-h1",
         "status": "active",
         "name": "Murmur development, January to June 2027",
-        "description": "Six months of work, paid by milestone. By 31 Jan 2027: meetings in any language released on Mac and Windows (each side's language detected, lines translated, notes in your language), with release notes and automated checks in the repo. By 31 Mar 2027: a signed Windows installer that runs without a SmartScreen warning, and starter issues for new contributors. By 30 Jun 2027: an English and Hindi Parakeet model that runs on the device, released with a model card and word error rates on a public test set. Budget: maintainer stipend for part-time work alongside a full-time job, INR 1,80,000; GPU time to fine-tune and evaluate the model, INR 90,000; recording and checking the public test set, INR 20,000; Windows code-signing certificate for two years, INR 10,000.",
+        "description": "Jan to Jun 2027, paid by milestone. 31 Jan: meetings in any language on Mac and Windows. 31 Mar: a signed Windows installer and starter issues for contributors. 30 Jun: an English and Hindi Parakeet model that runs on the device, with a public test set and word error rates. Budget in INR: part-time maintainer stipend 180,000; GPU time 90,000; test set 20,000; Windows code-signing certificate 10,000.",
         "amount": 300000,
         "currency": "INR",
         "frequency": "one-time",
-        "channels": ["email"]
+        "channels": [
+          "email"
+        ]
       }
     ],
     "history": []
