@@ -73,7 +73,7 @@ enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
     }
 
@@ -94,6 +94,10 @@ enum DebugHooks {
         }
         if let folder = defaults.string(forKey: "debugVoices") {
             return voices(in: folder)
+        }
+        if defaults.string(forKey: "debugRecords") != nil || defaults.string(forKey: "debugImport") != nil
+            || defaults.string(forKey: "debugInterpret") != nil {
+            return records(app)
         }
         if let folder = defaults.string(forKey: "debugMeeting") {
             return meetingScript(in: folder, app)
@@ -556,6 +560,73 @@ enum DebugHooks {
             await app.dictation.meeting.runScript(files, nameRest: defaults.bool(forKey: "debugMeetingNameRest"),
                                                   remember: keep)
             log(String(format: "meeting script: finished in %.1f s", Date().timeIntervalSince(started)))
+            if defaults.bool(forKey: "debugQuit") { NSApp.terminate(nil) }
+        }
+    }
+
+    /// Meeting records (Phase 2). `-debugRecords FOLDER`: its recordings through meeting notes as one scripted meeting
+    /// (as -debugMeeting), its sound kept, then the saved meeting checked (`MeetingMode.checkRecord`): sound, line
+    /// times, renaming, exports, playing back, transcribing again. `-debugRecords ID` (a saved meeting's id, such as
+    /// 2026-11-24T14-30-05): only the check, for a real meeting. `-debugImport FILE[|FILE…]`: recordings imported (on
+    /// the second MeetingMode, as from the Meetings page), at the same time as the scripted meeting when both are given,
+    /// then checked too. The notes are checked as well (`MeetingMode.checkNotes`), against expected-notes.json in the
+    /// scripted meeting's folder when there is one, and its languages and translations against
+    /// expected-languages.json (`MeetingMode.checkLanguages`); `-debugLiveNotes YES` updates them live along the way, and
+    /// `-debugNotesPartMinutes N` writes the final notes of anything longer than N minutes in parts of N minutes.
+    /// Logs "record check: …" lines; quits with -debugQuit YES.
+    private static func records(_ app: AppController) {
+        let defaults = UserDefaults.standard
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            var checks: [String] = []
+            // Several recordings, one after another: "a.m4a|b.m4a".
+            let files = (defaults.string(forKey: "debugImport") ?? "").split(separator: "|").map(String.init)
+            let importing = Task { @MainActor () -> [String] in
+                var ids: [String] = []
+                let worker = app.dictation.makeMeetingWorker()
+                for file in files {
+                    let url = URL(fileURLWithPath: (file as NSString).expandingTildeInPath)
+                    let started = Date()
+                    do {
+                        let record = try await worker.importRecording(url) { _ in }
+                        log(String(format: "record check: import of %@ took %.0f s for %.0f s of sound (%.1f× real time), %d lines, %d speakers",
+                                   url.lastPathComponent, Date().timeIntervalSince(started), record.duration,
+                                   record.duration / max(1, Date().timeIntervalSince(started)), record.lines.count,
+                                   record.speakers.count))
+                        ids.append(record.id)
+                    } catch {
+                        log("record check: FAIL import of \(url.lastPathComponent): \(error.localizedDescription)")
+                    }
+                }
+                return ids
+            }
+            if let target = defaults.string(forKey: "debugRecords") {
+                let url = URL(fileURLWithPath: (target as NSString).expandingTildeInPath)
+                var isFolder: ObjCBool = false
+                if FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue {
+                    let files = ((try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? [])
+                        .filter { ["wav", "aiff", "aif", "m4a", "caf"].contains($0.pathExtension.lowercased()) }
+                        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+                    // What it must come to, when the folder says (expected-notes.json, expected-languages.json).
+                    if let saved = await app.dictation.meeting.runScript(files) {
+                        checks += await app.dictation.meeting.checkRecord(saved.deletingLastPathComponent().lastPathComponent,
+                                                                          expected: url)
+                    }
+                } else {
+                    checks += await app.dictation.meeting.checkRecord(target)
+                }
+            }
+            for id in await importing.value {
+                checks += await app.dictation.meeting.checkRecord(id)
+            }
+            // `-debugInterpret FILE -debugInterpretInto hi`: one press through the interpreter (Phase 5).
+            if let press = defaults.string(forKey: "debugInterpret") {
+                checks += await app.dictation.meeting.checkInterpreter(
+                    URL(fileURLWithPath: (press as NSString).expandingTildeInPath),
+                    into: defaults.string(forKey: "debugInterpretInto") ?? "hi")
+            }
+            let failed = checks.filter { $0.hasPrefix("FAIL") }.count
+            log("record check: done, \(checks.filter { $0.hasPrefix("PASS") }.count) passed, \(failed) failed")
             if defaults.bool(forKey: "debugQuit") { NSApp.terminate(nil) }
         }
     }

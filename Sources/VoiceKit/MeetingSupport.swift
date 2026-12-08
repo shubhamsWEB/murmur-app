@@ -136,26 +136,60 @@ enum ShareCheck {
     }
 }
 
-/// ⌥⌘↩ while meeting notes run: answer what was just said now, without waiting. A system-wide hotkey (Carbon's,
-/// which needs no permission), registered only while notes run. Murmur's other hotkey handler sees the presses
-/// that aren't this one.
+/// ⌥⌘↩ while meeting notes run: answer what was just said now, without waiting; ⌃⌥S: where live translations show.
+/// System-wide hotkeys (Carbon's, which need no permission), registered only while notes run. Murmur's other hotkey
+/// handler sees the presses that aren't these.
 @MainActor
 final class MeetingHotkey {
-    static let display = "⌥⌘↩"
+    enum Key {
+        /// ⌥⌘↩, ⌃⌥S, ⌃⌥Space (interpreting's talk key, held).
+        case answer, subtitles, talk
+
+        var code: UInt32 {
+            switch self {
+            case .answer: return UInt32(kVK_Return)
+            case .subtitles: return UInt32(kVK_ANSI_S)
+            case .talk: return UInt32(kVK_Space)
+            }
+        }
+        var modifiers: UInt32 { self == .answer ? UInt32(cmdKey | optionKey) : UInt32(controlKey | optionKey) }
+        var number: UInt32 {
+            switch self {
+            case .answer: return 1
+            case .subtitles: return 2
+            case .talk: return 3
+            }
+        }
+        var display: String {
+            switch self {
+            case .answer: return "⌥⌘↩"
+            case .subtitles: return "⌃⌥S"
+            case .talk: return "⌃⌥Space"
+            }
+        }
+    }
+
+    static let display = Key.answer.display
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
     private let action: () -> Void
+    private let release: (() -> Void)?
+    fileprivate let number: UInt32
     nonisolated fileprivate static let signature = OSType(0x4D_45_45_54)   // "MEET"
 
-    init?(action: @escaping () -> Void) {
+    /// `release`: called when the key is let go (a key that's held).
+    init?(_ key: Key = .answer, action: @escaping () -> Void, release: (() -> Void)? = nil) {
         self.action = action
-        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        self.release = release
+        number = key.number
+        var specs = [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed)),
+                     EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased))]
         let me = Unmanaged.passUnretained(self).toOpaque()
-        guard InstallEventHandler(GetApplicationEventTarget(), meetingHotkeyPressed, 1, &spec, me, &handler) == noErr
+        guard InstallEventHandler(GetApplicationEventTarget(), meetingHotkeyPressed, release == nil ? 1 : 2, &specs, me,
+                                  &handler) == noErr
         else { return nil }
-        let id = EventHotKeyID(signature: Self.signature, id: 1)
-        let status = RegisterEventHotKey(UInt32(kVK_Return), UInt32(cmdKey | optionKey), id, GetApplicationEventTarget(),
-                                         0, &hotKey)
+        let id = EventHotKeyID(signature: Self.signature, id: key.number)
+        let status = RegisterEventHotKey(key.code, key.modifiers, id, GetApplicationEventTarget(), 0, &hotKey)
         guard status == noErr else {
             if let handler { RemoveEventHandler(handler) }
             handler = nil
@@ -170,7 +204,9 @@ final class MeetingHotkey {
         handler = nil
     }
 
-    fileprivate func fire() { action() }
+    fileprivate func fire(released: Bool) {
+        if released { release?() } else { action() }
+    }
 }
 
 /// Carbon delivers hotkey events on the main thread. Another hotkey's press goes on to the next handler.
@@ -182,8 +218,14 @@ private func meetingHotkeyPressed(_ next: EventHandlerCallRef?, _ event: EventRe
                                    MemoryLayout<EventHotKeyID>.size, nil, &id)
     guard status == noErr, id.signature == MeetingHotkey.signature else { return OSStatus(eventNotHandledErr) }
     let address = UInt(bitPattern: userData)
-    MainActor.assumeIsolated {
-        Unmanaged<MeetingHotkey>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue().fire()
+    let pressed = id.id
+    let released = GetEventKind(event) == UInt32(kEventHotKeyReleased)
+    // Each meeting hotkey has a handler: the one whose key this is answers it, the others pass it on.
+    let handled = MainActor.assumeIsolated { () -> Bool in
+        let hotkey = Unmanaged<MeetingHotkey>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue()
+        guard hotkey.number == pressed else { return false }
+        hotkey.fire(released: released)
+        return true
     }
-    return noErr
+    return handled ? noErr : OSStatus(eventNotHandledErr)
 }

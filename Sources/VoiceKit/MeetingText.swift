@@ -56,14 +56,24 @@ public struct MeetingLine: Identifiable, Sendable, Equatable {
     public var voice: Int?
     /// How long it took to say (0: not known).
     public var seconds: Double
+    /// The language it was said in ("hi"), when known, and what it says in the meeting's language, when it was
+    /// translated (Phase 4).
+    public var lang: String?
+    public var translation: String?
+    /// Said through the interpreter (Phase 5): your words, and what the call heard in their language.
+    public var interpreted: Bool
 
-    public init(id: Int, speaker: Speaker, text: String, at: Date, voice: Int? = nil, seconds: Double = 0) {
+    public init(id: Int, speaker: Speaker, text: String, at: Date, voice: Int? = nil, seconds: Double = 0,
+                lang: String? = nil, translation: String? = nil, interpreted: Bool = false) {
         self.id = id
         self.speaker = speaker
         self.text = text
         self.at = at
         self.voice = voice
         self.seconds = seconds
+        self.lang = lang
+        self.translation = translation
+        self.interpreted = interpreted
     }
 
     /// When it ended.
@@ -152,6 +162,9 @@ public enum MeetingText {
 
     /// Echo by containment: at least this share of your line is in what they said around then.
     public static let containedEcho = 0.6
+    /// …or this share, when your microphone is measured to hear the speakers (`EchoMeter`) and your line was said over
+    /// their speech for more than half of it.
+    public static let strictEcho = 0.4
 
     /// The echo comes back within this long of the call playing it.
     public static let echoSlack: TimeInterval = 6
@@ -171,12 +184,12 @@ public enum MeetingText {
     /// only sentences with next to nothing of theirs in them are yours ("Sorry, can I jump in?" said over the
     /// speakers). Mostly yours: only a long sentence that's nearly all theirs goes, because answering someone often
     /// repeats their words ("Yes, I'll share the pricing sheet").
-    public static func withoutEcho(_ mine: String, theirs: [String]) -> String? {
+    public static func withoutEcho(_ mine: String, theirs: [String], strict: Bool = false) -> String? {
         guard !theirs.isEmpty else { return mine }
         if theirs.contains(where: { isEcho(mine, of: $0) }) { return nil }
         let share = contained(mine, in: theirs)
         guard share > 0 else { return mine }
-        let mostly = share >= containedEcho
+        let mostly = share >= (strict ? strictEcho : containedEcho)
         let sentences = Self.sentences(mine)
         guard sentences.count > 1 else { return mostly ? nil : mine }
         let kept = sentences.filter { sentence in
@@ -476,4 +489,40 @@ public enum MeetingText {
         let bare = text.lowercased().trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
         return !["thank you", "thanks", "you", "bye", "uh", "um", "hmm", "mm"].contains(bare)
     }
+}
+
+/// Whether your microphone hears the call's speakers (Phase 1's measured echo gate): two running medians of your
+/// microphone's loudness, while the call is speaking and while it's quiet. On headphones they're alike; on speakers the
+/// call reaches the microphone, and while it speaks the microphone is louder: 1.6 times (about 4 dB) or more, and your
+/// lines said over their speech are held to the stricter echo check (`MeetingText.strictEcho`).
+public struct EchoMeter: Sendable, Equatable {
+    private var loud: [Float] = []
+    private var quiet: [Float] = []
+    public static let reaches: Float = 1.6
+    /// Five minutes of readings, four a second, at most; ten seconds of each before it says anything.
+    static let most = 1_200
+    static let least = 40
+
+    public init() {}
+
+    /// One reading: the microphone's level (0…1, the meters' scale: −60 to −10 dBFS) and whether the call was speaking.
+    public mutating func add(micLevel: Float, callSpeaking: Bool) {
+        let amplitude = pow(10, (max(0, min(1, micLevel)) * 50 - 60) / 20)
+        if callSpeaking {
+            loud.append(amplitude)
+            if loud.count > Self.most { loud.removeFirst(loud.count - Self.most) }
+        } else {
+            quiet.append(amplitude)
+            if quiet.count > Self.most { quiet.removeFirst(quiet.count - Self.most) }
+        }
+    }
+
+    /// How much louder the microphone is while the call speaks (nil until there are enough readings of each).
+    public var ratio: Float? {
+        guard loud.count >= Self.least, quiet.count >= Self.least else { return nil }
+        func median(_ values: [Float]) -> Float { values.sorted()[values.count / 2] }
+        return median(loud) / max(median(quiet), 0.001)
+    }
+
+    public var speakersReach: Bool { (ratio ?? 0) >= Self.reaches }
 }
