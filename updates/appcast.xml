@@ -6,15 +6,17 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.4</title>
-      <pubDate>Tue, 08 Dec 2026 17:53:28 +0000</pubDate>
-      <sparkle:version>30</sparkle:version>
-      <sparkle:shortVersionString>1.9.4</sparkle:shortVersionString>
+      <title>Murmur 1.9.5</title>
+      <pubDate>Tue, 08 Dec 2026 19:36:19 +0000</pubDate>
+      <sparkle:version>31</sparkle:version>
+      <sparkle:shortVersionString>1.9.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Dictation on the Mac keeps every word</h3>
-<p><b>Quick, everyday speech is typed whole.</b> With the English model on your Mac, dictating quickly in a normal voice could leave words out or get them wrong, while slow, careful speech came through fine. Murmur was taking out background noise before the speech model heard you, and in fluent speech it mistook your softer syllables and short words for noise. It no longer does: today's speech models are trained on everyday sound and hear you better without it.</p>
-<p><b>Long dictations keep every word.</b> A dictation longer than about 14 seconds now goes to the English and multilingual models in pieces cut at your own pauses, each heard whole. Before, the longest ones were cut at fixed points, and a word could be lost where two pieces met.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.4/Murmur-1.9.4.dmg" type="application/octet-stream" sparkle:edSignature="XZRwZQNjNJ5zLrCyHX0NakZOyIZmlzxnckd6isukSd1AI7ZNpcHh4TLIRk9DPukxU5kVzYltTGd3dVXmWjCNBQ==" length="20094546"/>
+      <description><![CDATA[<h3>Meetings on the Mac</h3>
+<p><b>Your meetings are kept.</b> Every meeting is saved with both sides of the conversation. Open one from the Meetings page to read it, play it back from any line, rename it or delete it. The Markdown in Documents › Murmur Meetings and the subtitles (SRT) stay in step when you change a meeting. If Murmur quits during a meeting, the meeting is still there when you open it again.</p>
+<p><b>Notes you can check.</b> Every topic and point in the notes shows the lines it came from, so you can see what was really said. While the meeting runs, topics already settled stay as they are, and new ones are added as the conversation moves on. Long meetings get their final notes written in parts, so nothing at the end is left out.</p>
+<p><b>Meetings in any language.</b> Murmur works out which language each side speaks and translates their lines for you, with subtitles on screen. Indian languages go through Sarvam; others through the meeting's AI or Apple Translation.</p>
+<p><b>Speak to them in their language.</b> Hold a key, speak, and Murmur says it in their language on the call. This uses BlackHole, a free virtual microphone that Murmur offers to download from its maker the first time.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.5/Murmur-1.9.5.dmg" type="application/octet-stream" sparkle:edSignature="KojJfAhlfNeRqRz7bJUVYYYQhMyy50u0C4+SpM+8PnwdLrsygvCcynfVL00gxNZBFPl7O+VhaecimTdC0Mo7BQ==" length="20888658"/>
     </item>
   </channel>
 </rss>
