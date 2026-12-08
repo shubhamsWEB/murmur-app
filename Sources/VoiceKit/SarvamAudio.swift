@@ -15,26 +15,7 @@ public enum SarvamAudio {
 
     /// The pieces of `samples` (at `rate`), in order, covering all of it.
     public static func pieces(_ samples: [Float], rate: Double = 16_000) -> [Range<Int>] {
-        let longest = Int(maxSeconds * rate), earliest = Int(earliestCut * rate)
-        guard samples.count > longest else { return samples.isEmpty ? [] : [0..<samples.count] }
-        let window = max(1, Int(0.1 * rate))   // quietness measured over 100 ms
-        var pieces: [Range<Int>] = []
-        var start = 0
-        while samples.count - start > longest {
-            // The quietest 100 ms between 15 and 28 seconds into this piece.
-            var best = start + longest, quietest = Float.greatestFiniteMagnitude
-            var position = start + earliest
-            while position + window <= start + longest {
-                var energy: Float = 0
-                for i in position..<(position + window) { energy += samples[i] * samples[i] }
-                if energy < quietest { quietest = energy; best = position + window / 2 }
-                position += window / 2
-            }
-            pieces.append(start..<best)
-            start = best
-        }
-        pieces.append(start..<samples.count)
-        return pieces
+        SpeechPieces.cuts(samples, longest: maxSeconds, earliest: earliestCut, rate: rate)
     }
 
     /// Samples (−1…1) as a 16-bit PCM mono WAV file, with `edge` seconds of silence before and after.

@@ -177,7 +177,15 @@ public actor SpeechTranscriber {
     /// the audio (off only to compare with how it was).
     public func transcribe(_ samples: [Float], vocabulary: [String] = [], pad: Bool = true) async throws -> String {
         lastNote = nil
-        if let parakeet { return try await parakeet.transcribe(samples, vocabulary: vocabulary, pad: pad) }
+        if let parakeet {
+            let text = try await parakeet.transcribe(samples, vocabulary: vocabulary, pad: pad)
+            let cuts = await parakeet.lastCuts
+            if !cuts.isEmpty {
+                lastNote = "Parakeet heard it in \(cuts.count + 1) pieces, cut at "
+                    + cuts.map { String(format: "%.1f s", $0) }.joined(separator: ", ")
+            }
+            return text
+        }
         if let whisper { return try await whisper.transcribe(samples) }
         if let sarvam {
             do {
