@@ -55,10 +55,16 @@ actor SarvamTranscriber {
 
     /// `keyterms`: names and terms to listen for (Saaras v4 only).
     func transcribe(_ samples: [Float], keyterms: [String] = []) async throws -> String {
+        try await transcribeHeard(samples, keyterms: keyterms).text
+    }
+
+    /// The words, and the language Sarvam heard them in ("hi-IN"), together: a meeting's two sides ask at once, so
+    /// `lastLanguage` could be the other side's by the time it's read.
+    func transcribeHeard(_ samples: [Float], keyterms: [String] = []) async throws -> (text: String, language: String?) {
         guard let key = Keychain.get(Self.keyAccount), !key.isEmpty else { throw Failure.noKey }
         let output = Self.output
         let pieces = SarvamAudio.pieces(samples)
-        guard !pieces.isEmpty else { return "" }
+        guard !pieces.isEmpty else { return ("", nil) }
         do {
             return try await transcribe(samples, pieces: pieces, output: output, keyterms: keyterms, key: key)
         } catch Failure.refused(let code, _) where (code == 400 || code == 422) && output != .spoken && !Self.onV3 {
@@ -70,7 +76,7 @@ actor SarvamTranscriber {
     }
 
     private func transcribe(_ samples: [Float], pieces: [Range<Int>], output: SarvamAudio.Output, keyterms: [String],
-                            key: String) async throws -> String {
+                            key: String) async throws -> (text: String, language: String?) {
         let onV3 = Self.onV3
         var fields = output.fields(onV3: onV3) + [("language_code", Self.language)]
         if output.takesKeyterms(onV3: onV3), let terms = SarvamAudio.keyterms(keyterms) { fields.append(("keyterms", terms)) }
@@ -88,8 +94,9 @@ actor SarvamTranscriber {
             return (texts, language)
         }
         lastLanguage = results.1
-        return results.0.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let text = results.0.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             .joined(separator: " ")
+        return (text, results.1)
     }
 
     /// One piece: its text, and the language Sarvam heard.

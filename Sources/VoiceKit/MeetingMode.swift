@@ -1,5 +1,6 @@
 import AgentKit
 import AppKit
+import AVFoundation
 import FluidAudio
 import Foundation
 
@@ -39,6 +40,45 @@ public final class MeetingMode {
     private var nextID = 0
     private var ticker: Timer?
     private var hotkey: MeetingHotkey?
+    private var subtitleKey: MeetingHotkey?
+    private lazy var subtitleBar = SubtitleBar(state: state)
+
+    // Languages (Phase 4).
+    /// Each side's language, as its lines settle it.
+    private var languages: [MeetingLine.Speaker: MeetingLanguage.Tracker] = [:]
+    /// A side switched to another way of transcribing, for the language it speaks.
+    private var engines: [MeetingLine.Speaker: MeetingLanguage.Engine] = [:]
+    /// This Mac's other models a side switched to, loaded when first needed (kept for the next meeting).
+    private var models: [MeetingLanguage.Engine: SpeechTranscriber] = [:]
+    /// Each side's last half minute of stretches, transcribed again when its language turns out to need another model.
+    private var recent: [MeetingLine.Speaker: [MeetingPiece]] = [:]
+    private lazy var translator = MeetingTranslator(router: router, log: log)
+    /// What each line was translated from and into ("en|words"), so it isn't asked twice.
+    private var translated: [Int: String] = [:]
+    private var translating: [Int: Task<Void, Never>] = [:]
+    /// Who translated how many lines, for the log.
+    private var translatedBy: [String: Int] = [:]
+
+    // Speaking translated into the call (Phase 5).
+    private let press = PressRecorder()
+    private var micRate: Double = 48_000
+    private var interpreter: MeetingInterpreter?
+    private lazy var voiceOut = VirtualMicOutput()
+    private var pressedAt: Date?
+    /// They were talking when you pressed: the press is dropped.
+    private var pressDropped = false
+    /// The next press is the sound test's.
+    private var testingSound = false
+
+    // The measured echo gate (Phase 1).
+    private var echo = EchoMeter()
+    /// Whether the call was speaking, four times a second, for the last minute and a half.
+    private var callSpoke: [(at: Date, speaking: Bool)] = []
+    private var speakersHeard = false
+    /// A saved meeting's notes written again in a language (without changing the setting for meetings).
+    private var notesLanguageOverride: String?
+    /// Debug runs: which recording each line of a scripted meeting came from.
+    var scriptFiles: [Int: String] = [:]
 
     // Turn-taking.
     /// The other side's lines since the last answer.
@@ -106,11 +146,32 @@ public final class MeetingMode {
     var roster: [String] = []
     /// When words were last heard from either side: a meeting you started yourself ends after long silence.
     private var lastWords = Date()
+    /// The meeting's sound as it's heard, in its folder (`keepAudio`).
+    private var callTrack: MeetingTrack?
+    private var youTrack: MeetingTrack?
+    /// When the record was last written during the meeting (it's kept every minute, so a crash loses little).
+    private var recordKept = Date()
+
+    /// The file a recording you imported came from (its name), while it's being made into a meeting.
+    private var importedName: String?
+
+    static let keepAudioKey = "meeting.keepAudio"
+
+    /// Keep each meeting's sound (on unless turned off), so it can be played back from any line and transcribed again.
+    /// Kept only on this Mac, in the meeting's folder.
+    public static var keepAudio: Bool {
+        get { UserDefaults.standard.object(forKey: keepAudioKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: keepAudioKey) }
+    }
 
     // Notes.
     private var notesTask: Task<Void, Never>?
     private var linesAtNotes = 0
     private var lastNotes = Date.distantPast
+    /// Live updates in a row whose reply wasn't JSON notes; and whether this meeting's notes went back to Markdown
+    /// (as before 1.10) because the AI couldn't give them as data.
+    private var notesMisses = 0
+    private var markdownNotes = false
 
     // Offering notes when a meeting starts.
     /// Started because a meeting app turned on the microphone: it ends when that app lets go of it.
@@ -228,6 +289,12 @@ public final class MeetingMode {
         checkedRevision = -1
         linesAtNotes = 0
         lastNotes = Date()
+        notesMisses = 0
+        markdownNotes = false
+        resetLanguages()
+        echo = EchoMeter()
+        callSpoke = []
+        speakersHeard = false
         lastVoice = nil
         linesAtNames = 0
         namesTask = nil
@@ -237,6 +304,8 @@ public final class MeetingMode {
         declined = []
         roster = []
         lastWords = Date()
+        recordKept = Date()
+        openTracks()
         Task { [weak self, voiceprints] in
             await voiceprints.reset()
             let started = Date()
@@ -259,10 +328,18 @@ public final class MeetingMode {
 
         let mic = LiveMicrophone()
         do {
+            let track = youTrack
+            let press = self.press
             try mic.start(microphone()) { rate in
                 let feed = MeetingFeed(speaker: .you, rate: rate, send: send)
                 self.micFeed = feed
-                return { feed.add($0) }
+                self.micRate = rate
+                // Muted: nothing of yours is kept, sound included (the file gets silence for that stretch).
+                return { samples in
+                    feed.add(samples)
+                    press.add(samples)
+                    if let track, !feed.muted { track.add(samples, rate: rate) }
+                }
             }
             self.mic = mic
         } catch {
@@ -272,10 +349,14 @@ public final class MeetingMode {
         if #available(macOS 14.2, *) {
             let call = CallAudio()
             do {
+                let track = callTrack
                 try call.start { rate in
                     let feed = MeetingFeed(speaker: .them, rate: rate, send: send)
                     self.callFeed = feed
-                    return { feed.add($0) }
+                    return { samples in
+                        feed.add(samples)
+                        track?.add(samples, rate: rate)
+                    }
                 }
                 self.call = call
             } catch {
@@ -287,6 +368,8 @@ public final class MeetingMode {
         }
         hotkey = MeetingHotkey { [weak self] in self?.answerNow() }
         if hotkey == nil { log("meeting: \(MeetingHotkey.display) is taken by another app") }
+        subtitleKey = MeetingHotkey(.subtitles) { [weak self] in self?.cycleSubtitles() }
+        subtitleBar.start()
         ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -327,6 +410,10 @@ public final class MeetingMode {
         ticker = nil
         hotkey?.invalidate()
         hotkey = nil
+        subtitleKey?.invalidate()
+        subtitleKey = nil
+        subtitleBar.stop()
+        if state.interpreting { setInterpreting(false) }
         mic?.stop()
         mic = nil
         if #available(macOS 14.2, *) { (call as? CallAudio)?.stop() }
@@ -353,8 +440,18 @@ public final class MeetingMode {
                 await namesTask?.value
                 await guessNames(force: true)?.value
                 await learnRememberedVoices()
+                await finishTranslations()
                 await writeNotes(final: true)
                 save()
+            } else {
+                // Nothing said: no record, and no sound kept.
+                for track in [callTrack, youTrack].compactMap({ $0 }) {
+                    track.finish()
+                    try? FileManager.default.removeItem(at: track.url)
+                    try? FileManager.default.removeItem(at: track.url.deletingLastPathComponent())
+                }
+                callTrack = nil
+                youTrack = nil
             }
             state.finishing = false
             log("meeting: notes finished, \(state.lines.count) lines")
@@ -491,14 +588,15 @@ public final class MeetingMode {
     /// With the meeting's AI in the cloud, its speech goes to the cloud too: the meeting AI's own provider when it
     /// transcribes (OpenAI, Sarvam), else Sarvam or OpenAI when there's a key. Claude doesn't transcribe.
     private func transcribe(_ piece: MeetingPiece) async {
+        remember(piece)
         do {
-            guard let whole = try await words(piece.samples) else { return }
+            guard let whole = try await sideWords(piece.samples, side: piece.speaker) else { return }
             // A stretch of the call can hold two people (the next one started without a pause): each one's part
             // gets a line of its own, so nobody's words go under someone else's name.
             let parts = piece.speaker == .them ? await voiceprints.turns(piece.samples) : [0..<piece.samples.count]
             guard parts.count > 1 else {
                 let text = TextCleanup.basic(whole.text)
-                if MeetingText.isWorthKeeping(text) { await heard(piece, text) }
+                if MeetingText.isWorthKeeping(text) { await heard(piece, text, language: whole.language) }
                 return
             }
             log("meeting: \(parts.count) people in one stretch: a line each")
@@ -510,12 +608,16 @@ public final class MeetingMode {
             for (index, part) in parts.enumerated() {
                 let samples = Array(piece.samples[part])
                 var said = texts?[index]
-                if said == nil { said = try await words(samples)?.text }
+                var language = whole.language
+                if said == nil, let part = try await sideWords(samples, side: .them) {
+                    said = part.text
+                    language = part.language ?? language
+                }
                 let text = TextCleanup.basic(said ?? "")
                 guard MeetingText.isWorthKeeping(text) else { continue }
                 await heard(MeetingPiece(speaker: .them, samples: samples,
                                          at: piece.at.addingTimeInterval(Double(part.lowerBound) / 16_000),
-                                         afterChange: true, first: index == 0), text)
+                                         afterChange: true, first: index == 0), text, language: language)
             }
             rejoin(before..<nextID)
         } catch {
@@ -524,20 +626,20 @@ public final class MeetingMode {
     }
 
     /// What was said in `samples`, and when each word was (when the speech model says: Parakeet does). nil when
-    /// there's no speech model to ask.
-    private func words(_ samples: [Float]) async throws -> (text: String, times: [TimedWord])? {
-        switch speech {
+    /// there's no speech model to ask. `choice`: the speech to use (the meeting's own, unless Transcribe again chose).
+    private func words(_ samples: [Float], using choice: Speech? = nil) async throws -> (text: String, times: [TimedWord])? {
+        switch choice ?? speech {
         case .sarvam, .openai:
+            let cloud = choice ?? speech
             do {
-                let text = speech == .sarvam ? try await sarvam.transcribe(samples)
+                let text = cloud == .sarvam ? try await sarvam.transcribe(samples)
                     : try await OpenAITranscriber.transcribe(samples)
                 return (text, [])
             } catch {
                 // The cloud couldn't be reached: this Mac's model for this piece, rather than losing it.
                 log("meeting: cloud speech failed (\(error.localizedDescription)); this piece on this Mac")
                 guard let transcriber = transcriber(), await transcriber.isReady else { throw error }
-                let text = try await transcriber.transcribe(samples)
-                return (text, await transcriber.lastTimes)
+                return try await transcriber.transcribeTimed(samples)
             }
         case .dictation:
             guard let transcriber = transcriber() else { return nil }
@@ -545,8 +647,7 @@ public final class MeetingMode {
                 state.problem = "The speech model isn't ready yet. It's set up under Settings › Speech."
                 return nil
             }
-            let text = try await transcriber.transcribe(samples)
-            return (text, await transcriber.lastTimes)
+            return try await transcriber.transcribeTimed(samples)
         }
     }
 
@@ -569,6 +670,8 @@ public final class MeetingMode {
                let voice = earlier.voice, voice == later.voice {
                 state.lines[index - 1].text = earlier.text + " " + later.text
                 state.lines[index - 1].seconds = later.end.timeIntervalSince(earlier.at)
+                state.lines[index - 1].translation = nil
+                translate(earlier.id)
                 state.lines.remove(at: index)
                 if index < linesAtNotes { linesAtNotes -= 1 }
                 turn.removeAll { $0.id == later.id }
@@ -581,8 +684,9 @@ public final class MeetingMode {
         state.refreshSpeakers()
     }
 
-    /// A stretch's words are known: whose voice it was, then into the transcript.
-    private func heard(_ piece: MeetingPiece, _ text: String) async {
+    /// A stretch's words are known: whose voice it was, then into the transcript; its language noted, and translated
+    /// when it isn't in the meeting's language. `language`: what Sarvam heard, when Sarvam transcribed it.
+    private func heard(_ piece: MeetingPiece, _ text: String, language: String? = nil) async {
         do {
             // Which of them said it: by voice; a stretch too short to tell, straight after one that wasn't, is theirs.
             var voice: Int?
@@ -605,9 +709,17 @@ public final class MeetingMode {
                     if heard > 1 { log("meeting: \(heard) voices on the call") }
                 }
             }
-            add(MeetingLine(id: nextID, speaker: piece.speaker, text: text, at: piece.at, voice: voice,
-                            seconds: Double(piece.samples.count) / 16_000))
+            let id = nextID
+            let lang = language.map(MeetingLanguage.base)
+                ?? MeetingLanguage.detect(text, hint: languages[piece.speaker]?.settled)
+            add(MeetingLine(id: id, speaker: piece.speaker, text: text, at: piece.at, voice: voice,
+                            seconds: Double(piece.samples.count) / 16_000, lang: lang))
             nextID += 1
+            // (A line your microphone heard of the call isn't yours: it's gone, and says nothing of your language.)
+            if state.lines.contains(where: { $0.id == id }) {
+                noteLanguage(lang, side: piece.speaker)
+                translate(id)
+            }
             if piece.speaker == .them { await recognise() }
         }
     }
@@ -639,13 +751,39 @@ public final class MeetingMode {
         state.refreshSpeakers()
     }
 
+    /// Four times a second, while both sides are heard: how loud your microphone is with the call speaking and not,
+    /// so Murmur knows whether the speakers reach it.
+    private func measureEcho() {
+        guard state.running, let callFeed, let micFeed, !state.micMuted else { return }
+        let speaking = callFeed.speaking
+        echo.add(micLevel: micFeed.level, callSpeaking: speaking)
+        callSpoke.append((Date(), speaking))
+        if callSpoke.count > 360 { callSpoke.removeFirst(callSpoke.count - 360) }
+        if echo.speakersReach != speakersHeard {
+            speakersHeard = echo.speakersReach
+            log(String(format: "meeting: your microphone %@ the call's speakers (%.1f× louder while they speak)%@",
+                       speakersHeard ? "hears" : "no longer hears", echo.ratio ?? 0,
+                       speakersHeard ? ": your lines said over theirs get the stricter echo check" : ""))
+        }
+    }
+
+    /// Whether a line of yours gets the stricter echo check: the speakers reach your microphone, and the call was
+    /// speaking for more than half of it.
+    private func strictEcho(_ line: MeetingLine) -> Bool {
+        guard speakersHeard else { return false }
+        let during = callSpoke.filter { $0.at >= line.at && $0.at <= line.end }
+        guard !during.isEmpty else { return false }
+        return Double(during.filter(\.speaking).count) / Double(during.count) > 0.5
+    }
+
     private func add(_ line: MeetingLine) {
         var line = line
         switch line.speaker {
         case .you:
             // On speakers, your microphone hears the call too: that isn't you speaking. It's compared with all they
             // said while it was being heard, not one of their lines: the microphone cuts elsewhere than the call.
-            guard let yours = MeetingText.withoutEcho(line.text, theirs: MeetingText.during(line, in: state.lines).map(\.text)) else {
+            guard let yours = MeetingText.withoutEcho(line.text, theirs: MeetingText.during(line, in: state.lines).map(\.text),
+                                                      strict: strictEcho(line)) else {
                 log("meeting: your microphone picked up the call (speakers?): left out once")
                 return
             }
@@ -666,7 +804,8 @@ public final class MeetingMode {
             for yours in state.lines where yours.speaker == .you && yours.end >= line.at.addingTimeInterval(-MeetingText.echoSlack)
                 && yours.at <= line.end.addingTimeInterval(MeetingText.echoSlack) {
                 let rest = MeetingText.withoutEcho(micHeard[yours.id] ?? yours.text,
-                                                   theirs: MeetingText.during(yours, in: state.lines).map(\.text))
+                                                   theirs: MeetingText.during(yours, in: state.lines).map(\.text),
+                                                   strict: strictEcho(yours))
                 guard rest != yours.text, let at = state.lines.firstIndex(where: { $0.id == yours.id }) else { continue }
                 if let rest {
                     state.lines[at].text = rest
@@ -883,7 +1022,12 @@ public final class MeetingMode {
     /// ("I'd love to hear how you handled the outage") are answered too. With a model on this Mac, a pause decides.
     private func tick() {
         state.setLevels(call: callFeed?.level ?? 0, mic: micFeed?.level ?? 0)
+        measureEcho()
         endIfSilent()
+        if state.running, Date().timeIntervalSince(recordKept) >= 60, !state.lines.isEmpty {
+            recordKept = Date()
+            saveRecord(final: false)
+        }
         guard state.autoAnswer, !turn.isEmpty, answerTask == nil, !checking else { return }
         let quiet = Date().timeIntervalSince(turnChanged)
         // Wait for them to stop (a call that never goes quiet, like background noise, doesn't hold it up for long).
@@ -1008,9 +1152,10 @@ public final class MeetingMode {
         state.draftingEmail = true
         log("meeting: drafting a follow-up email")
         var prompt = contextText.isEmpty ? "" : "\(contextText)\n\n"
-        prompt += state.notesText.isEmpty
+        let notes = state.currentNotesText
+        prompt += notes.isEmpty
             ? "The meeting (newest last):\n\(MeetingText.transcript(state.lines.filter { MeetingText.isSubstantive($0.text) }, label: state.label))"
-            : "The meeting's notes:\n\(state.notesText)"
+            : "The meeting's notes:\n\(notes)"
         Task { [weak self] in
             guard let self else { return }
             defer { state.draftingEmail = false }
@@ -1020,10 +1165,11 @@ public final class MeetingMode {
                                                                                    thorough: true)))
                 let email = MeetingText.email(reply)
                 state.email = MeetingEmail(subject: email.subject, body: email.body)
-                if let saved = state.saved, let handle = try? FileHandle(forWritingTo: saved) {
-                    handle.seekToEndOfFile()
-                    handle.write(Data("\n## Follow-up email\n\n**Subject:** \(email.subject)\n\n\(email.body)\n".utf8))
-                    try? handle.close()
+                // Kept with the meeting, and in its exports.
+                if state.saved != nil {
+                    MeetingStore.shared.update(MeetingRecord.id(for: state.started)) {
+                        $0.email = MeetingRecord.Email(subject: email.subject, body: email.body)
+                    }
                 }
             } catch {
                 state.problem = "Couldn't draft the email: \(error.localizedDescription)"
@@ -1076,6 +1222,13 @@ public final class MeetingMode {
         // All of the meeting's context and documents, and a long stretch of the conversation: complete, precise
         // answers first.
         var base = contextText.isEmpty ? "" : "\(contextText)\n\n"
+        if let glossary = state.structured?.glossary, !glossary.isEmpty {
+            base += "Names and terms from this meeting: \(glossary)\n\n"
+        }
+        if let yours = yourLanguage {
+            base += "Write the answer in \(MeetingLanguage.name(yours)), the language the user speaks, whatever language "
+                + "the others speak.\n\n"
+        }
         base += "Conversation so far (newest last):\n\(MeetingText.transcript(state.lines, limit: transcriptLimit, label: state.label))\n\n"
         base += request
         let system = kind.system
@@ -1152,6 +1305,488 @@ public final class MeetingMode {
                                         .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
+    // MARK: - Speaking translated into the call (Phase 5)
+
+    /// Interpreting on or off: on, BlackHole becomes the Mac's microphone (the call hears only what Murmur says for
+    /// you) and the talk key is watched; off, the real microphone is back.
+    func setInterpreting(_ on: Bool) {
+        if on {
+            guard VirtualMic.isInstalled else {
+                state.problem = "Speaking in their language needs BlackHole, a free virtual microphone: set it up under Context."
+                return
+            }
+            guard VirtualMic.becomeDefault() else {
+                state.problem = "Murmur couldn't make BlackHole the Mac's microphone."
+                return
+            }
+            let interpreter = MeetingInterpreter(pressed: { [weak self] in self?.pressed() },
+                                                 released: { [weak self] cancelled in self?.released(cancelled: cancelled) })
+            interpreter.start()
+            self.interpreter = interpreter
+            state.interpreting = true
+            state.interpretStatus = "Hold \(MeetingInterpreter.key.display) and speak"
+            log("interpreter: on (BlackHole is the Mac's microphone; talk key \(MeetingInterpreter.key.display))")
+        } else {
+            interpreter?.stop()
+            interpreter = nil
+            voiceOut.stop()
+            VirtualMic.restoreDefault()
+            state.interpreting = false
+            state.interpretStatus = nil
+            log("interpreter: off (the real microphone is back)")
+        }
+    }
+
+    /// Sets up BlackHole (download, check, install).
+    func installVirtualMic() {
+        state.virtualMicStep = "Starting…"
+        Task { @MainActor [weak self] in
+            do {
+                try await VirtualMic.install { self?.state.virtualMicStep = $0 }
+                self?.state.virtualMicStep = nil
+                self?.log("interpreter: BlackHole installed")
+            } catch {
+                self?.state.virtualMicStep = nil
+                self?.state.problem = error.localizedDescription
+                self?.log("interpreter: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    struct CallApp: Hashable {
+        let name: String
+        /// Whether it hears BlackHole (nil: can't tell).
+        let onBlackHole: Bool?
+    }
+
+    /// The meeting app with the microphone on, and whether it hears BlackHole (an app set to "Default" does).
+    var callApps: [CallApp] {
+        guard let app = MicUsers.meeting() else { return [] }
+        // Core Audio says an app has a microphone on, not which: one on "Default" hears BlackHole while it's the default.
+        return [CallApp(name: app.name, onBlackHole: AudioDevices.defaultInput().map(VirtualMic.isBlackHole))]
+    }
+
+    private func pressed() {
+        guard state.running else { return }
+        // Pressed while they were talking: dropped (they'd be talked over by a voice they didn't wait for).
+        pressDropped = callFeed?.speaking ?? false
+        pressedAt = Date()
+        // Your press is the translation's, not a line of yours in their language.
+        micFeed?.muted = true
+        press.begin(rate: micRate)
+        state.interpretStatus = pressDropped ? "They're talking: wait for them to finish" : "Listening…"
+    }
+
+    private func released(cancelled: Bool) {
+        let samples = press.end()
+        micFeed?.muted = state.micMuted
+        guard let pressedAt else { return }
+        self.pressedAt = nil
+        let releasedAt = Date()
+        if cancelled {
+            state.interpretStatus = "Not sent (another key was pressed)"
+            return
+        }
+        if pressDropped {
+            state.interpretStatus = "Not sent: they were talking when you pressed"
+            log("interpreter: a press while they were talking: dropped")
+            return
+        }
+        let test = testingSound
+        testingSound = false
+        Task { [weak self] in await self?.interpret(samples, pressedAt: pressedAt, releasedAt: releasedAt, test: test) }
+    }
+
+    /// The sound test: the next press goes through as usual while Murmur records what BlackHole hands the call.
+    func testSound() {
+        guard state.interpreting else { return }
+        testingSound = true
+        state.soundTest = "Hold \(MeetingInterpreter.key.display) and say a sentence."
+    }
+
+    /// One press, through: transcribed, translated into their language, spoken into BlackHole, and into the
+    /// transcript as "You (interpreted)" with both texts.
+    func interpret(_ samples: [Float], pressedAt: Date, releasedAt: Date, test: Bool = false, into: String? = nil) async {
+        guard samples.count >= 8_000 else {
+            state.interpretStatus = "Too short: hold the key while you speak"
+            return
+        }
+        state.interpretStatus = "Translating…"
+        var times: [String] = []
+        var mark = Date()
+        func lap(_ what: String) {
+            times.append(String(format: "%@ %.1f s", what, Date().timeIntervalSince(mark)))
+            mark = Date()
+        }
+        guard let heard = try? await sideWords(samples, side: .you) else {
+            state.interpretStatus = "Not sent: couldn't make out what you said"
+            return
+        }
+        let text = TextCleanup.basic(heard.text)
+        guard MeetingText.isWorthKeeping(text) else {
+            state.interpretStatus = "Not sent: couldn't make out what you said"
+            return
+        }
+        lap("transcribed")
+        let from = heard.language.map(MeetingLanguage.base) ?? MeetingLanguage.detect(text, hint: yourLanguage) ?? yourLanguage
+        guard let target = into ?? interpretInto else {
+            state.interpretStatus = "Not sent: Murmur hasn't heard which language they speak yet"
+            return
+        }
+        guard from.map({ MeetingLanguage.base($0) != target }) ?? true else {
+            state.interpretStatus = "Not sent: you spoke \(MeetingLanguage.name(target)) already"
+            return
+        }
+        // Text that wasn't translated is never spoken.
+        guard let translation = await translator.translate(text, from: from, to: target, terms: state.structured?.glossary ?? "",
+                                                           live: true) else {
+            state.interpretStatus = "Not sent: it couldn't be translated"
+            log("interpreter: not translated: nothing sent")
+            return
+        }
+        lap("translated by \(translation.by)")
+        let voice: (samples: [Float], by: String)
+        do {
+            voice = try await InterpreterVoice.speak(translation.text, language: target)
+        } catch {
+            state.interpretStatus = "Not sent: \(error.localizedDescription)"
+            return
+        }
+        lap("voiced by \(voice.by)")
+        let listening = test ? LiveMicrophone() : nil
+        let heardByCall = PressRecorder()
+        if let listening, let blackhole = VirtualMic.device {
+            try? listening.start(blackhole) { rate in
+                heardByCall.begin(rate: rate)
+                return { heardByCall.add($0) }
+            }
+        }
+        let started = Date()
+        do {
+            try await voiceOut.play(voice.samples)
+        } catch {
+            listening?.stop()
+            state.interpretStatus = "Not sent: \(error.localizedDescription)"
+            return
+        }
+        let delay = started.timeIntervalSince(releasedAt)
+        let line = MeetingLine(id: nextID, speaker: .you, text: text, at: pressedAt,
+                               seconds: Double(samples.count) / 16_000, lang: from, translation: translation.text,
+                               interpreted: true)
+        nextID += 1
+        let index = state.lines.lastIndex(where: { $0.at <= line.at }).map { $0 + 1 } ?? 0
+        state.lines.insert(line, at: index)
+        state.interpretStatus = String(format: "Sent in %@, %.1f s after you let go", MeetingLanguage.name(target), delay)
+        log(String(format: "interpreter: sent in %@ (%@; first sound %.1f s after release)", MeetingLanguage.name(target),
+                   times.joined(separator: ", "), delay))
+        if let listening {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            listening.stop()
+            await judgeSound(heardByCall.end(), sent: translation.text, language: target, recordingStarted: started,
+                             releasedAt: releasedAt)
+        }
+    }
+
+    /// The language a press is spoken in: the one chosen, else the one they were last heard speaking.
+    var interpretInto: String? {
+        state.interpretInto.isEmpty ? languages[.them]?.settled : state.interpretInto
+    }
+
+    /// The sound test's report: what the call received played back, transcribed and compared with what was sent; how
+    /// long after you let go it started; silence or clipping.
+    private func judgeSound(_ recording: [Float], sent: String, language: String, recordingStarted: Date,
+                            releasedAt: Date) async {
+        let first = InterpreterPlan.firstSound(recording)
+        let delay = first.map { recordingStarted.timeIntervalSince(releasedAt) + Double($0) / 16_000 }
+        var share = 0.0
+        if first != nil, let heard = try? await sideWords(recording, side: .them) {
+            share = InterpreterPlan.heard(heard.text, sent: sent)
+            log("interpreter: sound test: the call heard “\(heard.text)”")
+        }
+        let verdict = InterpreterPlan.verdict(heardShare: share, delay: delay, clipped: InterpreterPlan.clips(recording))
+        state.soundTest = verdict
+        log("interpreter: sound test: \(verdict)")
+        lastSoundTest = recording
+        lastSoundShare = first == nil ? 0 : share
+    }
+
+    /// How much of what was sent the last sound test heard.
+    private(set) var lastSoundShare = 0.0
+
+    /// What the call received in the last sound test, to play back.
+    private(set) var lastSoundTest: [Float] = []
+
+    func playSoundTest() {
+        guard !lastSoundTest.isEmpty else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("murmur-sound-test.wav")
+        try? WAV.write(lastSoundTest, sampleRate: 16_000, to: url)
+        soundTestPlayer = try? AVAudioPlayer(contentsOf: url)
+        soundTestPlayer?.play()
+    }
+
+    private var soundTestPlayer: AVAudioPlayer?
+
+    // MARK: - Languages (Phase 4)
+
+    private func resetLanguages() {
+        languages = [:]
+        engines = [:]
+        recent = [:]
+        translated = [:]
+        translating = [:]
+        translatedBy = [:]
+        translator.reset()
+        state.languages = [:]
+        state.subtitle = nil
+    }
+
+    /// The language you speak: as your lines settle it, else the one you chose to translate into.
+    var yourLanguage: String? {
+        languages[.you]?.settled ?? (state.translateTo.isEmpty || state.translateTo == "off" ? nil : state.translateTo)
+    }
+
+    /// The language lines are translated into: the one chosen for meetings, else the one you speak, else this Mac's;
+    /// nil when translating is off.
+    var translationTarget: String? {
+        switch state.translateTo {
+        case "off": return nil
+        case "": return languages[.you]?.settled ?? Self.systemLanguage
+        default: return state.translateTo
+        }
+    }
+
+    /// The language the notes are written in: the one chosen, else the one lines are translated into.
+    var notesLanguage: String {
+        if let notesLanguageOverride { return notesLanguageOverride }
+        return state.notesLanguage.isEmpty ? (translationTarget ?? yourLanguage ?? Self.systemLanguage) : state.notesLanguage
+    }
+
+    static var systemLanguage: String { MeetingLanguage.base(Locale.preferredLanguages.first ?? "en") }
+
+    private var notesLanguageNote: String {
+        "\n\nWrite the notes in \(MeetingLanguage.name(notesLanguage)), whatever language was spoken; keep names, "
+            + "numbers and terms as they were said."
+    }
+
+    /// A stretch kept for half a minute, in case its side's language needs another model.
+    private func remember(_ piece: MeetingPiece) {
+        var pieces = recent[piece.speaker] ?? []
+        pieces.append(piece)
+        let latest = pieces.map(\.at).max() ?? piece.at
+        pieces.removeAll { $0.at.addingTimeInterval(Double($0.samples.count) / 16_000) < latest.addingTimeInterval(-35) }
+        recent[piece.speaker] = pieces
+    }
+
+    /// Who transcribes a side now: the model it was switched to, else the meeting's speech.
+    private func engine(for side: MeetingLine.Speaker) -> MeetingLanguage.Engine? {
+        if let engine = engines[side] { return engine }
+        switch speech {
+        case .sarvam: return .sarvam
+        case .openai: return .openai
+        case .dictation:
+            switch transcriber()?.model {
+            case .english: return .english
+            case .multilingual: return .otherLanguages
+            case .hinglishApex: return .hinglish
+            case .sarvam: return .sarvam
+            case nil: return nil
+            }
+        }
+    }
+
+    private var available: MeetingLanguage.Available {
+        MeetingLanguage.Available(sarvam: SarvamTranscriber.hasKey, openai: Speech.openai.hasKey,
+                                  multilingual: SpeechModel.multilingual.isOnThisMac,
+                                  hinglish: SpeechModel.hinglishApex.isOnThisMac)
+    }
+
+    /// What a side said, by whoever transcribes that side now, with the language when Sarvam says.
+    private func sideWords(_ samples: [Float], side: MeetingLine.Speaker) async throws
+        -> (text: String, times: [TimedWord], language: String?)? {
+        if let engine = engines[side] {
+            do {
+                return try await words(samples, engine: engine)
+            } catch {
+                log("meeting: \(engine.display) couldn't transcribe (\(error.localizedDescription)): the meeting's own speech for this piece")
+            }
+        }
+        // Sarvam (the meeting's speech, or the dictation model's) says which language it heard.
+        if speech == .sarvam || (speech == .dictation && transcriber()?.model == .sarvam) {
+            do {
+                let heard = try await sarvam.transcribeHeard(samples)
+                return (heard.text, [], heard.language)
+            } catch {
+                // The cloud couldn't be reached: as before (this Mac's model for this piece), rather than losing it.
+                log("meeting: Sarvam failed (\(error.localizedDescription)); this piece as usual")
+                if speech == .sarvam {
+                    guard let transcriber = transcriber(), await transcriber.isReady else { throw error }
+                    let heard = try await transcriber.transcribeTimed(samples)
+                    return (heard.text, heard.times, nil)
+                }
+            }
+        }
+        guard let whole = try await words(samples) else { return nil }
+        return (whole.text, whole.times, nil)
+    }
+
+    private func words(_ samples: [Float], engine: MeetingLanguage.Engine) async throws
+        -> (text: String, times: [TimedWord], language: String?) {
+        switch engine {
+        case .sarvam:
+            let heard = try await sarvam.transcribeHeard(samples)
+            return (heard.text, [], heard.language)
+        case .openai:
+            return (try await OpenAITranscriber.transcribe(samples), [], nil)
+        case .english, .otherLanguages, .hinglish:
+            let heard = try await model(engine).transcribeTimed(samples)
+            return (heard.text, heard.times, nil)
+        }
+    }
+
+    /// One of this Mac's speech models: the dictation one when it's the one wanted, else loaded once.
+    private func model(_ engine: MeetingLanguage.Engine) async throws -> SpeechTranscriber {
+        let wanted: SpeechModel = engine == .english ? .english : engine == .hinglish ? .hinglishApex : .multilingual
+        if let own = transcriber(), own.model == wanted { return own }
+        if let loaded = models[engine] { return loaded }
+        let loaded = SpeechTranscriber(model: wanted)
+        try await loaded.prepare()
+        models[engine] = loaded
+        return loaded
+    }
+
+    /// A line's language counts toward its side's: once settled (or switched), a side whose model doesn't write that
+    /// language down goes to one that does, and its last half minute is transcribed again; lines not yet translated
+    /// are, now that their language is known.
+    private func noteLanguage(_ language: String?, side: MeetingLine.Speaker) {
+        var tracker = languages[side] ?? MeetingLanguage.Tracker()
+        let change = tracker.observe(language)
+        languages[side] = tracker
+        guard let change else { return }
+        let who = side == .you ? "you" : "they"
+        let now: String
+        switch change {
+        case .settled(let language):
+            now = language
+            log("meeting: \(who) speak \(MeetingLanguage.name(language))")
+        case .switched(let from, let to):
+            now = to
+            log("meeting: \(who) went from \(MeetingLanguage.name(from)) to \(MeetingLanguage.name(to))")
+        }
+        state.languages[side == .you ? "you" : "them"] = now
+        if let current = engine(for: side), let better = MeetingLanguage.engine(for: now, current: current, available: available) {
+            engines[side] = better
+            log("meeting: \(side == .you ? "your" : "their") side now transcribed by \(better.display) "
+                + "(\(current.display) doesn't write \(MeetingLanguage.name(now))); the last half minute again")
+            let pieces = recent[side] ?? []
+            Task { [weak self] in await self?.transcribeAgain(pieces, side: side, language: now) }
+        }
+        // Your language decides what theirs is translated into (unless one was chosen): all of it, again.
+        for line in state.lines where line.speaker == side || (side == .you && state.translateTo.isEmpty) {
+            translate(line.id)
+        }
+    }
+
+    /// A side's last stretches through the model it was switched to: each of its lines in them, written again.
+    private func transcribeAgain(_ pieces: [MeetingPiece], side: MeetingLine.Speaker, language: String) async {
+        let ids = state.lines.filter { $0.speaker == side }.map(\.id)
+        var changed = 0
+        for id in ids {
+            guard let line = state.lines.first(where: { $0.id == id }),
+                  let piece = pieces.first(where: { line.at >= $0.at.addingTimeInterval(-0.05)
+                      && line.at < $0.at.addingTimeInterval(Double($0.samples.count) / 16_000) }) else { continue }
+            let from = min(piece.samples.count, Int(max(0, line.at.timeIntervalSince(piece.at)) * 16_000))
+            let length = line.seconds > 0 ? line.seconds : Double(piece.samples.count - from) / 16_000
+            let to = min(piece.samples.count, from + Int(length * 16_000))
+            guard to - from >= 4_800, let heard = try? await sideWords(Array(piece.samples[from..<to]), side: side) else { continue }
+            var text = TextCleanup.basic(heard.text)
+            if side == .you {
+                text = MeetingText.withoutEcho(text, theirs: MeetingText.during(line, in: state.lines).map(\.text)) ?? ""
+            }
+            guard MeetingText.isWorthKeeping(text), let at = state.lines.firstIndex(where: { $0.id == id }) else { continue }
+            if state.lines[at].text != text {
+                state.lines[at].text = text
+                state.lines[at].translation = nil
+                changed += 1
+            }
+            state.lines[at].lang = heard.language.map(MeetingLanguage.base) ?? language
+            translate(id)
+        }
+        log("meeting: the last half minute transcribed again: \(changed) of \(ids.count) lines changed")
+    }
+
+    /// Translates a line into the meeting's language when it's in another (only finished lines come here). The
+    /// translation shows under it, and in the subtitle bar.
+    private func translate(_ id: Int) {
+        guard let target = translationTarget, let line = state.lines.first(where: { $0.id == id }) else { return }
+        // Its side's language once settled (one line that reads otherwise is more often a misreading than a switch,
+        // and a real switch settles in two lines); until then, the line's own.
+        let said = languages[line.speaker]?.settled ?? line.lang
+        guard let language = said, MeetingLanguage.base(language) != target else {
+            // In the meeting's language after all (or not known yet): nothing under it.
+            if line.translation != nil, let at = state.lines.firstIndex(where: { $0.id == id }),
+               said.map({ MeetingLanguage.base($0) == target }) == true {
+                state.lines[at].translation = nil
+            }
+            return
+        }
+        let key = target + "|" + line.text
+        guard translated[id] != key else { return }
+        translated[id] = key
+        let live = state.running && importedName == nil
+        let terms = state.structured?.glossary ?? ""
+        translating[id] = Task { [weak self] in
+            guard let self else { return }
+            let result = await translator.translate(line.text, from: language, to: target, terms: terms, live: live)
+            translating[id] = nil
+            guard let at = state.lines.firstIndex(where: { $0.id == id }), state.lines[at].text == line.text,
+                  translationTarget == target else { return }
+            guard let result else {
+                translated[id] = nil
+                return
+            }
+            state.lines[at].translation = result.text
+            translatedBy[result.by, default: 0] += 1
+            if line.speaker == .them { state.subtitle = id }
+        }
+    }
+
+    /// Waits for the translations still being made (before the meeting is saved), and says who made them.
+    private func finishTranslations() async {
+        for task in translating.values { await task.value }
+        if !translatedBy.isEmpty {
+            log("meeting: \(translatedBy.values.reduce(0, +)) lines translated into \(MeetingLanguage.name(translationTarget ?? "en")) ("
+                + translatedBy.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", ") + ")")
+        }
+    }
+
+    /// Translations into another language (you picked it): every line again.
+    func setTranslateTo(_ code: String) {
+        state.translateTo = code
+        for index in state.lines.indices where translationTarget == nil { state.lines[index].translation = nil }
+        for line in state.lines { translate(line.id) }
+    }
+
+    /// The notes in another language: written again, once, from the whole meeting so far.
+    func setNotesLanguage(_ code: String) {
+        state.notesLanguage = code
+        guard state.structured != nil || !state.notesText.isEmpty, notesTask == nil, !state.lines.isEmpty else { return }
+        log("meeting: notes written again in \(MeetingLanguage.name(notesLanguage))")
+        notesTask = Task { [weak self] in
+            guard let self else { return }
+            let keep = linesAtNotes
+            linesAtNotes = 0
+            await writeNotes(final: true)
+            linesAtNotes = max(linesAtNotes, keep)
+            notesTask = nil
+        }
+    }
+
+    /// ⌃⌥S: where live translations show: the panel, the subtitle bar, nowhere.
+    func cycleSubtitles() {
+        state.subtitles = state.subtitles.next
+        log("meeting: subtitles: \(state.subtitles.display)")
+    }
+
     // MARK: - Notes
 
     private var contextText: String {
@@ -1173,8 +1808,13 @@ public final class MeetingMode {
         }
     }
 
-    /// Updates the notes from what's new since the last update (the final notes read the whole meeting again).
-    /// Small talk and call logistics are left out of what the AI reads; it can answer NO CHANGE.
+    /// Updates the notes from what's new since the last update (the final notes read the whole meeting again). Small
+    /// talk and call logistics are left out of what the AI reads.
+    ///
+    /// The AI gives the notes as data (`MeetingNotes`, JSON) and they're merged here, in code: settled topics stay as
+    /// they were, everything rests on lines that exist, and your edits win. A live reply that isn't JSON leaves the notes
+    /// as they were; when the final notes don't come as JSON twice, or no live update ever did, this meeting's notes go
+    /// back to Markdown, written as before 1.10.
     private func writeNotes(final: Bool) async {
         guard let router = router() else { return }
         let start = min(linesAtNotes, state.lines.count)
@@ -1186,15 +1826,201 @@ public final class MeetingMode {
         guard final ? !substantive.isEmpty : !fresh.isEmpty else { return }
         state.writingNotes = true
         defer { state.writingNotes = false }
+        do {
+            if markdownNotes {
+                try await writeMarkdownNotes(final: final, substantive: substantive, earlier: earlier, fresh: fresh,
+                                             router: router)
+            } else if final {
+                if try await writeFinalNotes(substantive, router: router) { return }
+                markdownNotes = true
+                log("meeting: notes: the final notes didn't come as JSON twice: written as Markdown")
+                try await writeMarkdownNotes(final: true, substantive: substantive, earlier: earlier, fresh: fresh,
+                                             router: router)
+            } else {
+                try await writeLiveNotes(earlier: Array(earlier.suffix(2)), fresh: fresh, router: router)
+            }
+        } catch {
+            state.problem = "Couldn't write the notes: \(error.localizedDescription)"
+            log("meeting: notes failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// The notes' view of the lines: each line's seconds into the meeting, by id.
+    private func lineTimes() -> [Int: Double] {
+        Dictionary(state.lines.map { ($0.id, $0.at.timeIntervalSince(state.started)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    private func promptLines(_ lines: [MeetingLine], limit: Int) -> [String] {
+        var kept: [String] = []
+        var total = 0
+        // The newest first, so a long stretch keeps its end.
+        for line in lines.reversed() {
+            let row = MeetingNotes.promptLine(line, start: state.started, label: state.label(line))
+            if total + row.count + 1 > limit { break }
+            kept.append(row)
+            total += row.count + 1
+        }
+        return kept.reversed()
+    }
+
+    /// A live update: the lines since the last one (and two before, for context) and the notes so far, merged.
+    private func writeLiveNotes(earlier: [MeetingLine], fresh: [MeetingLine], router: Router) async throws {
+        let before = state.structured ?? MeetingNotes()
+        let prompt = MeetingNotes.livePrompt(context: contextText, speakers: speakersNote, notes: before,
+                                             earlier: promptLines(earlier, limit: 1_500),
+                                             fresh: promptLines(fresh, limit: 12_000), owners: { self.state.ownerLabel($0) })
+            + notesLanguageNote
+        let reply = ModelOutput.answer(try await Self.collect(router.write(system: MeetingNotes.system, prompt: prompt,
+                                                                           maxTokens: 3_000, thorough: true)))
+        let times = lineTimes()
+        guard let parsed = MeetingNotes.parse(reply, owner: { self.state.ownerKey($0) }, time: { times[$0] }) else {
+            notesMisses += 1
+            log("meeting: notes: the AI's reply wasn't JSON notes (\(reply.count) characters): the notes stay as they were")
+            // Never any notes as data: Markdown for the rest of this meeting, so there are notes at all.
+            if notesMisses >= 2, state.structured == nil { markdownNotes = true }
+            return
+        }
+        notesMisses = 0
+        // Your edits made while the AI was writing are in the newest notes: those are what's merged into.
+        let base = state.structured ?? MeetingNotes()
+        let merged = base.merged(with: parsed, valid: Set(times.keys), time: { times[$0] })
+        showNotes(merged, since: base)
+        log("meeting: notes updated from \(fresh.count) lines: \(MeetingMode.describe(merged))")
+        if Self.debugLiveNotes { checkLiveMerge(before: base, after: merged) }
+    }
+
+    /// The final notes from the whole meeting: in parts for a long one (each under an hour and 30,000 characters,
+    /// written one after another and joined in code, with a title and summary for the whole). False when a part's
+    /// reply wasn't JSON twice.
+    private func writeFinalNotes(_ lines: [MeetingLine], router: Router) async throws -> Bool {
+        let times = lineTimes()
+        let rows = lines.map { MeetingNotes.promptLine($0, start: state.started, label: state.label($0)) }
+        let seconds = lines.map { $0.at.timeIntervalSince(state.started) }
+        let length = max(1, (lines.last.map { $0.end.timeIntervalSince(state.started) } ?? 0))
+        let partMinutes = UserDefaults.standard.double(forKey: "debugNotesPartMinutes")
+        let parts = MeetingNotes.parts(seconds: seconds, sizes: rows.map { $0.count + 1 },
+                                       splitAbove: partMinutes > 0 ? partMinutes * 60 : MeetingNotes.splitAbove,
+                                       partLength: partMinutes > 0 ? partMinutes * 60 : MeetingNotes.partLength,
+                                       characters: MeetingNotes.partCharacters)
+        var written: [MeetingNotes] = []
+        for (index, part) in parts.enumerated() {
+            let from = index == 0 ? 0 : seconds[part.lowerBound]
+            let to = index == parts.count - 1 ? length : seconds[parts[index + 1].lowerBound]
+            let prompt = MeetingNotes.finalPrompt(context: contextText, speakers: speakersNote, lines: Array(rows[part]),
+                                                  minutes: (to - from) / 60,
+                                                  part: parts.count > 1 ? (index: index + 1, count: parts.count) : nil)
+                + notesLanguageNote
+            var parsed: MeetingNotes?
+            for attempt in 1...2 where parsed == nil {
+                let reply = ModelOutput.answer(try await Self.collect(router.write(system: MeetingNotes.system,
+                                                                                   prompt: prompt, maxTokens: 8_000,
+                                                                                   thorough: true)))
+                parsed = MeetingNotes.parse(reply, owner: { self.state.ownerKey($0) }, time: { times[$0] })
+                if parsed == nil {
+                    log("meeting: notes: the final notes\(parts.count > 1 ? " (part \(index + 1))" : "") weren't JSON "
+                        + "(try \(attempt), \(reply.count) characters)")
+                }
+            }
+            guard let parsed else { return false }
+            written.append(parsed)
+        }
+        var whole = written[0]
+        if written.count > 1 {
+            let reply = ModelOutput.answer(try await Self.collect(router.write(
+                system: "You name and summarise meetings from their parts' notes. Reply with only the JSON asked for.",
+                prompt: MeetingNotes.mergePrompt(written) + notesLanguageNote, maxTokens: 600, thorough: false)))
+            let object = MeetingNotes.jsonObject(reply)
+            whole = MeetingNotes.joined(written, title: MeetingNotes.string(object?["title"]),
+                                        summary: MeetingNotes.string(object?["summary"]))
+        }
+        let base = state.structured ?? MeetingNotes()
+        let finished = base.finished(with: whole, valid: Set(times.keys), time: { times[$0] }, minutes: length / 60)
+        showNotes(finished, since: base)
+        log("meeting: notes finished from \(lines.count) lines\(parts.count > 1 ? " in \(parts.count) parts" : ""): "
+            + MeetingMode.describe(finished))
+        return true
+    }
+
+    /// "4 topics, 2 decisions, 3 to-dos (2 with an owner), 5 terms" for the log.
+    static func describe(_ notes: MeetingNotes) -> String {
+        "\(notes.topics.count) topics, \(notes.decisions.count) decisions, \(notes.todos.count) to-dos "
+            + "(\(notes.todos.filter { $0.owner != nil }.count) with an owner), \(notes.terms.count) terms"
+    }
+
+    private func showNotes(_ notes: MeetingNotes, since before: MeetingNotes) {
+        state.setStructured(notes)
+        let fresh = before.isEmpty ? [] : notes.newKeys(since: before)
+        state.fresh = fresh
+        guard !fresh.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            if self?.state.fresh == fresh { self?.state.fresh = [] }
+        }
+    }
+
+    /// Debug runs (`-debugLiveNotes YES`): notes updated live in scripted meetings and imports, and every live update
+    /// checked as it's merged.
+    static var debugLiveNotes: Bool { UserDefaults.standard.bool(forKey: "debugLiveNotes") }
+    /// What the live updates' checks found, by meeting, for `checkRecord`.
+    static var liveChecks: [String: (passes: Int, problems: [String])] = [:]
+
+    /// A live update checked: the settled topics came through exactly as they were, at most one topic is new, and a
+    /// new topic began two minutes or more after the one before it.
+    private func checkLiveMerge(before: MeetingNotes, after: MeetingNotes) {
+        let id = MeetingRecord.id(for: state.started)
+        var check = Self.liveChecks[id] ?? (0, [])
+        check.passes += 1
+        defer { Self.liveChecks[id] = check }
+        let pass = check.passes
+        let settled = before.topics.count > MeetingNotes.openTopics ? Array(before.topics.dropLast(MeetingNotes.openTopics)) : []
+        for topic in settled where !after.topics.contains(where: {
+            $0.title == topic.title && $0.points == topic.points && $0.evidence == topic.evidence }) {
+            check.problems.append("pass \(pass): the settled topic “\(topic.title)” changed")
+        }
+        let old = Set(before.topics.map { MeetingNotes.key($0.title) })
+        let new = after.topics.filter { topic in
+            !old.contains(MeetingNotes.key(topic.title)) && !before.topics.contains { MeetingNotes.same($0, topic) }
+        }
+        if !before.topics.isEmpty, new.count > 1 {
+            check.problems.append("pass \(pass): \(new.count) new topics")
+        }
+        for topic in new {
+            if let previous = after.topics.last(where: { $0.start < topic.start }), topic.start - previous.start < MeetingNotes.topicGap,
+               !before.topics.isEmpty {
+                check.problems.append(String(format: "pass %d: “%@” began %.0f s after the topic before it",
+                                                pass, topic.title, topic.start - previous.start))
+            }
+        }
+    }
+
+    /// You changed a note by hand (`MeetingNotes.edit`): kept, and put back after every later pass; a saved meeting's
+    /// record and exports follow.
+    public func editNote(_ kind: String, original: String, evidence: [Int], to text: String, done: Bool? = nil) {
+        guard var notes = state.structured else { return }
+        notes.edit(kind, original: original, evidence: evidence, to: text, done: done)
+        state.setStructured(notes)
+        log("meeting: a note edited (\(kind))")
+        if !state.running, !state.finishing, state.saved != nil {
+            MeetingStore.shared.update(MeetingRecord.id(for: state.started)) {
+                $0.notes = notes
+                $0.notesMarkdown = $0.renderedNotes()
+            }
+        }
+    }
+
+    /// The notes as Markdown, as before 1.10: when the AI couldn't give them as data.
+    private func writeMarkdownNotes(final: Bool, substantive: [MeetingLine], earlier: [MeetingLine],
+                                    fresh: [MeetingLine], router: Router) async throws {
         var prompt = contextText.isEmpty ? "" : "\(contextText)\n\n"
         prompt += speakersNote
+        let notes = state.currentNotesText
         if final {
-            prompt += state.notesText.isEmpty ? "" : "Notes taken during the meeting:\n\(state.notesText)\n\n"
+            prompt += notes.isEmpty ? "" : "Notes taken during the meeting:\n\(notes)\n\n"
             prompt += "The whole meeting (newest last):\n\(MeetingText.transcript(substantive, limit: 30_000, label: state.label))\n\n"
             prompt += "The meeting has ended. Write the final notes from the whole meeting, with a title line (# …) "
                 + "naming what it was actually about."
         } else {
-            prompt += state.notesText.isEmpty ? "No notes yet.\n\n" : "Notes so far:\n\(state.notesText)\n\n"
+            prompt += notes.isEmpty ? "No notes yet.\n\n" : "Notes so far:\n\(notes)\n\n"
             if !earlier.isEmpty {
                 prompt += "Just before, for context (already in the notes):\n"
                     + "\(MeetingText.transcript(Array(earlier.suffix(6)), limit: 1_500, label: state.label))\n\n"
@@ -1203,21 +2029,18 @@ public final class MeetingMode {
             prompt += "Update the notes with what's new and worth keeping, and reply with the whole notes. If nothing "
                 + "new is worth noting, reply exactly: NO CHANGE"
         }
-        do {
-            // The final notes cover the whole meeting: room for a long one, so they don't stop mid-sentence.
-            let reply = ModelOutput.answer(try await Self.collect(router.write(system: Self.notesSystem, prompt: prompt,
-                                                                               maxTokens: final ? 8_000 : 3_000,
-                                                                               thorough: true)))
-            if !final, MeetingText.isNoChange(reply) {
-                log("meeting: notes: nothing new worth noting")
-                return
-            }
-            state.setNotes(reply)
-            log("meeting: notes \(final ? "finished" : "updated") from \(final ? substantive.count : fresh.count) lines")
-        } catch {
-            state.problem = "Couldn't write the notes: \(error.localizedDescription)"
-            log("meeting: notes failed: \(error.localizedDescription)")
+        prompt += notesLanguageNote
+        // The final notes cover the whole meeting: room for a long one, so they don't stop mid-sentence.
+        let reply = ModelOutput.answer(try await Self.collect(router.write(system: Self.notesSystem, prompt: prompt,
+                                                                           maxTokens: final ? 8_000 : 3_000,
+                                                                           thorough: true)))
+        if !final, MeetingText.isNoChange(reply) {
+            log("meeting: notes: nothing new worth noting")
+            return
         }
+        state.structured = nil
+        state.setNotes(reply)
+        log("meeting: notes \(final ? "finished" : "updated") as Markdown from \(final ? substantive.count : fresh.count) lines")
     }
 
     /// Who the transcript's labels are, for the notes: the labels in use now, so a label from earlier notes that has
@@ -1244,39 +2067,79 @@ public final class MeetingMode {
             .appendingPathComponent("Murmur Meetings", isDirectory: true)
     }
 
-    private func save() {
+    private func save(ended: Date = Date()) {
+        let audio = closeTracks()
+        guard let record = saveRecord(final: true, audio: audio, ended: ended) else { return }
         guard let folder = Self.folder else { return }
-        let stamp = DateFormatter()
-        stamp.dateFormat = "yyyy-MM-dd HH.mm"
-        let name = "\(stamp.string(from: state.started)) \(state.app ?? "Meeting").md"
-        let time = DateFormatter()
-        time.dateFormat = "HH:mm:ss"
-        var text = state.notesText.isEmpty ? "# Meeting notes\n" : state.notesText
-        text += "\n\n## Transcript\n\n"
-        text += state.lines.map { "**\(time.string(from: $0.at)) \(state.label($0)):** \($0.text)" }
-            .joined(separator: "\n\n")
-        text += "\n"
+        let name = MeetingExport.markdownName(record)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let url = folder.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-"))
-            try text.write(to: url, atomically: true, encoding: .utf8)
+            let url = folder.appendingPathComponent(name)
+            try MeetingExport.markdown(record).write(to: url, atomically: true, encoding: .utf8)
             state.saved = url
             log("meeting: notes saved to \(folder.lastPathComponent)/\(url.lastPathComponent)")
         } catch {
             state.problem = "Couldn't save the notes: \(error.localizedDescription)"
         }
-        // The meeting as data too (lines, voices and names), for what comes next: playing a line back, renaming
-        // speakers afterwards, notes that point at lines.
-        if let root = MeetingRecord.folder {
-            let record = MeetingRecord(started: state.started, ended: Date(), app: state.app, about: state.about,
-                                       lines: state.lines, numbers: state.numbers, names: state.names,
-                                       notes: state.notesText)
-            do {
-                lastRecord = try record.write(under: root)
-            } catch {
-                log("meeting: couldn't keep the meeting's record: \(error.localizedDescription)")
+        // When it was written, so a later change (a speaker renamed) knows the file is still Murmur's to rewrite; and
+        // the copy in your folder, if you chose one.
+        MeetingStore.shared.update(record.id, export: false) { $0.markdownWritten = Date() }
+        MeetingStore.shared.exportToVault(record.id)
+    }
+
+    /// The meeting as data (lines with their times, voices, names, notes, which sound files it has): written every
+    /// minute while it runs, and at the end. Returns what was written.
+    @discardableResult
+    private func saveRecord(final: Bool, audio: MeetingRecord.Audio? = nil, ended: Date = Date()) -> MeetingRecord? {
+        guard let root = MeetingRecord.folder else { return nil }
+        var record = MeetingRecord(started: state.started, ended: ended, app: state.app, about: state.about,
+                                   lines: state.lines, numbers: state.numbers, names: state.names,
+                                   notes: state.notesText)
+        if let notes = state.structured, !notes.isEmpty {
+            record.notes = notes
+            record.notesMarkdown = record.renderedNotes()
+        }
+        record.audio = audio ?? MeetingRecord.Audio(call: callTrack?.url.lastPathComponent,
+                                                    you: youTrack?.url.lastPathComponent)
+        record.imported = importedName
+        if record.audio?.isEmpty == true { record.audio = nil }
+        if final, Self.folder != nil { record.markdownFile = MeetingExport.markdownName(record) }
+        do {
+            lastRecord = try record.write(under: root)
+            if final { MeetingStore.shared.changed() }
+        } catch {
+            log("meeting: couldn't keep the meeting's record: \(error.localizedDescription)")
+        }
+        return record
+    }
+
+    /// The meeting's sound files, when they're kept.
+    private func openTracks() {
+        callTrack = nil
+        youTrack = nil
+        guard Self.keepAudio, let root = MeetingRecord.folder else { return }
+        let folder = root.appendingPathComponent(MeetingRecord.id(for: state.started), isDirectory: true)
+        callTrack = MeetingTrack(url: folder.appendingPathComponent("call.m4a"), start: state.started)
+        youTrack = MeetingTrack(url: folder.appendingPathComponent("you.m4a"), start: state.started)
+        if callTrack == nil || youTrack == nil { log("meeting: can't keep the meeting's sound (the file couldn't be made)") }
+    }
+
+    /// Closes the sound files; the ones with sound in them are the record's.
+    private func closeTracks() -> MeetingRecord.Audio? {
+        var audio = MeetingRecord.Audio()
+        for (track, side) in [(callTrack, "call"), (youTrack, "you")] {
+            guard let track else { continue }
+            let seconds = track.finish()
+            if seconds >= 0.5 {
+                if side == "call" { audio.call = track.url.lastPathComponent } else { audio.you = track.url.lastPathComponent }
+            } else {
+                try? FileManager.default.removeItem(at: track.url)
             }
         }
+        callTrack = nil
+        youTrack = nil
+        if !audio.isEmpty { log("meeting: sound kept (\([audio.call, audio.you].compactMap { $0 }.joined(separator: ", ")))") }
+        return audio.isEmpty ? nil : audio
     }
 
     /// Where the last meeting's record went (debug runs print it).
@@ -1297,10 +2160,14 @@ public final class MeetingMode {
                           remember keep: [String] = []) async -> URL? {
         guard !state.running, !state.finishing else { return nil }
         state.reset()
+        scriptFiles = [:]
         state.app = "Scripted meeting"
         speech = Self.speechChoice.hasKey ? Self.speechChoice : .dictation
         nextID = 0
         linesAtNotes = 0
+        notesMisses = 0
+        markdownNotes = false
+        resetLanguages()
         // Voices only: the conversation isn't real, so it isn't asked for names.
         linesAtNames = voicesOnly ? Int.max / 2 : 0
         lastVoice = nil
@@ -1311,10 +2178,11 @@ public final class MeetingMode {
         roster = []
         await voiceprints.reset()
         do { try await voiceprints.prepare() } catch { log("meeting script: no voice model: \(error)") }
+        if !voicesOnly { openTracks() } else { callTrack = nil; youTrack = nil }
         var at = state.started
         // Who really said each line kept ("03-them-emma": emma).
         var said: [Int: String] = [:]
-        for file in files {
+        for (index, file) in files.enumerated() {
             guard let samples = AudioFile16k.read(file) else {
                 log("meeting script: couldn't read \(file.lastPathComponent)")
                 continue
@@ -1322,6 +2190,7 @@ public final class MeetingMode {
             let parts = file.deletingPathExtension().lastPathComponent.lowercased().split(separator: "-").map(String.init)
             let speaker: MeetingLine.Speaker = parts.contains("you") ? .you : .them
             let piece = MeetingPiece(speaker: speaker, samples: samples, at: at)
+            (speaker == .you ? youTrack : callTrack)?.place(samples, at: at.timeIntervalSince(state.started))
             let before = nextID
             if voicesOnly {
                 await heard(piece, "this is sentence number \(nextID + 1) of the meeting")
@@ -1330,9 +2199,27 @@ public final class MeetingMode {
             }
             at = at.addingTimeInterval(Double(samples.count) / 16_000 + 0.5)
             if nextID > before, speaker == .them, parts.count >= 3 { said[before] = parts[2] }
+            for id in before..<nextID { scriptFiles[id] = file.deletingPathExtension().lastPathComponent }
             if !voicesOnly {
                 let line = state.lines.last.map { "\(state.label($0)) (voice \($0.voice.map(String.init) ?? "-")): \($0.text)" }
                 log("meeting script: \(file.deletingPathExtension().lastPathComponent) │ \(line ?? "(nothing kept)")")
+            }
+            // `-debugLiveNotes YES`: the notes updated every five lines, as a live meeting does every minute or so; after
+            // the second update one decision is changed and one to-do ticked by hand, which the final notes must keep.
+            if !voicesOnly, Self.debugLiveNotes, (index + 1) % 5 == 0, index + 1 < files.count {
+                await notesTask?.value
+                await writeNotes(final: false)
+                if index + 1 == 10, let notes = state.structured {
+                    if let decision = notes.decisions.first {
+                        editNote("decision", original: decision.text, evidence: decision.evidence,
+                                 to: decision.text + " (checked by hand)")
+                        log("meeting script: edited the decision “\(decision.text)”")
+                    }
+                    if let todo = notes.todos.first {
+                        editNote("todo", original: todo.text, evidence: todo.evidence, to: todo.text, done: true)
+                        log("meeting script: ticked the to-do “\(todo.text)”")
+                    }
+                }
             }
         }
         if !voicesOnly {
@@ -1379,11 +2266,295 @@ public final class MeetingMode {
             log("meeting script: remember \(name.name): \(told)")
         }
         if !voicesOnly {
+            await finishTranslations()
             await writeNotes(final: true)
             save()
         }
         log("meeting script: done, \(state.lines.count) lines, record at \(lastRecord?.path ?? "-")")
         return voicesOnly ? nil : lastRecord
+    }
+
+    // MARK: - Recordings and saved meetings
+    //
+    // Run on a second MeetingMode of their own (MeetingStore's), so a live meeting is never held up or mixed up with
+    // them: they share only the speech model, which takes their pieces in turn.
+
+    public enum SavedMeetingProblem: LocalizedError {
+        case busy, missing, noSound, noSpeechModel, notes(String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .busy: return "Murmur is already working on a recording. Try again when it's done."
+            case .missing: return "That meeting isn't on this Mac any more."
+            case .noSound: return "This meeting's sound wasn't kept, so it can't be transcribed again."
+            case .noSpeechModel: return "The speech model isn't ready yet. It's set up under Settings › Speech."
+            case .notes(let problem): return problem
+            }
+        }
+    }
+
+    /// A recording or video made into a meeting, as if it had been heard on a call: cut into stretches, each
+    /// transcribed and told apart by voice, the names that are said picked up, notes written, and saved with its sound
+    /// (so it plays back from any line). `progress`: 0…1, as it goes. Faster than real time on Apple silicon.
+    public func importRecording(_ url: URL, progress: @escaping @MainActor (Double) -> Void) async throws -> MeetingRecord {
+        guard !state.running, !state.finishing else { throw SavedMeetingProblem.busy }
+        if !Self.speechChoice.hasKey || Self.speechChoice == .dictation {
+            guard let transcriber = transcriber(), await transcriber.isReady else { throw SavedMeetingProblem.noSpeechModel }
+        }
+        let samples = try await MeetingMedia.read(url)
+        state.reset()
+        state.finishing = true
+        defer { state.finishing = false; importedName = nil }
+        state.started = Self.freeStart(Self.recordedDate(url))
+        importedName = url.lastPathComponent
+        speech = Self.speechChoice.hasKey ? Self.speechChoice : .dictation
+        nextID = 0
+        linesAtNotes = 0
+        notesMisses = 0
+        markdownNotes = false
+        resetLanguages()
+        linesAtNames = 0
+        lastVoice = nil
+        stretchOfLine = [:]
+        micHeard = [:]
+        confirmed = [:]
+        declined = []
+        roster = []
+        await voiceprints.reset()
+        do { try await voiceprints.prepare() } catch { log("import: can't tell voices apart: \(error.localizedDescription)") }
+        log(String(format: "import: %@, %.0f min, speech by %@", url.lastPathComponent, Double(samples.count) / 16_000 / 60,
+                   speech == .dictation ? "this Mac" : speech.display))
+        let began = Date()
+        // Its sound is the meeting's sound: one side, the call's.
+        youTrack = nil
+        callTrack = Self.keepAudio ? MeetingRecord.folder.flatMap {
+            MeetingTrack(url: $0.appendingPathComponent(MeetingRecord.id(for: state.started), isDirectory: true)
+                .appendingPathComponent("call.m4a"), start: state.started)
+        } : nil
+        callTrack?.place(samples, at: 0)
+        // Cut as a live call is, 0.1 s at a time.
+        var segmenter = MeetingSegmenter(rate: 16_000)
+        var fed = 0
+        var notesAt = 0.0
+        while fed < samples.count {
+            let next = min(samples.count, fed + 1_600)
+            let done = segmenter.add(Array(samples[fed..<next]))
+            fed = next
+            for (index, piece) in done.enumerated() {
+                let held = index == done.count - 1 ? segmenter.held : 0
+                let begins = Double(fed) / 16_000 - held - Double(piece.count) / 16_000
+                await transcribe(MeetingPiece(speaker: .them, samples: piece, at: state.started.addingTimeInterval(begins)))
+                // `-debugLiveNotes YES`: notes updated as a live meeting would be, by the recording's clock.
+                if Self.debugLiveNotes, linesAtNotes <= state.lines.count {
+                    let words = MeetingText.substantiveWords(state.lines[linesAtNotes...])
+                    let since = begins - notesAt
+                    if (words >= 80 && since >= 90) || (words >= 250 && since >= 45) {
+                        notesAt = begins
+                        await writeNotes(final: false)
+                    }
+                }
+            }
+            if fed % 160_000 == 0 || fed == samples.count { progress(0.9 * Double(fed) / Double(samples.count)) }
+        }
+        if let last = segmenter.flush() {
+            let begins = Double(samples.count - last.count) / 16_000
+            await transcribe(MeetingPiece(speaker: .them, samples: last, at: state.started.addingTimeInterval(begins)))
+        }
+        guard !state.lines.isEmpty else {
+            if let track = callTrack {
+                track.finish()
+                try? FileManager.default.removeItem(at: track.url.deletingLastPathComponent())
+            }
+            callTrack = nil
+            throw MeetingMedia.Problem.unreadable("no speech was heard in it")
+        }
+        await namesTask?.value
+        await guessNames(force: true)?.value
+        await learnRememberedVoices()
+        progress(0.93)
+        await finishTranslations()
+        await writeNotes(final: true)
+        // The meeting ends where the recording does.
+        let length = Double(samples.count) / 16_000
+        save(ended: state.started.addingTimeInterval(length))
+        progress(1)
+        log(String(format: "import: done, %d lines in %.0f s (%.1f× real time)", state.lines.count,
+                   Date().timeIntervalSince(began), length / max(1, Date().timeIntervalSince(began))))
+        guard let root = MeetingRecord.folder,
+              let record = MeetingRecord.read(root.appendingPathComponent(MeetingRecord.id(for: state.started))) else {
+            throw SavedMeetingProblem.missing
+        }
+        return record
+    }
+
+    /// When a recording was made: what the file says (a video's creation date), else when the file was made.
+    static func recordedDate(_ url: URL) -> Date {
+        let values = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
+        return values?.creationDate ?? values?.contentModificationDate ?? Date()
+    }
+
+    /// `date`, or a second later until no meeting has its folder (a recording imported twice is two meetings).
+    static func freeStart(_ date: Date) -> Date {
+        guard let root = MeetingRecord.folder else { return date }
+        var start = Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
+        while FileManager.default.fileExists(atPath: root.appendingPathComponent(MeetingRecord.id(for: start)).path) {
+            start.addTimeInterval(1)
+        }
+        return start
+    }
+
+    /// A saved meeting transcribed again from its sound with `choice` (a slower, more accurate model, or the cloud):
+    /// each line's own stretch of sound, so its id, time, speaker and anything pointing at it stay as they were; only
+    /// the words change. Your microphone's lines have the call's echo taken out again. The record as it was is kept
+    /// beside it first (meeting.before-….json).
+    public func transcribeAgain(_ id: String, with choice: Speech,
+                                progress: @escaping @MainActor (Double) -> Void) async throws -> MeetingRecord {
+        guard let root = MeetingRecord.folder, var record = MeetingRecord.read(root.appendingPathComponent(id)) else {
+            throw SavedMeetingProblem.missing
+        }
+        var sound: [String: [Float]] = [:]
+        for side in ["call", "you"] {
+            if let url = record.audioURL(side, under: root) { sound[side] = try? await MeetingMedia.read(url) }
+        }
+        guard !sound.isEmpty else { throw SavedMeetingProblem.noSound }
+        let use: Speech = choice.hasKey ? choice : .dictation
+        if use == .dictation, await transcriber()?.isReady != true { throw SavedMeetingProblem.noSpeechModel }
+        try record.backUp(under: root)
+        let began = Date()
+        var changed = 0
+        // Theirs first: your lines are then checked against what they said.
+        let order = record.lines.indices.sorted { (record.lines[$0].isYou ? 1 : 0, $0) < (record.lines[$1].isYou ? 1 : 0, $1) }
+        var asSaid: [MeetingLine]?
+        for (done, index) in order.enumerated() {
+            let line = record.lines[index]
+            guard let samples = sound[line.isYou ? "you" : "call"] else { continue }
+            let slice = MeetingMedia.slice(samples, from: line.t - 0.15, to: record.end(of: line) + 0.25)
+            if slice.count >= 4_800, let heard = try? await words(slice, using: use) {
+                var text = TextCleanup.basic(heard.text)
+                if line.isYou {
+                    // Their lines are all done by now.
+                    if asSaid == nil { asSaid = Self.meetingLines(record) }
+                    let lines = asSaid ?? []
+                    text = MeetingText.withoutEcho(text, theirs: MeetingText.during(lines[index], in: lines).map(\.text)) ?? ""
+                }
+                if MeetingText.isWorthKeeping(text), text != line.text {
+                    record.lines[index].text = text
+                    record.lines[index].translation = nil
+                    changed += 1
+                }
+            }
+            progress(Double(done + 1) / Double(record.lines.count))
+        }
+        // Lines whose words changed are translated again.
+        let target = translationTarget
+        for index in record.lines.indices where record.lines[index].translation == nil {
+            let line = record.lines[index]
+            guard let target, let language = line.lang, MeetingLanguage.base(language) != target else { continue }
+            if let result = await translator.translate(line.text, from: language, to: target,
+                                                       terms: record.notes?.glossary ?? "", live: false) {
+                record.lines[index].translation = result.text
+            }
+        }
+        try record.write(under: root)
+        MeetingStore.shared.exported(record.id)
+        log(String(format: "meeting: transcribed again with %@: %d of %d lines changed, in %.0f s", use.display, changed,
+                   record.lines.count, Date().timeIntervalSince(began)))
+        return record
+    }
+
+    /// A saved meeting as the meeting going on: its lines, speakers, context and notes as they were (to write its
+    /// notes again).
+    private func load(_ record: MeetingRecord) {
+        state.reset()
+        state.started = record.started
+        state.app = record.app
+        state.about = record.about ?? ""
+        state.lines = Self.meetingLines(record)
+        state.numbers = Dictionary(record.voices.compactMap { voice in voice.number.map { (voice.voice, $0) } },
+                                   uniquingKeysWith: { a, _ in a })
+        state.names = Dictionary(record.voices.compactMap { voice in
+            voice.name.map { (voice.voice, VoiceName(name: $0, source: VoiceName.Source(rawValue: voice.source ?? "") ?? .user,
+                                                     evidence: voice.evidence)) }
+        }, uniquingKeysWith: { a, _ in a })
+        if let notes = record.notes { state.setStructured(notes) } else { state.setNotes(record.notesMarkdown) }
+        linesAtNotes = state.lines.count
+        notesMisses = 0
+        markdownNotes = false
+        resetLanguages()
+    }
+
+    /// A saved meeting's notes written again from its whole transcript, in `language` (your edits kept).
+    public func rewriteNotes(_ id: String, language: String, progress: @escaping @MainActor (Double) -> Void) async throws
+        -> MeetingRecord {
+        guard !state.running, !state.finishing else { throw SavedMeetingProblem.busy }
+        guard let root = MeetingRecord.folder, var record = MeetingRecord.read(root.appendingPathComponent(id)) else {
+            throw SavedMeetingProblem.missing
+        }
+        state.finishing = true
+        notesLanguageOverride = language
+        defer {
+            state.finishing = false
+            notesLanguageOverride = nil
+        }
+        load(record)
+        progress(0.1)
+        await writeNotes(final: true)
+        if let problem = state.problem { throw SavedMeetingProblem.notes(problem) }
+        try record.backUp(under: root)
+        record.notes = state.structured
+        record.notesMarkdown = state.structured != nil ? record.renderedNotes() : state.notesText
+        try record.write(under: root)
+        MeetingStore.shared.exported(record.id)
+        progress(1)
+        log("meeting: notes written again in \(MeetingLanguage.name(language)) for \(id)")
+        return record
+    }
+
+    /// A saved meeting's lines translated into `target` (a line already in it shows no translation).
+    public func translateRecord(_ id: String, into target: String, progress: @escaping @MainActor (Double) -> Void) async throws
+        -> MeetingRecord {
+        guard let root = MeetingRecord.folder, var record = MeetingRecord.read(root.appendingPathComponent(id)) else {
+            throw SavedMeetingProblem.missing
+        }
+        let began = Date()
+        // Lines too short to tell are in the language most of their side's lines are in.
+        var sides: [String: [String: Int]] = [:]
+        for index in record.lines.indices {
+            if record.lines[index].lang == nil { record.lines[index].lang = MeetingLanguage.detect(record.lines[index].text) }
+            if let language = record.lines[index].lang { sides[record.lines[index].side, default: [:]][language, default: 0] += 1 }
+        }
+        let usual = sides.mapValues { counts in counts.max { $0.value < $1.value }?.key }
+        var done = 0, by: [String: Int] = [:]
+        for index in record.lines.indices {
+            let line = record.lines[index]
+            let language = line.lang ?? usual[line.side] ?? nil
+            if let language, MeetingLanguage.base(language) == target {
+                record.lines[index].translation = nil
+            } else if let result = await translator.translate(line.text, from: language, to: target,
+                                                              terms: record.notes?.glossary ?? "", live: false) {
+                record.lines[index].translation = result.text
+                by[result.by, default: 0] += 1
+            }
+            done += 1
+            progress(Double(done) / Double(max(1, record.lines.count)))
+        }
+        try record.backUp(under: root)
+        try record.write(under: root)
+        MeetingStore.shared.exported(record.id)
+        log(String(format: "meeting: %@ translated into %@: %d of %d lines (%@) in %.0f s", id, MeetingLanguage.name(target),
+                   by.values.reduce(0, +), record.lines.count,
+                   by.map { "\($0.key) \($0.value)" }.joined(separator: ", "), Date().timeIntervalSince(began)))
+        return record
+    }
+
+    /// A record's lines as the meeting's own (for the echo check).
+    static func meetingLines(_ record: MeetingRecord) -> [MeetingLine] {
+        record.lines.map {
+            MeetingLine(id: $0.id, speaker: $0.isYou ? .you : .them, text: $0.text,
+                        at: record.started.addingTimeInterval($0.t), voice: $0.voice,
+                        seconds: max(0, record.end(of: $0) - $0.t), lang: $0.lang, translation: $0.translation,
+                        interpreted: $0.interpreted ?? false)
+        }
     }
 
     /// Adds documents to the meeting's context (up to five), read on this Mac.
@@ -1663,7 +2834,59 @@ final class MeetingState: ObservableObject {
     @Published var shown = 0
     @Published var notesText = ""
     @Published var notes: [MarkdownBlocks.Block] = []
+    /// The notes as data, when the AI gave them that way (`notesText` is then their Markdown).
+    @Published var structured: MeetingNotes?
+    /// Items new in the last update (`MeetingNotes.newKeys`), marked for a minute.
+    @Published var fresh: Set<String> = []
+    /// Lines a note rests on, shown in the transcript after you clicked the note.
+    @Published var highlighted: Set<Int> = []
+    @Published var jumpTo: Int?
     @Published var writingNotes = false
+    // Languages (Phase 4).
+    /// What each side speaks, once settled ("you"/"them" → "hi").
+    @Published var languages: [String: String] = [:]
+    /// The language lines are translated into: "" the one you speak, "off", or a language.
+    @Published var translateTo: String = UserDefaults.standard.string(forKey: "meeting.translateTo") ?? "" {
+        didSet { UserDefaults.standard.set(translateTo, forKey: "meeting.translateTo") }
+    }
+    /// The notes' language: "" the translations', or a language.
+    @Published var notesLanguage: String = UserDefaults.standard.string(forKey: "meeting.notesLanguage") ?? "" {
+        didSet { UserDefaults.standard.set(notesLanguage, forKey: "meeting.notesLanguage") }
+    }
+    /// What translated lines show.
+    @Published var show: MeetingExport.Show = MeetingExport.Show.current {
+        didSet { MeetingExport.Show.current = show }
+    }
+    /// Where live translations show (⌃⌥S goes round them).
+    @Published var subtitles: Subtitles = Subtitles(rawValue: UserDefaults.standard.string(forKey: "meeting.subtitles") ?? "") ?? .panel {
+        didSet { UserDefaults.standard.set(subtitles.rawValue, forKey: "meeting.subtitles") }
+    }
+    /// The newest of their lines with a translation: the subtitle.
+    @Published var subtitle: Int?
+    // Speaking translated into the call (Phase 5).
+    @Published var interpreting = false
+    /// What the last press came to ("Listening…", "Sent in Hindi, 1.9 s after you let go").
+    @Published var interpretStatus: String?
+    /// The language presses are spoken in: "" the one they were last heard speaking, or a language.
+    @Published var interpretInto: String = UserDefaults.standard.string(forKey: "interpreter.into") ?? "" {
+        didSet { UserDefaults.standard.set(interpretInto, forKey: "interpreter.into") }
+    }
+    /// Setting BlackHole up: the step it's on.
+    @Published var virtualMicStep: String?
+    @Published var soundTest: String?
+
+    enum Subtitles: String, CaseIterable {
+        case panel, bar, off
+
+        var next: Subtitles { self == .panel ? .bar : self == .bar ? .off : .panel }
+        var display: String {
+            switch self {
+            case .panel: return "In the panel"
+            case .bar: return "Subtitle bar"
+            case .off: return "Off"
+            }
+        }
+    }
     @Published var problem: String?
     @Published var saved: URL?
     @Published var tab: Tab = .live
@@ -1733,7 +2956,8 @@ final class MeetingState: ObservableObject {
 
     /// Who said a line, as the transcript shows it ("You", "Them", "Speaker 2", a name).
     func label(_ line: MeetingLine) -> String {
-        MeetingSpeakers.label(line, numbers: numbers, names: names, single: single)
+        if line.interpreted { return "You (interpreted)" }
+        return MeetingSpeakers.label(line, numbers: numbers, names: names, single: single)
     }
 
     /// The other side's only voice in a one-to-one call, so it can be named though it has no number.
@@ -1762,6 +2986,12 @@ final class MeetingState: ObservableObject {
         shown = 0
         notesText = ""
         notes = []
+        structured = nil
+        fresh = []
+        highlighted = []
+        jumpTo = nil
+        languages = [:]
+        subtitle = nil
         writingNotes = false
         problem = nil
         saved = nil
@@ -1828,9 +3058,499 @@ final class MeetingState: ObservableObject {
         notes = MarkdownBlocks.parse(text)
     }
 
+    func setStructured(_ data: MeetingNotes) {
+        structured = data
+        setNotes(data.markdown(owner: ownerLabel))
+    }
+
+    /// The notes' Markdown with the speakers as they're labelled now.
+    var currentNotesText: String {
+        guard let structured, !structured.isEmpty else { return notesText }
+        return structured.markdown(owner: ownerLabel)
+    }
+
+    /// A to-do's owner as shown: "you" → "You", "voice:2" → that voice's label now, a name as it is.
+    func ownerLabel(_ owner: String) -> String {
+        if owner == "you" { return "You" }
+        if owner.hasPrefix("voice:"), let voice = Int(owner.dropFirst(6)) {
+            if let line = lines.first(where: { $0.voice == voice && $0.speaker == .them }) { return label(line) }
+            return "Them"
+        }
+        return owner
+    }
+
+    /// A label as the AI wrote it ("Priya", "Speaker 2", "You") to how an owner is kept; nil for a name no voice has.
+    func ownerKey(_ said: String) -> String? {
+        func fold(_ text: String) -> String {
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let wanted = fold(said)
+        if wanted == "you" || wanted == "me" { return "you" }
+        var seen = Set<Int>()
+        for line in lines where line.speaker == .them {
+            guard let voice = line.voice, seen.insert(voice).inserted else { continue }
+            if fold(label(line)) == wanted { return "voice:\(voice)" }
+        }
+        return nil
+    }
+
+    /// How many words a line has (for "little evidence").
+    func words(_ id: Int) -> Int {
+        lines.first { $0.id == id }?.text.split(whereSeparator: \.isWhitespace).count ?? 0
+    }
+
+    /// Shows the lines a note rests on in the transcript.
+    func show(evidence: [Int]) {
+        let present = evidence.filter { id in lines.contains { $0.id == id } }
+        guard let first = present.min() else { return }
+        highlighted = Set(present)
+        tab = .transcript
+        jumpTo = first
+    }
+
     /// Meter levels, only when they've moved enough to see.
     func setLevels(call: Float, mic: Float) {
         if abs(call - callLevel) > 0.04 { callLevel = call }
         if abs(mic - micLevel) > 0.04 { micLevel = mic }
+    }
+}
+
+// MARK: - Checking a saved meeting (debug runs)
+
+extension MeetingMode {
+    /// Debug runs (a scripted meeting with expected-languages.json beside its recordings): each side's language came
+    /// out as it should; their lines in another language than yours were translated, and say what the script's own
+    /// translation says; lines already in your language weren't; the notes are in the notes' language; and a saved
+    /// meeting's notes can be written again in another language, and its lines translated into another.
+    func checkLanguages(_ record: MeetingRecord, expected file: URL) async -> [String] {
+        var out: [String] = []
+        guard let data = try? Data(contentsOf: file),
+              let want = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return ["FAIL expected-languages.json unreadable"] }
+        func usual(_ side: String) -> String? {
+            var counts: [String: Int] = [:]
+            for line in record.lines where line.side == side { if let lang = line.lang { counts[lang, default: 0] += 1 } }
+            return counts.max { $0.value < $1.value }?.key
+        }
+        for side in ["them", "you"] {
+            guard let wanted = want[side] as? String else { continue }
+            let got = usual(side)
+            out.append("\(got == wanted ? "PASS" : "FAIL") \(side == "them" ? "they" : "you") speak \(MeetingLanguage.name(wanted)): "
+                       + "the lines say \(got.map(MeetingLanguage.name) ?? "nothing")")
+        }
+        // Their translations, against the script's own.
+        let script = want["translations"] as? [String: String] ?? [:]
+        var scores: [Double] = [], missing: [String] = []
+        for (id, file) in scriptFiles.sorted(by: { $0.key < $1.key }) {
+            guard let english = script[file], let line = record.lines.first(where: { $0.id == id }) else { continue }
+            guard let translation = line.translation else { missing.append(file); continue }
+            let score = Self.overlap(translation, english)
+            scores.append(score)
+            log(String(format: "record check: %@ → “%@” (%.2f)", file, translation, score))
+        }
+        let sorted = scores.sorted()
+        let median = sorted.isEmpty ? 0 : sorted[sorted.count / 2]
+        let expectedCount = scriptFiles.values.filter { script[$0] != nil }.count
+        out.append(String(format: "%@ their lines were translated: %d of %d, saying what the script says (median word overlap %.2f)",
+                          missing.isEmpty && !scores.isEmpty && median >= 0.45 ? "PASS" : "FAIL", scores.count, expectedCount, median)
+                   + (missing.isEmpty ? "" : "; not translated: \(missing.joined(separator: ", "))"))
+        let yours = want["you"] as? String
+        let wrongly = record.lines.filter { $0.side == "you" && $0.translation != nil && $0.lang == yours }.count
+        out.append("\(wrongly == 0 ? "PASS" : "FAIL") lines already in your language aren't translated (\(wrongly) were)")
+        if let notesLanguage = want["notes"] as? String, let notes = record.notes {
+            let said = MeetingLanguage.detect(notes.summary + " " + notes.topics.map(\.summary).joined(separator: " "))
+            out.append("\(said == notesLanguage ? "PASS" : "FAIL") the notes are in \(MeetingLanguage.name(notesLanguage)) "
+                       + "(they read as \(said.map(MeetingLanguage.name) ?? "unclear"))")
+        }
+        // Written again in another language, and translated into another.
+        if let again = want["rewrite"] as? String {
+            do {
+                let rewritten = try await rewriteNotes(record.id, language: again) { _ in }
+                let said = rewritten.notes.map { MeetingLanguage.detect($0.summary + " " + $0.topics.map(\.summary).joined(separator: " ")) } ?? nil
+                let edits = rewritten.notes?.edits.count ?? 0
+                out.append("\(said == again ? "PASS" : "FAIL") the saved meeting's notes written again in \(MeetingLanguage.name(again)) "
+                           + "(they read as \(said.map(MeetingLanguage.name) ?? "unclear"); \(edits) edits kept)")
+                let translated = try await translateRecord(record.id, into: again) { _ in }
+                let theirs = translated.lines.filter { $0.side == "them" }
+                let mine = translated.lines.filter { $0.side == "you" }
+                let mineDone = mine.filter { $0.translation.map { MeetingLanguage.detect($0) == again } ?? false }.count
+                let theirsLeft = theirs.filter { $0.lang == again && $0.translation == nil }.count
+                out.append("\(mineDone >= max(1, mine.count * 8 / 10) && theirsLeft == theirs.filter { $0.lang == again }.count ? "PASS" : "FAIL") "
+                           + "translated into \(MeetingLanguage.name(again)): \(mineDone) of your \(mine.count) lines; "
+                           + "theirs already in it left alone")
+                let srt = MeetingExport.srt(translated, show: .both)
+                let markdown = MeetingExport.markdown(translated, show: .both)
+                let sample = translated.lines.first { $0.translation != nil }
+                let both = sample.map { srt.contains($0.text) && srt.contains($0.translation ?? "")
+                    && markdown.contains("↳ *\($0.translation ?? "")*") } ?? false
+                out.append("\(both ? "PASS" : "FAIL") subtitles and Markdown carry both languages "
+                           + "(\(translated.lines.filter { $0.translation != nil }.count) lines with a translation)")
+            } catch {
+                out.append("FAIL writing again / translating the saved meeting: \(error.localizedDescription)")
+            }
+        }
+        return out
+    }
+
+    /// Debug runs (`-debugInterpret FILE -debugInterpretInto hi`): one press through the interpreter, from a recording
+    /// of you: transcribed, translated, voiced and (with BlackHole installed) played into BlackHole while what BlackHole
+    /// hands the call is recorded, transcribed back and compared with what was sent. Without BlackHole, the voice
+    /// itself is transcribed back. Also: a press already in their language isn't sent.
+    public func checkInterpreter(_ file: URL, into target: String) async -> [String] {
+        var out: [String] = []
+        guard let samples = AudioFile16k.read(file) else { return ["FAIL couldn't read \(file.lastPathComponent)"] }
+        let releasedAt = Date()
+        if VirtualMic.isInstalled {
+            let wasDefault = AudioDevices.defaultInput()
+            await interpret(samples, pressedAt: releasedAt.addingTimeInterval(-Double(samples.count) / 16_000),
+                            releasedAt: releasedAt, test: true, into: target)
+            if let wasDefault { VirtualMic.setDefaultInput(wasDefault.id) }
+            let sent = state.lines.last { $0.interpreted }
+            out.append("\(sent?.translation != nil ? "PASS" : "FAIL") a press went through: \(state.interpretStatus ?? "-")")
+            if let sent { out.append("(you said “\(sent.text)”; the call was sent “\(sent.translation ?? "")”)") }
+            let verdict = state.soundTest ?? "no sound test"
+            out.append("\(lastSoundShare >= 0.6 && !verdict.contains("distorted") ? "PASS" : "FAIL") the sound test: \(verdict)")
+        } else {
+            out.append("(BlackHole isn't installed on this Mac: the voice is checked directly, nothing is sent)")
+            var times: [String] = []
+            var mark = Date()
+            guard let heard = try? await sideWords(samples, side: .you) else { return out + ["FAIL couldn't transcribe the press"] }
+            times.append(String(format: "transcribed %.1f s", Date().timeIntervalSince(mark))); mark = Date()
+            let from = heard.language.map(MeetingLanguage.base) ?? MeetingLanguage.detect(heard.text) ?? "en"
+            guard let translation = await translator.translate(heard.text, from: from, to: target, terms: "", live: true) else {
+                return out + ["FAIL the press couldn't be translated (so nothing would be spoken)"]
+            }
+            times.append(String(format: "translated by %@ %.1f s", translation.by, Date().timeIntervalSince(mark))); mark = Date()
+            do {
+                let voice = try await InterpreterVoice.speak(translation.text, language: target)
+                times.append(String(format: "voiced by %@ %.1f s", voice.by, Date().timeIntervalSince(mark)))
+                let back = try? await sideWords(voice.samples, side: .them)
+                let share = InterpreterPlan.heard(back?.text ?? "", sent: translation.text)
+                out.append(String(format: "%@ you said “%@”; sent “%@”; the voice says “%@” (%.0f%% of it; %@; %.1f s from letting go)",
+                                  share >= 0.6 ? "PASS" : "FAIL", heard.text, translation.text, back?.text ?? "", share * 100,
+                                  times.joined(separator: ", "), Date().timeIntervalSince(releasedAt)))
+            } catch {
+                out.append("FAIL the translation couldn't be voiced: \(error.localizedDescription)")
+            }
+        }
+        // Already in their language: nothing is sent.
+        await interpret(samples, pressedAt: Date(), releasedAt: Date(), into: "en")
+        let status = state.interpretStatus ?? ""
+        out.append("\(status.hasPrefix("Not sent") ? "PASS" : "FAIL") a press already in their language isn't sent: \(status)")
+        for line in out { log("interpreter check: " + line) }
+        return out
+    }
+
+    /// How much of `expected`'s words `text` has (content words, any order), 0…1.
+    static func overlap(_ text: String, _ expected: String) -> Double {
+        let small: Set<String> = ["the", "a", "an", "and", "to", "of", "is", "it", "i", "we", "you", "in", "on", "for", "that",
+                                  "this", "be", "are", "will", "so", "if", "at", "by", "with", "do", "our", "your"]
+        func words(_ s: String) -> Set<String> {
+            Set(s.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init).filter { !small.contains($0) })
+        }
+        let want = words(expected)
+        guard !want.isEmpty else { return 0 }
+        return Double(want.intersection(words(text)).count) / Double(want.count)
+    }
+
+    /// Debug runs: whether a saved meeting holds together. Its sound files are there and as long as the meeting; each
+    /// line's words start where its time says (within 0.3 s), and its stretch of sound says its words; renaming a
+    /// speaker reaches the Markdown and a folder copy; the exports are made; transcribing again keeps every line's id,
+    /// time and speaker; and playing from a line starts there. One "PASS"/"FAIL" line per check, in the log.
+    public func checkRecord(_ id: String, expected: URL? = nil) async -> [String] {
+        var out: [String] = []
+        func say(_ text: String) {
+            out.append(text)
+            log("record check: " + text)
+        }
+        guard let root = MeetingRecord.folder, let record = MeetingRecord.read(root.appendingPathComponent(id)) else {
+            say("FAIL no record \(id)")
+            return out
+        }
+        say("\(id): \(record.lines.count) lines, \(String(format: "%.0f", record.duration)) s, sound: "
+            + [record.audio?.call, record.audio?.you].compactMap { $0 }.joined(separator: ", "))
+        // 1. The sound.
+        var sound: [String: [Float]] = [:]
+        for side in ["call", "you"] {
+            guard let url = record.audioURL(side, under: root) else { continue }
+            do {
+                let samples = try await MeetingMedia.read(url)
+                sound[side] = samples
+                let size = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? Int) ?? 0
+                say(String(format: "%@: %.1f s, %.1f MB an hour", url.lastPathComponent, Double(samples.count) / 16_000,
+                           Double(size) / 1_048_576 / max(1, Double(samples.count) / 16_000) * 3_600))
+            } catch {
+                say("FAIL \(side) sound unreadable: \(error.localizedDescription)")
+            }
+        }
+        let needed = Set(record.lines.map { $0.isYou ? "you" : "call" })
+        say((needed.isSubset(of: Set(sound.keys)) ? "PASS" : "FAIL") + " every side that spoke has its sound")
+        // 2. Each line is where its time says.
+        var offsets: [Double] = [], likeness: [Double] = []
+        var measured = 0
+        let step = max(1, record.lines.count / 80)
+        for index in stride(from: 0, to: record.lines.count, by: step) {
+            let line = record.lines[index]
+            guard let samples = sound[line.isYou ? "you" : "call"] else { continue }
+            let end = record.end(of: line)
+            // Where the words start can only be told after a pause: the line before on the same side ended 0.3 s or
+            // more earlier (in continuous talk, the sound before a line is the line before). Looked for from the end
+            // of that line, at most a second before.
+            let before = record.lines[..<index].last { $0.side == line.side }.map { record.end(of: $0) }
+            if let before, line.t - before < 0.3 { continue }
+            measured += 1
+            let from = max(line.t - 1, (before ?? -1) + 0.1)
+            if let onset = Self.onset(samples, near: line.t, end: end, from: from) { offsets.append(onset - line.t) }
+            let slice = MeetingMedia.slice(samples, from: line.t - MeetingReplay.leadIn, to: end + 0.25)
+            if let heard = try? await words(slice, using: .dictation) {
+                likeness.append(Self.likeness(heard.text, line.text))
+            }
+        }
+        let near = offsets.filter { abs($0) <= 0.3 }.count
+        let sortedOffsets = offsets.map(abs).sorted()
+        if offsets.count < 5 {
+            say("(where words start can't be told here: only \(offsets.count) sampled lines follow a pause)")
+        } else {
+            say(String(format: "%@ words start where the line's time says: %d of %d lines after a pause within 0.3 s (median %.2f s, worst %.2f s, mean shift %+.2f s)",
+                       Double(near) < 0.9 * Double(offsets.count) ? "FAIL" : "PASS", near, offsets.count,
+                       sortedOffsets[sortedOffsets.count / 2], sortedOffsets.last ?? 0,
+                       offsets.reduce(0, +) / Double(offsets.count)))
+        }
+        _ = measured
+        let sortedLikeness = likeness.sorted()
+        let median = sortedLikeness.isEmpty ? 0 : sortedLikeness[sortedLikeness.count / 2]
+        say(String(format: "%@ each line's sound says its words: median likeness %.2f, %d of %d at 0.7 or more",
+                   median >= 0.8 ? "PASS" : "FAIL", median, likeness.filter { $0 >= 0.7 }.count, likeness.count))
+        // 2b. The notes (Phase 3).
+        let notesFile = expected?.appendingPathComponent("expected-notes.json")
+        for line in await checkNotes(record, expected: notesFile.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }) {
+            say(line)
+        }
+        // 2c. Languages and translations (Phase 4).
+        if let file = expected?.appendingPathComponent("expected-languages.json"), FileManager.default.fileExists(atPath: file.path) {
+            for line in await checkLanguages(record, expected: file) { say(line) }
+        }
+        // 3. Renaming a speaker afterwards, with a folder copy.
+        let store = MeetingStore.shared
+        let vaultBefore = MeetingStore.vaultFolder
+        let vault = FileManager.default.temporaryDirectory.appendingPathComponent("murmur-vault-\(UUID().uuidString)")
+        MeetingStore.vaultFolder = vault
+        store.exportToVault(id)
+        if let voice = record.speakers.first(where: { $0.label != "Them" }) ?? record.speakers.first {
+            store.rename(id, voice: voice.voice, to: "Checkname Person")
+            let after = MeetingRecord.read(root.appendingPathComponent(id))
+            let markdown = (try? String(contentsOf: Self.folder!.appendingPathComponent(after?.markdownFile ?? ""),
+                                        encoding: .utf8)) ?? ""
+            let copy = after?.vaultFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+            let lines = record.lines.filter { $0.voice == voice.voice }.count
+            let relabelled = markdown.components(separatedBy: " Checkname Person:** ").count - 1
+            let owns = record.notes?.todos.filter { $0.owner == "voice:\(voice.voice)" }.count ?? 0
+            let owned = markdown.components(separatedBy: "] Checkname Person: ").count - 1
+            say("\(relabelled == lines && owned == owns && copy.contains("Checkname Person") && copy.hasPrefix("---\n") ? "PASS" : "FAIL") "
+                + "renaming \(voice.label): \(relabelled) of \(lines) lines and \(owned) of \(owns) action items in the "
+                + "Markdown, folder copy " + (copy.contains("Checkname Person") ? "updated" : "not updated"))
+            store.retitle(id, "Checked meeting title")
+            let titled = MeetingRecord.read(root.appendingPathComponent(id))
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: vault.path)) ?? []
+            say("\(files.count == 1 && files[0].contains("Checked meeting title") ? "PASS" : "FAIL") a new title renames "
+                + "the folder copy: \(files.joined(separator: ", "))")
+            // Back exactly as it was.
+            store.update(id) {
+                $0.voices = record.voices
+                $0.customTitle = record.customTitle
+                $0.notesMarkdown = record.notesMarkdown
+                $0.notes = record.notes
+                $0.email = record.email
+            }
+            _ = titled
+        } else {
+            say("(no speaker to rename)")
+        }
+        MeetingStore.vaultFolder = vaultBefore
+        try? FileManager.default.removeItem(at: vault)
+        // 4. The exports.
+        if let now = MeetingRecord.read(root.appendingPathComponent(id)) {
+            let srt = MeetingExport.srt(now)
+            let entries = srt.components(separatedBy: " --> ").count - 1
+            let word = MeetingExport.word(now)
+            say("\(entries == now.lines.count && word?.prefix(2) == Data("PK".utf8) ? "PASS" : "FAIL") exports: "
+                + "\(entries) subtitles, Word \(word.map { "\($0.count / 1024) KB" } ?? "not made")")
+        }
+        // 5. Playing from a line.
+        let replay = MeetingReplay()
+        replay.volume = 0
+        if await replay.load(record), let line = record.lines.dropFirst(record.lines.count / 2).first {
+            let length = Double(sound.values.map(\.count).max() ?? 0) / 16_000
+            replay.play(line)
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            let at = replay.time, player = replay.duration
+            replay.stop()
+            say(String(format: "%@ playing from a line at %.1f s: playing at %.2f s after 0.7 s (sound %.1f s, player %.1f s)",
+                       at >= line.t - 0.3 && at <= line.t + 1.2 && abs(player - length) < 1 ? "PASS" : "FAIL", line.t, at,
+                       length, player))
+        } else {
+            say("FAIL the player couldn't load the sound")
+        }
+        // 6. Transcribing again keeps the lines.
+        do {
+            let again = try await transcribeAgain(id, with: .dictation) { _ in }
+            let kept = zip(record.lines, again.lines).allSatisfy { $0.id == $1.id && $0.t == $1.t && $0.voice == $1.voice && $0.side == $1.side }
+            let changed = zip(record.lines, again.lines).filter { $0.text != $1.text }.count
+            let backups = ((try? FileManager.default.contentsOfDirectory(atPath: record.folder(under: root).path)) ?? [])
+                .filter { $0.hasPrefix("meeting.before-") }
+            say("\(kept && again.lines.count == record.lines.count && !backups.isEmpty ? "PASS" : "FAIL") transcribing again "
+                + "kept every line's id, time and speaker (\(changed) lines' words changed; backup kept)")
+        } catch {
+            say("FAIL transcribing again: \(error.localizedDescription)")
+        }
+        return out
+    }
+
+    /// Debug runs: whether a saved meeting's notes can be trusted. They're data (not Markdown); every item rests on
+    /// lines that exist, and (judged by the meeting's AI, item by item) those lines say it; the final notes have no more
+    /// topics than one per three minutes; to-dos' owners are people in the meeting; edits made during the meeting were
+    /// kept; the live updates kept settled topics as they were; and, for a scripted meeting with `expected-notes.json`
+    /// beside its recordings, the decisions and to-dos it must have are there, with the right owners.
+    func checkNotes(_ record: MeetingRecord, expected: URL?) async -> [String] {
+        var out: [String] = []
+        guard let notes = record.notes, !notes.isEmpty else {
+            return ["FAIL the notes are data: no (\(record.notesMarkdown.isEmpty ? "no notes" : "Markdown only"))"]
+        }
+        let ids = Set(record.lines.map(\.id))
+        struct Item { let kind: String; let text: String; let evidence: [Int] }
+        var items: [Item] = notes.decisions.map { Item(kind: "decision", text: $0.text, evidence: $0.evidence) }
+        items += notes.todos.map { Item(kind: "to-do", text: ($0.owner.map { record.ownerLabel($0) + ": " } ?? "") + $0.text,
+                                        evidence: $0.evidence) }
+        for topic in notes.topics {
+            items += topic.points.map { Item(kind: "point (\(topic.title))", text: $0.text, evidence: $0.evidence) }
+        }
+        out.append("PASS the notes are data: " + MeetingMode.describe(notes) + ", \(items.count) items")
+        let dangling = items.filter { $0.evidence.isEmpty || !Set($0.evidence).isSubset(of: ids) }.count
+            + notes.topics.filter { $0.evidence.isEmpty || !Set($0.evidence).isSubset(of: ids) }.count
+        out.append("\(dangling == 0 ? "PASS" : "FAIL") every item rests on lines that exist (\(dangling) don't)")
+        let minutes = record.duration / 60
+        let most = MeetingNotes.finalTopicLimit(minutes: minutes)
+        out.append("\(notes.topics.count <= most ? "PASS" : "FAIL") \(notes.topics.count) topics for \(Int(minutes.rounded())) min "
+                   + "(at most \(most))")
+        let owners = notes.todos.compactMap(\.owner)
+        let strangers = owners.filter { $0 != "you" && record.ownerKey(record.ownerLabel($0)) == nil }
+        out.append("\(strangers.isEmpty ? "PASS" : "FAIL") to-dos' owners are people in the meeting: \(owners.count - strangers.count) "
+                   + "of \(owners.count)" + (strangers.isEmpty ? "" : " (not: \(strangers.joined(separator: ", ")))"))
+        // Each item judged against the lines it cites.
+        if let router = router(), !items.isEmpty {
+            let lines = Dictionary(record.lines.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let sample = Array(items.prefix(40))
+            var prompt = "Meeting notes, each item with the transcript lines it cites:\n\n"
+            for (index, item) in sample.enumerated() {
+                prompt += "\(index + 1). [\(item.kind)] \(item.text)\n"
+                for id in item.evidence.prefix(6) {
+                    if let line = lines[id] { prompt += "   L\(id) \(record.label(line)): \(line.text)\n" }
+                }
+            }
+            prompt += "\nFor each item: do its cited lines support it (they say it, or plainly imply it; a to-do's owner "
+                + "must be the one the lines say will do it)? Reply with only JSON: {\"verdicts\": [{\"item\": 1, "
+                + "\"supported\": true, \"why\": \"a few words\"}]}"
+            do {
+                let reply = ModelOutput.answer(try await Self.collect(router.write(
+                    system: "You check meeting notes against the transcript lines they cite, strictly and fairly.",
+                    prompt: prompt, maxTokens: 4_000, thorough: true)))
+                let verdicts = (MeetingNotes.jsonObject(reply)?["verdicts"] as? [[String: Any]]) ?? []
+                var supported = 0
+                for verdict in verdicts {
+                    let number = (verdict["item"] as? Int) ?? Int(MeetingNotes.string(verdict["item"])) ?? 0
+                    if verdict["supported"] as? Bool == true {
+                        supported += 1
+                    } else if sample.indices.contains(number - 1) {
+                        log("record check: not supported: [\(sample[number - 1].kind)] \(sample[number - 1].text) "
+                            + "(\(MeetingNotes.string(verdict["why"])))")
+                    }
+                }
+                let judged = verdicts.count
+                out.append("\(judged >= sample.count && Double(supported) >= 0.9 * Double(sample.count) ? "PASS" : "FAIL") "
+                           + "the notes say what their lines say: \(supported) of \(sample.count) items supported "
+                           + "(judged by \(router.name)\(judged < sample.count ? ", \(judged) answered" : ""))")
+            } catch {
+                out.append("FAIL couldn't judge the notes: \(error.localizedDescription)")
+            }
+        }
+        // Edits made by hand during a scripted meeting.
+        for edit in notes.edits {
+            if edit.kind == "decision", !edit.text.isEmpty {
+                let kept = notes.decisions.contains { $0.text == edit.text }
+                out.append("\(kept ? "PASS" : "FAIL") a decision changed by hand was kept by the final notes: “\(edit.text)”")
+            }
+            if edit.kind == "todo", edit.done == true {
+                let kept = notes.todos.contains { MeetingNotes.key($0.text) == MeetingNotes.key(edit.text) && $0.done }
+                out.append("\(kept ? "PASS" : "FAIL") a to-do ticked by hand stayed ticked: “\(edit.text)”")
+            }
+        }
+        // The live updates.
+        if let check = Self.liveChecks.removeValue(forKey: record.id), check.passes > 0 {
+            out.append("\(check.problems.isEmpty ? "PASS" : "FAIL") \(check.passes) live updates kept settled topics and "
+                       + "added at most one topic each" + (check.problems.isEmpty ? "" : ": " + check.problems.joined(separator: "; ")))
+        }
+        // What a scripted meeting's notes must say.
+        if let expected, let data = try? Data(contentsOf: expected),
+           let want = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            func has(_ text: String, _ words: [String]) -> Bool {
+                let folded = text.lowercased()
+                return words.contains { folded.contains($0.lowercased()) }
+            }
+            for words in (want["decisions"] as? [[String]]) ?? [] {
+                let found = notes.decisions.first { has($0.text, words) }
+                out.append("\(found != nil ? "PASS" : "FAIL") a decision about \(words.joined(separator: "/")): "
+                           + (found?.text ?? "none in \(notes.decisions.map(\.text))"))
+            }
+            for todo in (want["todos"] as? [[String: Any]]) ?? [] {
+                let who = MeetingNotes.string(todo["owner"])
+                let words = (todo["any"] as? [String]) ?? []
+                let key = record.ownerKey(who)
+                let found = notes.todos.first { has($0.text, words) }
+                let right = found != nil && found?.owner != nil && found?.owner == key
+                out.append("\(right ? "PASS" : "FAIL") \(who) owns the to-do about \(words.joined(separator: "/")): "
+                           + (found.map { "\($0.owner.map(record.ownerLabel) ?? "no owner"): \($0.text)" } ?? "no such to-do"))
+            }
+        }
+        return out
+    }
+
+    /// Where speech starts near `t` (seconds): the first 10 ms frame, from a second before (or `from`), louder than a third of the
+    /// line's loudest; nil for a line too quiet to tell.
+    static func onset(_ samples: [Float], near t: Double, end: Double, from: Double? = nil) -> Double? {
+        let frame = 160
+        func rms(_ at: Int) -> Float {
+            let a = max(0, at), b = min(samples.count, at + frame)
+            guard b > a else { return 0 }
+            var sum: Float = 0
+            for i in a..<b { sum += samples[i] * samples[i] }
+            return (sum / Float(b - a)).squareRoot()
+        }
+        let lineStart = Int(t * 16_000), lineEnd = Int(min(end, t + 3) * 16_000)
+        var peak: Float = 0
+        for at in stride(from: lineStart, to: lineEnd, by: frame) { peak = max(peak, rms(at)) }
+        guard peak > 0.005 else { return nil }
+        for at in stride(from: Int((from ?? t - 1) * 16_000), to: lineEnd, by: frame) where rms(at) > peak / 3 {
+            return Double(at) / 16_000
+        }
+        return nil
+    }
+
+    /// How alike two transcriptions are, 0…1: the words they share in order, over the longer.
+    static func likeness(_ a: String, _ b: String) -> Double {
+        func words(_ s: String) -> [String] {
+            s.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.map(String.init)
+        }
+        let x = words(a), y = words(b)
+        guard !x.isEmpty, !y.isEmpty else { return x.isEmpty && y.isEmpty ? 1 : 0 }
+        var row = [Int](repeating: 0, count: y.count + 1)
+        for word in x {
+            var diagonal = 0
+            for (j, other) in y.enumerated() {
+                let above = row[j + 1]
+                row[j + 1] = word == other ? diagonal + 1 : max(row[j + 1], row[j])
+                diagonal = above
+            }
+        }
+        return Double(row[y.count]) / Double(max(x.count, y.count))
     }
 }

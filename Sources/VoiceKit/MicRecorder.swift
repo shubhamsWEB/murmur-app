@@ -125,7 +125,8 @@ public final class MicRecorder: @unchecked Sendable {
         let wanted = lock.withLock { settings }
         let all = AudioDevices.inputs()
         if let uid = wanted.chosenUID, let chosen = all.first(where: { $0.uid == uid }) { return chosen }
-        let fallback = AudioDevices.defaultInput()
+        // While interpreting, the default is the virtual microphone: Murmur listens to the real one.
+        let fallback = VirtualMic.standIn(for: AudioDevices.defaultInput())
         if wanted.preferBuiltIn, let fallback, fallback.isBluetooth, !AudioDevices.lidClosed,
            let builtIn = all.first(where: \.isBuiltIn) {
             return builtIn

@@ -204,6 +204,13 @@ public actor SpeechTranscriber {
         return ""
     }
 
+    /// The words in `samples`, with when each was said when the model says (Parakeet), returned together so another
+    /// caller's transcription in between can't swap them.
+    public func transcribeTimed(_ samples: [Float]) async throws -> (text: String, times: [TimedWord]) {
+        if let parakeet { return try await parakeet.transcribeTimed(samples) }
+        return (try await transcribe(samples), [])
+    }
+
     /// Whether this model can listen for particular words: Parakeet English (its word spotter), and Sarvam (the terms
     /// go with the recording, to Saaras v4).
     public nonisolated var takesVocabulary: Bool { model == .english || model == .sarvam }

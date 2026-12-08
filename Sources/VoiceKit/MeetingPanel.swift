@@ -228,6 +228,18 @@ private struct CardView: View {
             QuickActions(state: state, mode: mode)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
+            if state.interpreting, let status = state.interpretStatus {
+                Label(status, systemImage: "waveform.badge.mic")
+                    .font(.system(size: 12.5)).foregroundStyle(Palette.text)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+            }
+            if state.subtitles == .panel, let id = state.subtitle, let line = state.lines.first(where: { $0.id == id }),
+               let translation = line.translation {
+                PanelSubtitle(who: state.label(line), original: line.text, translation: translation, size: state.textSize)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if state.answers.indices.contains(state.shown) {
@@ -670,6 +682,30 @@ private struct AskBox: View {
 }
 
 /// The other side's or your last line, small, under the answer.
+/// Their newest line, translated (subtitles in the panel): the translation large, what they said small above it.
+private struct PanelSubtitle: View {
+    let who: String
+    let original: String
+    let translation: String
+    let size: CGFloat
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(who)  \(original)").font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
+                .lineLimit(2).truncationMode(.head)
+            Text(translation).font(.system(size: max(15, size - 2), weight: .semibold)).foregroundStyle(Palette.text)
+                .lineLimit(3).truncationMode(.head)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.coral.opacity(0.10)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(who) said: \(translation)")
+    }
+}
+
 private struct LastSaid: View {
     let line: MeetingLine
     let who: String
@@ -906,7 +942,8 @@ private struct PersonChip: View {
             HStack(spacing: 5) {
                 Text(SpeakerEditor.title(state, voice)).font(.system(size: 12, weight: .semibold))
                 if let maybe = state.suggestions[voice] {
-                    Text("possibly \(maybe.name)?").font(.system(size: 11.5)).foregroundStyle(Palette.coralDeep)
+                    Text("possibly \(maybe.name) (\(Int((maybe.score * 100).rounded()))%)")
+                        .font(.system(size: 11.5)).foregroundStyle(Palette.coralDeep)
                 }
             }
             .foregroundStyle(Palette.text)
@@ -1099,7 +1136,7 @@ private struct Footer: View {
     private func copyNotes() {
         let text = state.notesText.isEmpty
             ? state.lines.map { "\(state.label($0)): \($0.text)" }.joined(separator: "\n")
-            : MarkdownBlocks.plain(state.notesText)
+            : MarkdownBlocks.plain(state.currentNotesText)
         TextInserter.copy(text)
         state.copied = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [state] in state.copied = false }
@@ -1125,7 +1162,17 @@ private struct NotesView: View {
                         Text("Updating the notes…").font(.system(size: 13)).foregroundStyle(Ink(contrast: contrast).secondary)
                     }
                 }
-                if state.notes.isEmpty {
+                if let structured = state.structured, !structured.isEmpty {
+                    MeetingNotesView(notes: structured, owner: { state.ownerLabel($0) }, words: { state.words($0) },
+                                     fresh: state.fresh,
+                                     style: MeetingNotesView.Style(text: Palette.text, secondary: Ink(contrast: contrast).secondary,
+                                                                   faint: Ink(contrast: contrast).secondary.opacity(0.75),
+                                                                   accent: Palette.coralDeep, chip: Ink(contrast: contrast).line),
+                                     jump: { state.show(evidence: $0) },
+                                     edit: { kind, original, evidence, text, done in
+                                         mode.editNote(kind, original: original, evidence: evidence, to: text, done: done)
+                                     })
+                } else if state.notes.isEmpty {
                     if !state.writingNotes {
                         Text("Notes show here after a minute or so of talk: a summary, decisions and action items.")
                             .font(.system(size: 13.5)).foregroundStyle(Ink(contrast: contrast).secondary)
@@ -1225,13 +1272,26 @@ private struct TranscriptView: View {
                         Text("What's said shows here, a stretch of speech at a time.")
                             .font(.system(size: 13.5)).foregroundStyle(Ink(contrast: contrast).secondary)
                     }
+                    if let heard = languagesHeard {
+                        Text(heard).font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
+                    }
                     ForEach(state.lines) { line in
-                        (Text(state.label(line) + "  ")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundColor(line.speaker == .you ? Palette.coralDeep : Ink(contrast: contrast).secondary)
-                            + Text(line.text).font(.system(size: 14)).foregroundColor(Palette.text))
+                        VStack(alignment: .leading, spacing: 2) {
+                            (Text(state.label(line) + "  ")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundColor(line.speaker == .you ? Palette.coralDeep : Ink(contrast: contrast).secondary)
+                                + Text(shown(line)).font(.system(size: 14)).foregroundColor(Palette.text))
+                            if state.show == .both, let translation = line.translation {
+                                Text(translation).font(.system(size: 13.5).italic())
+                                    .foregroundStyle(Ink(contrast: contrast).secondary)
+                            }
+                        }
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 6).padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(state.highlighted.contains(line.id) ? Palette.coral.opacity(0.16) : Color.clear))
+                            .padding(.horizontal, -6)
                             .id(line.id)
                     }
                 }
@@ -1239,7 +1299,161 @@ private struct TranscriptView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .onChange(of: state.lines.count) {
+                // Not while you're looking at the lines a note came from.
+                guard state.highlighted.isEmpty else { return }
                 if let last = state.lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
+            }
+            .onChange(of: state.jumpTo) { jump(proxy) }
+            // Opened by clicking a note: the tab wasn't showing when the line was asked for.
+            .onAppear { DispatchQueue.main.async { jump(proxy) } }
+        }
+    }
+}
+
+extension TranscriptView {
+    /// A line's words as chosen: as said, or their translation (Both shows the translation under them).
+    fileprivate func shown(_ line: MeetingLine) -> String {
+        state.show == .translation ? (line.translation ?? line.text) : line.text
+    }
+
+    /// "They speak Hindi · you speak English · translated into English".
+    fileprivate var languagesHeard: String? {
+        var parts: [String] = []
+        if let them = state.languages["them"] { parts.append("They speak \(MeetingLanguage.name(them))") }
+        if let you = state.languages["you"] { parts.append("you speak \(MeetingLanguage.name(you))") }
+        guard !parts.isEmpty else { return nil }
+        if state.lines.contains(where: { $0.translation != nil }), let into = mode.translationTarget {
+            parts.append("translated into \(MeetingLanguage.name(into))")
+        }
+        let text = parts.joined(separator: " · ")
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// Scrolls to the line a note was clicked for, and lets its highlight go after a while.
+    fileprivate func jump(_ proxy: ScrollViewProxy) {
+        guard let line = state.jumpTo else { return }
+        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(line, anchor: .top) }
+        state.jumpTo = nil
+        let shown = state.highlighted
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [state] in
+            if state.highlighted == shown { state.highlighted = [] }
+        }
+    }
+}
+
+/// Under Context: which language their lines are translated into, the notes' language, what translated lines
+/// show, and where live translations go.
+private struct LanguagesSection: View {
+    @ObservedObject var state: MeetingState
+    let mode: MeetingMode
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Languages").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+            Picker("Translate into", selection: Binding(get: { state.translateTo }, set: { mode.setTranslateTo($0) })) {
+                Text("The language you speak").tag("")
+                Text("Don't translate").tag("off")
+                Divider()
+                ForEach(MeetingLanguage.offered, id: \.self) { Text(MeetingLanguage.name($0)).tag($0) }
+            }
+            .frame(maxWidth: 320, alignment: .leading)
+            Picker("Notes in", selection: Binding(get: { state.notesLanguage }, set: { mode.setNotesLanguage($0) })) {
+                Text("Same as translations").tag("")
+                Divider()
+                ForEach(MeetingLanguage.offered, id: \.self) { Text(MeetingLanguage.name($0)).tag($0) }
+            }
+            .frame(maxWidth: 320, alignment: .leading)
+            HStack(spacing: 10) {
+                Text("Translated lines").font(.system(size: 12.5)).foregroundStyle(Palette.text)
+                Picker("Translated lines", selection: $state.show) {
+                    ForEach(MeetingExport.Show.allCases, id: \.self) { Text($0.display).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 230)
+            }
+            Picker("Live translations", selection: $state.subtitles) {
+                ForEach(MeetingState.Subtitles.allCases, id: \.self) { Text($0.display).tag($0) }
+            }
+            .frame(maxWidth: 320, alignment: .leading)
+            Text("Lines in another language are translated as they finish (Sarvam for Indian languages, else the AI). "
+                 + "⌃⌥S switches where live translations show.")
+                .font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            InterpretingSection(state: state, mode: mode)
+                .padding(.top, 6)
+        }
+    }
+}
+
+/// Speaking in their language (Phase 5): BlackHole set up, interpreting on or off, the talk key, the language, how
+/// the last press went, the sound test, and whether the meeting app hears BlackHole.
+private struct InterpretingSection: View {
+    @ObservedObject var state: MeetingState
+    let mode: MeetingMode
+    @State private var key = MeetingInterpreter.key
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Speak in their language").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+            if !VirtualMic.isInstalled {
+                Text("Hold a key and speak; the call hears your sentence in their language. It needs BlackHole, a free "
+                     + "virtual microphone (about 100 KB, from its maker). macOS asks for your password, and the Mac's "
+                     + "sound cuts out for about a second while it installs.")
+                    .font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let step = state.virtualMicStep {
+                    HStack(spacing: 7) {
+                        ProgressView().controlSize(.small)
+                        Text(step).font(.system(size: 12.5)).foregroundStyle(Palette.text)
+                    }
+                } else {
+                    SmallButton(title: "Set up BlackHole", detail: nil, primary: false) { mode.installVirtualMic() }
+                }
+            } else {
+                Toggle("Speak in their language", isOn: Binding(get: { state.interpreting }, set: { mode.setInterpreting($0) }))
+                    .toggleStyle(.switch).font(.system(size: 12.5))
+                if state.interpreting {
+                    Text("While this is on, the call hears only what Murmur says for you: BlackHole is the Mac's microphone.")
+                        .font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Picker("Talk key", selection: $key) {
+                    ForEach(MeetingInterpreter.Key.allCases, id: \.self) { Text($0.display).tag($0) }
+                }
+                .frame(maxWidth: 320, alignment: .leading)
+                .onChange(of: key) {
+                    MeetingInterpreter.key = key
+                    if state.interpreting { mode.setInterpreting(false); mode.setInterpreting(true) }
+                }
+                Picker("Speak in", selection: $state.interpretInto) {
+                    Text("The language they speak").tag("")
+                    Divider()
+                    ForEach(MeetingLanguage.offered, id: \.self) { Text(MeetingLanguage.name($0)).tag($0) }
+                }
+                .frame(maxWidth: 320, alignment: .leading)
+                if let status = state.interpretStatus {
+                    Text(status).font(.system(size: 12.5)).foregroundStyle(Palette.text)
+                }
+                ForEach(mode.callApps, id: \.name) { app in
+                    Text(app.onBlackHole == true ? "\(app.name) hears BlackHole."
+                         : "\(app.name): set its microphone to BlackHole 2ch (or Default) in its audio settings.")
+                        .font(.system(size: 12)).foregroundStyle(app.onBlackHole == true ? Palette.text : Palette.coralDeep)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 8) {
+                    SmallButton(title: "Try a sentence", detail: nil, primary: false) { mode.testSound() }
+                        .disabled(!state.interpreting)
+                    if !mode.lastSoundTest.isEmpty {
+                        SmallButton(title: "Play what the call heard", detail: nil, primary: false) { mode.playSoundTest() }
+                    }
+                }
+                if let test = state.soundTest {
+                    Text(test).font(.system(size: 12)).foregroundStyle(Palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -1273,6 +1487,7 @@ private struct ContextView: View {
                         .font(.system(size: 12)).foregroundStyle(Ink(contrast: contrast).secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                LanguagesSection(state: state, mode: mode)
                 field("What's this meeting about?", text: $state.about,
                       hint: "e.g. Weekly Android release sync with QA and design", height: 64)
                 field("Instructions for answers", text: Binding(get: { state.instructions },

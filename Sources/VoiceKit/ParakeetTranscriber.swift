@@ -143,6 +143,18 @@ public actor ParakeetTranscriber {
         _ = try await loadedManager(progress: progress)
     }
 
+    /// The words in `samples` and when each was said, returned together: two meetings (a live one and an import) can
+    /// share this model, and `lastTimes` could by then be the other one's.
+    public func transcribeTimed(_ samples: [Float]) async throws -> (text: String, times: [TimedWord]) {
+        let manager = try await loadedManager()
+        var audio = samples + [Float](repeating: 0, count: Self.trailingSilence)
+        if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
+        var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let result = try await manager.transcribe(audio, decoderState: &state)
+        let times = buildWordTimings(from: result.tokenTimings ?? []).map { TimedWord($0.word, $0.startTime, $0.endTime) }
+        return (result.text, times)
+    }
+
     /// Parakeet's own text, always. `vocabulary`: words to listen for (English, once the spotter is here); the
     /// spotter's proposals go to `lastSwaps` and Parakeet's word confidences to `lastHeard`, for the caller to
     /// decide. `pad`: half a second of silence after the audio (off only to compare with how it was). Longer than

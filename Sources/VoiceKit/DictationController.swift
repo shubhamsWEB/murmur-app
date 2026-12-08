@@ -299,6 +299,20 @@ public final class DictationController: ObservableObject {
         },
         microphone: { [weak self] in self?.recorder.currentChoice() })
 
+    /// A second MeetingMode, for importing recordings and transcribing saved meetings again, so a live meeting is
+    /// never held up by them: the same speech model and AI as meetings.
+    public func makeMeetingWorker() -> MeetingMode {
+        MeetingMode(
+            log: { [weak self] in self?.log($0) },
+            transcriber: { [weak self] in self?.transcriber },
+            router: { [weak self] in
+                guard let self else { return nil }
+                guard let choice = MeetingMode.aiChoice else { return agent.currentRouter() }
+                return Routers.router(for: choice, localModel: agent.routerModel)
+            },
+            microphone: { nil })
+    }
+
     /// The AI for meeting answers and notes (nil: the commands' AI).
     /// Who transcribes meetings: the dictation model, or Sarvam or OpenAI in the cloud.
     public var meetingSpeech: MeetingMode.Speech {
@@ -513,6 +527,14 @@ public final class DictationController: ObservableObject {
             meeting.askForKey = { [weak self] in self?.askForKey($0) ?? false }
             meeting.watch()
             // The Murmur button shows when notes are being taken, and offers to stop them.
+            MeetingStore.shared.makeWorker = { [weak self] in self?.makeMeetingWorker() }
+            MeetingStore.shared.log = { [weak self] in self?.log($0) }
+            // Interpreting left the virtual microphone as the default (Murmur quit or crashed): the real one back.
+            VirtualMic.restoreAfterCrash()
+            NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
+                                                   queue: .main) { _ in
+                MainActor.assumeIsolated { VirtualMic.restoreDefault() }
+            }
             meetingRunning = meeting.state.$running.receive(on: DispatchQueue.main).sink { [weak self] on in
                 self?.logo.setMeeting(on)
             }
