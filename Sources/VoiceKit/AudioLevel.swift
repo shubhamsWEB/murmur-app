@@ -37,9 +37,27 @@ enum AudioLevel {
         var noiseReducedDB: Float = 0
     }
 
+    /// Whether the background is taken out before the speech model hears it: off unless `dictation.noiseRemoval` is
+    /// YES (a developer switch, no setting).
+    ///
+    /// Off because it took words out of fluent speech. NoiseReduction learns the noise from the quietest fifth of the
+    /// recording: the gaps between words when you speak slowly, but your own soft syllables and short words when you
+    /// speak quickly, and those were then turned down as noise. A normal or soft voice was what switched it on (the
+    /// boost it needs brought the background over −55 dBFS); a loud, deliberate one rarely did. On 8 Dec, Indian
+    /// English sped up as fluent speech is, at a normal level, through Parakeet v2: it ran on all 52 clips and words
+    /// left out went from 7.7 % to 10.0 % at the faster pace. Research agrees: denoised audio was recognised worse than
+    /// the noisy original in all 40 model and noise pairs of a 2025 study, Parakeet and Whisper among them
+    /// (arXiv 2512.17562), and modern models are trained on noisy speech (Parakeet loses under 1 point at 10 dB SNR).
+    static var removesNoise: Bool { UserDefaults.standard.bool(forKey: "dictation.noiseRemoval") }
+
+    /// Whether the level is evened out at all: on unless `dictation.leveling` is NO (a developer switch, to measure
+    /// what the boost does to each model; off, the recording reaches the model as it came in).
+    static var levels: Bool { UserDefaults.standard.object(forKey: "dictation.leveling") as? Bool ?? true }
+
     /// `cleaned`: macOS's voice processing already took the noise out (and set the level), so only the level is
-    /// checked here.
-    static func normalize(_ input: [Float], sampleRate: Float = 16_000, maxGainDB: Float, cleaned: Bool = false) -> Result {
+    /// checked here. `removeNoise`: take the background out first, when there's enough of it (see `removesNoise`).
+    static func normalize(_ input: [Float], sampleRate: Float = 16_000, maxGainDB: Float, cleaned: Bool = false,
+                          removeNoise: Bool = removesNoise) -> Result {
         guard input.count > 320 else { return Result(samples: input, speechDB: -120, noiseDB: -120, gainDB: 0) }
         var samples = input
 
@@ -83,12 +101,14 @@ enum AudioLevel {
         guard !levels.isEmpty else { return Result(samples: samples, speechDB: -120, noiseDB: -120, gainDB: 0) }
         let speechDB = 20 * log10(speech)
         let noiseDB = 20 * log10(noise)
+        // Levelling off: measured (for the log and the microphone level), and passed on as it came in.
+        guard Self.levels else { return Result(samples: input, speechDB: speechDB, noiseDB: noiseDB, gainDB: 0) }
 
         // Background noise worth taking out: what the boost would bring up to where it's heard (above −55 dBFS
         // afterwards), when it's within 30 dB of the speech. Out first, and the levels again.
         var reducedDB: Float = 0
         let boost = min(maxGainDB, max(0, -20 - speechDB))
-        if !cleaned, noiseDB + boost > -55, speechDB - noiseDB < 30 {
+        if !cleaned, removeNoise, noiseDB + boost > -55, speechDB - noiseDB < 30 {
             let reduced = NoiseReduction.reduce(samples)
             if reduced.reducedDB > 1 {
                 // Observation adding: some of the original under the cleaned sound.
