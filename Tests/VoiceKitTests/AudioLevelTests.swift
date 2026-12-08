@@ -44,7 +44,7 @@ struct AudioLevelTests {
 
     @Test(arguments: [(Float(-52), Float(-56)), (-48, -52), (-55, -60), (-60, -62)])
     func softSpeechOverNoiseReachesTheModelLoudEnough(speech: Float, noise: Float) {
-        let leveled = AudioLevel.normalize(Self.recording(speechDB: speech, noiseDB: noise), maxGainDB: 40)
+        let leveled = AudioLevel.normalize(Self.recording(speechDB: speech, noiseDB: noise), maxGainDB: 40, removeNoise: true)
         let out = Self.levels(leveled.samples)
         #expect(out.speech > -26)                 // was −42 to −49 dBFS
         #expect(leveled.noiseReducedDB > 5)       // the fan, taken down first
@@ -52,13 +52,22 @@ struct AudioLevelTests {
     }
 
     @Test func aQuietRoomIsLeftAlone() {
-        let leveled = AudioLevel.normalize(Self.recording(speechDB: -30, noiseDB: -75), maxGainDB: 40)
+        let leveled = AudioLevel.normalize(Self.recording(speechDB: -30, noiseDB: -75), maxGainDB: 40, removeNoise: true)
         #expect(leveled.noiseReducedDB == 0)
         #expect(abs(Self.levels(leveled.samples).speech + 21) < 3)
     }
 
     @Test func soundMacOSAlreadyCleanedIsOnlyLeveled() {
         let leveled = AudioLevel.normalize(Self.recording(speechDB: -45, noiseDB: -58), maxGainDB: 40, cleaned: true)
+        #expect(leveled.noiseReducedDB == 0)
+        #expect(Self.levels(leveled.samples).speech > -26)
+    }
+
+    /// Noise removal is off unless switched on: it took soft syllables out of fluent speech (8 Dec). Soft speech
+    /// over a fan still reaches the model loud enough, with its background as it was.
+    @Test func noiseRemovalIsOffByDefault() {
+        #expect(UserDefaults.standard.object(forKey: "dictation.noiseRemoval") != nil || !AudioLevel.removesNoise)
+        let leveled = AudioLevel.normalize(Self.recording(speechDB: -52, noiseDB: -56), maxGainDB: 40, removeNoise: false)
         #expect(leveled.noiseReducedDB == 0)
         #expect(Self.levels(leveled.samples).speech > -26)
     }

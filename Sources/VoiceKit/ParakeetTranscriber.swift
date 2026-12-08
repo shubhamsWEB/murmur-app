@@ -65,6 +65,20 @@ public actor ParakeetTranscriber {
     /// one endpoint-detection study, padding cut word errors 14.9 % → 13.6 %, deletions at the end: 2401.08916).
     static let trailingSilence = 8_000   // half a second at 16 kHz
 
+    /// Parakeet hears 15 seconds at a time (240,000 samples). Given more, FluidAudio cuts it at fixed points with two
+    /// seconds of overlap and stitches the windows back together, and its own notes on long audio list what goes
+    /// wrong at those seams: short words dropped, words glued or doubled, and whole clauses lost where the overlap
+    /// is quiet (FluidAudio issues #747, #758, #803). So a dictation longer than `pieceSeconds` goes in pieces cut
+    /// at its own pauses (SpeechPieces), each heard whole in one window: with `edgeSilence` before it and the half
+    /// second after, every piece stays under 15 s.
+    static let pieceSeconds = 14.0
+    /// A cut goes at the quietest moment between 6 and 14 seconds into a piece: nearly always a real pause.
+    static let earliestCut = 6.0
+    /// Silence before every piece after the first (the first starts with the moment before the key).
+    static let edgeSilence = 4_800       // 0.3 s
+    /// Where the last dictation was cut, in seconds (empty when it went whole), for the log.
+    public private(set) var lastCuts: [Double] = []
+
     /// Vocabulary (English): FluidAudio's word spotter (Parakeet CTC 110M, about 106 MB, downloaded once) proposes
     /// swaps toward the listed words; DictationVocabulary decides which to make, from how sure Parakeet was of each
     /// word. Until the spotter is here, dictation runs without it.
@@ -131,29 +145,49 @@ public actor ParakeetTranscriber {
 
     /// Parakeet's own text, always. `vocabulary`: words to listen for (English, once the spotter is here); the
     /// spotter's proposals go to `lastSwaps` and Parakeet's word confidences to `lastHeard`, for the caller to
-    /// decide. `pad`: half a second of silence after the audio (off only to compare with how it was).
+    /// decide. `pad`: half a second of silence after the audio (off only to compare with how it was). Longer than
+    /// `pieceSeconds`: in pieces cut at its pauses, each heard whole (`lastCuts` says where).
     public func transcribe(_ samples: [Float], vocabulary: [String] = [], pad: Bool = true) async throws -> String {
         let manager = try await loadedManager()
-        var audio = samples
-        if pad { audio += [Float](repeating: 0, count: Self.trailingSilence) }
-        // Parakeet wants at least a second of audio: pad short clips with silence.
-        if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
-        var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
-        let result = try await manager.transcribe(audio, decoderState: &state)
-        let timings = result.tokenTimings ?? []
-        lastHeard = DictationVocabulary.words(fromPieces: timings.map { ($0.token, $0.confidence) })
-        lastSwaps = []
-        lastTimes = buildWordTimings(from: timings).map { TimedWord($0.word, $0.startTime, $0.endTime) }
-        guard model == .english, !vocabulary.isEmpty, let spotter, !timings.isEmpty else { return result.text }
-        // Any failure here keeps Parakeet's text as it is.
-        guard let session = try? await boostingSession(for: vocabulary, models: spotter),
-              let output = await session.rescore(text: result.text, tokenTimings: timings, audioSamples: audio),
+        let pieces = SpeechPieces.cuts(samples, longest: Self.pieceSeconds, earliest: Self.earliestCut)
+        lastCuts = pieces.dropFirst().map { Double($0.lowerBound) / 16_000 }
+        var texts: [String] = []
+        var heard: [DictationVocabulary.HeardWord] = [], times: [TimedWord] = []
+        var swaps: [DictationVocabulary.Replacement] = []
+        for (index, piece) in (pieces.isEmpty ? [0..<0] : pieces).enumerated() {
+            let lead = index == 0 ? 0 : Self.edgeSilence
+            var audio = [Float](repeating: 0, count: lead) + samples[piece]
+            if pad { audio += [Float](repeating: 0, count: Self.trailingSilence) }
+            // Parakeet wants at least a second of audio: pad short clips with silence.
+            if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
+            var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+            let result = try await manager.transcribe(audio, decoderState: &state)
+            let timings = result.tokenTimings ?? []
+            let offset = Double(piece.lowerBound - lead) / 16_000
+            heard += DictationVocabulary.words(fromPieces: timings.map { ($0.token, $0.confidence) })
+            times += buildWordTimings(from: timings).map { TimedWord($0.word, $0.startTime + offset, $0.endTime + offset) }
+            texts.append(result.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            let proposed = await proposedSwaps(result.text, timings: timings, audio: audio, vocabulary: vocabulary)
+            swaps += proposed
+        }
+        lastHeard = heard
+        lastTimes = times
+        lastSwaps = swaps
+        return texts.filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// The spotter's swaps toward the listed words for one window, not made (DictationVocabulary decides). Any
+    /// failure proposes none, and Parakeet's text stands.
+    private func proposedSwaps(_ text: String, timings: [TokenTiming], audio: [Float],
+                               vocabulary: [String]) async -> [DictationVocabulary.Replacement] {
+        guard model == .english, !vocabulary.isEmpty, let spotter, !timings.isEmpty,
+              let session = try? await boostingSession(for: vocabulary, models: spotter),
+              let output = await session.rescore(text: text, tokenTimings: timings, audioSamples: audio),
               output.wasModified
-        else { return result.text }
-        lastSwaps = output.replacements.filter(\.shouldReplace).compactMap { swap in
+        else { return [] }
+        return output.replacements.filter(\.shouldReplace).compactMap { swap in
             swap.replacementWord.map { DictationVocabulary.Replacement(original: swap.originalWord, replacement: $0) }
         }
-        return result.text
     }
 
     private func loadedManager(progress: (@Sendable (Double, Bool) -> Void)? = nil) async throws -> AsrManager {
