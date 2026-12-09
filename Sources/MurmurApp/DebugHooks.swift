@@ -10,6 +10,8 @@ import VoiceKit
 ///                             snapshot runs don't take the keyboard from whoever is at the Mac (no key tests then)
 ///     -debugMenu YES          log the menu once the index is open, then run Pause and Resume and log it again
 ///     -debugQuery "<text>"    open the panel and search for <text>, as if it had been typed ("": the empty panel)
+///     -debugPointer YES       Murmur's pointer on a test page in Chrome: real clicks, hover, drag, double, triple
+///                             and ⌘-clicks, each checked by the page (PointerCheck); "pointer: …" lines in the log
 ///     -debugSnapshot <png>    once the final results and their pictures are showing, draw the panel into <png>
 ///     -debugKeys "down,space,esc,cmd+c"   then press these keys (posted through the app's own event queue, so
 ///                             no Accessibility permission is needed) and log what each one did. ⌘C goes to a
@@ -75,6 +77,7 @@ enum DebugHooks {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
          "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
+            || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
     }
 
     static func run(_ app: AppController) {
@@ -104,6 +107,10 @@ enum DebugHooks {
         }
         if let folder = defaults.string(forKey: "debugSimulate") {
             return simulate(in: folder, app)
+        }
+        // Only as a launch argument (scripts/dev-run.sh), never from saved settings: it moves the pointer and clicks.
+        if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil {
+            return DispatchQueue.main.asyncAfter(deadline: .now() + 2) { PointerCheck.run(log: { log($0) }) }
         }
         if let bundle = defaults.string(forKey: "debugDumpWindow") {
             return dumpWindow(of: bundle, to: defaults.string(forKey: "debugDumpTo") ?? "/tmp/murmur-window")

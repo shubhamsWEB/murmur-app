@@ -94,6 +94,7 @@ public enum ScreenControl {
     static func viewedWindow(of app: NSRunningApplication) -> AXUIElement? {
         guard let rect = viewedWindowBounds(of: app.processIdentifier) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.5)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &value) == .success,
               let windows = value as? [AXUIElement] else { return nil }
@@ -127,14 +128,27 @@ public enum ScreenControl {
     /// `[7] link "Lofi Girl – beats to relax"`. Fresh numbers every read. When the app doesn't share its contents
     /// through Accessibility (canvas apps, some Electron apps, pictures of text), the window's text is read from a
     /// capture of it instead (needs Screen Recording).
-    public static func read(limit: Int = 140, textLimit: Int = 3000) async -> String {
+    /// `quick`: the look every command takes (CommandAgent.glance): the app you're in as it is (never brought
+    /// forward), no settling wait, no picture of the window, a third of a second at most.
+    public static func read(limit: Int = 140, textLimit: Int = 3000, quick: Bool = false) async -> String {
         guard AXIsProcessTrusted() else { return "Murmur needs Accessibility permission to see the screen." }
-        guard let app = await targetApp() else { return "No app is in front." }
+        let front: NSRunningApplication?
+        if quick { front = workingApp() } else { front = await targetApp() }
+        guard let app = front else { return "No app is in front." }
+        // A new read's numbers replace the last one's, even when nothing is read: never click by an old number in
+        // another window.
+        elements = []
         let root = AXUIElementCreateApplication(app.processIdentifier)
-        // Chrome and Electron apps build their page's accessibility tree only when an assistant asks for it.
+        // A hung app answers nothing: each question to it waits this long at most (not the system's six seconds).
+        AXUIElementSetMessagingTimeout(root, quick ? 0.25 : 0.6)
+        // Chrome and Electron apps build their page's accessibility tree only when an assistant asks for it (and
+        // only then say which site they show, which the privacy check needs). The quick look leaves out "enhanced
+        // interface", which upsets window animations and window managers.
         AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        try? await Task.sleep(nanoseconds: 250_000_000)
+        if !quick { AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+        if let refusal = ScreenGate.refusal(for: app) { return refusal }
+        if !quick { try? await Task.sleep(nanoseconds: 250_000_000) }
+        let deadline = Date().addingTimeInterval(quick ? 0.35 : 4)
         guard let window = viewedWindow(of: app) ?? element(root, kAXFocusedWindowAttribute)
                 ?? element(root, kAXMainWindowAttribute) else {
             return "\(app.localizedName ?? "The front app") has no window open."
@@ -153,6 +167,7 @@ public enum ScreenControl {
         var seenText = Set<String>()
         var scroller: (element: AXUIElement, size: CGFloat)?
         while index < queue.count, index < 8000, elements.count < limit || textLength < textLimit {
+            if index % 50 == 0, Date() > deadline { break }
             let current = queue[index]
             index += 1
             let role = string(current, kAXRoleAttribute) ?? ""
@@ -202,12 +217,14 @@ public enum ScreenControl {
             queue.append(contentsOf: children(current))
         }
         // Little or no text through Accessibility: read the window's pixels instead.
-        if textLength < 200, let recognised = await recognisedText(of: app) {
+        if !quick, textLength < 200, let recognised = await recognisedText(of: app) {
             texts = [recognised]
         }
         if !texts.isEmpty {
             lines.append("Text on screen:")
-            lines.append(String(texts.joined(separator: "\n").prefix(textLimit + 1500)))
+            // Keys, codes, passwords and card numbers on the screen are taken out before a model sees them.
+            lines.append(BrainModel.redact(String(texts.joined(separator: "\n").prefix(quick ? textLimit : textLimit + 1500)),
+                                           keepCodes: !quick))
         }
         lines.append("Things to press or type into:")
         lines.append(contentsOf: controls)
@@ -239,6 +256,8 @@ public enum ScreenControl {
         public let frame: CGRect
         public let app: String
         public let window: String
+        /// When it was taken: a position on it is out of date once the screen has changed since.
+        public var taken = Date()
 
         /// The screen point for a pixel of the screenshot.
         public func screenPoint(x: Double, y: Double) -> CGPoint {
@@ -254,6 +273,7 @@ public enum ScreenControl {
     public static func shoot(maxSide: CGFloat = 1280) async -> Shot? {
         shotProblem = nil
         guard let app = await targetApp() else { shotProblem = "no app is in front"; return nil }
+        if let refusal = ScreenGate.refusal(for: app) { shotProblem = refusal; return nil }
         guard let content = await shareableContent() else { return nil }
         do {
             let windows = content.windows.filter {
@@ -346,6 +366,7 @@ public enum ScreenControl {
     /// click at a point, and to say what was clicked.
     public static func describe(at point: CGPoint) -> String? {
         guard AXIsProcessTrusted() else { return nil }
+        Pointer.stepAside()
         var found: AXUIElement?
         guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found)
                 == .success, let found else { return nil }
@@ -362,25 +383,16 @@ public enum ScreenControl {
         return describe(found)
     }
 
-    /// Clicks a point on the screen as a person would: the pointer goes there and clicks (twice for `double`, with the
-    /// right button for `right`).
-    public static func click(at point: CGPoint, double: Bool = false, right: Bool = false) async {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
-            .post(tap: .cghidEventTap)
-        try? await Task.sleep(nanoseconds: 80_000_000)
-        let (down, up, button): (CGEventType, CGEventType, CGMouseButton) = right
-            ? (.rightMouseDown, .rightMouseUp, .right) : (.leftMouseDown, .leftMouseUp, .left)
-        for count in 1...(double ? 2 : 1) {
-            for type in [down, up] {
-                let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point,
-                                    mouseButton: button)
-                event?.setIntegerValueField(.mouseEventClickState, value: Int64(count))
-                event?.post(tap: .cghidEventTap)
-            }
-            try? await Task.sleep(nanoseconds: 60_000_000)
-        }
+    /// Clicks a point on the screen as a person would: the pointer glides there and clicks (twice for `double`, three
+    /// times for `triple`, with the right button for `right`, holding `modifiers`). See `Pointer`.
+    /// False when it didn't click (`Pointer.problem` says why: no permission, stopped, the user took the mouse).
+    @discardableResult
+    public static func click(at point: CGPoint, double: Bool = false, right: Bool = false, triple: Bool = false,
+                             modifiers: CGEventFlags = []) async -> Bool {
+        let clicked = await Pointer.click(at: point, count: triple ? 3 : double ? 2 : 1, button: right ? .right : .left,
+                                          modifiers: modifiers)
         try? await Task.sleep(nanoseconds: 350_000_000)
+        return clicked
     }
 
     /// Scrolls whatever is under a point on the screen (a screenful, or to the top or end).
@@ -423,7 +435,9 @@ public enum ScreenControl {
                                       limit: Int = 24_000) async -> Result<Everything, ReadFailure> {
         guard AXIsProcessTrusted() else { return .failure(.message("Murmur needs Accessibility permission to see the screen.")) }
         guard let app = await targetApp() else { return .failure(.message("No app is in front.")) }
+        if let refusal = ScreenGate.refusal(for: app) { return .failure(.message(refusal)) }
         let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.6)
         AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         try? await Task.sleep(nanoseconds: 200_000_000)
@@ -437,7 +451,7 @@ public enum ScreenControl {
         // A document (Notes, TextEdit, Mail's message, Pages): its whole text is there at once, scrolled or not.
         if let document = documentText(in: container), document.count > 400 {
             return .success(Everything(text: header + "\nThe whole document (\(document.count) characters):\n"
-                + String(document.prefix(limit)), screens: 1, reachedEnd: document.count <= limit))
+                + BrainModel.redact(String(document.prefix(limit)), keepCodes: true), screens: 1, reachedEnd: document.count <= limit))
         }
         let clip = frame(of: container)
         let started = position(of: container)
@@ -478,7 +492,8 @@ public enum ScreenControl {
         let how = useful <= 1 ? "It all fits on the screen."
             : reachedEnd ? "Scrolled through all of it: \(useful) screens, \(fromTop ? "top" : "from where it was") to the very end."
             : "Scrolled through \(useful) screens; there's more below that wasn't read."
-        return .success(Everything(text: header + "\n" + how + "\n" + text, screens: useful, reachedEnd: reachedEnd))
+        return .success(Everything(text: header + "\n" + how + "\n" + BrainModel.redact(text, keepCodes: true), screens: useful,
+                                   reachedEnd: reachedEnd))
     }
 
     public enum ReadFailure: Error, Sendable {
@@ -696,8 +711,9 @@ public enum ScreenControl {
     /// Events" off): `read()` gives only what's visible, and "summarise this" got the first screenful of a long page.
     /// Nil when there's no page (not a browser, or nothing in it).
     public static func readPage(limit: Int = 12_000) async -> String? {
-        guard AXIsProcessTrusted(), let app = await targetApp() else { return nil }
+        guard AXIsProcessTrusted(), let app = await targetApp(), ScreenGate.refusal(for: app) == nil else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.6)
         AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
         guard let window = viewedWindow(of: app) ?? element(root, kAXFocusedWindowAttribute) else { return nil }
@@ -802,6 +818,26 @@ public enum ScreenControl {
         return false
     }
 
+    /// Whether the keyboard focus is a search, find or address box (what's typed there is looked up, not sent).
+    public static func focusIsSearch() -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let system = AXUIElementCreateSystemWide()
+        guard let focused = element(system, kAXFocusedUIElementAttribute) else { return false }
+        if string(focused, kAXRoleAttribute) == "AXSearchField" || string(focused, kAXSubroleAttribute) == "AXSearchField" {
+            return true
+        }
+        let words = [kAXDescriptionAttribute, kAXTitleAttribute, kAXPlaceholderValueAttribute, kAXIdentifierAttribute]
+            .compactMap { string(focused, $0) }.joined(separator: " ")
+        return isSearchName(words)
+    }
+
+    /// A field named for searching, finding or an address ("Search", "Find in page", "Address and search bar", "q").
+    public nonisolated static func isSearchName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces).lowercased()
+        if ["q", "query", "url"].contains(trimmed) { return true }
+        return name.range(of: #"(?i)\b(search|find|filter|address|url|query|look ?up|go to)\b|खोज"#, options: .regularExpression) != nil
+    }
+
     public static func focusSignature() -> String {
         guard AXIsProcessTrusted() else { return "" }
         let system = AXUIElementCreateSystemWide()
@@ -841,8 +877,9 @@ public enum ScreenControl {
     /// Clicks the button or link whose words best match `text`, found anywhere in the front window, not only among
     /// the first things a read lists: a web app like Gmail has hundreds, and "Sent" in its sidebar wasn't among
     /// them. The same words first, then words that start with them ("Sent 3" for "Sent"), then ones that contain
-    /// them; links and buttons before other things, ones on screen first. Pressed through Accessibility (scrolled
-    /// into view first), else clicked with the pointer. browser_click uses it when the page can't be scripted.
+    /// them; links and buttons before other things, ones on screen first. On a web page clicked with the pointer
+    /// (scrolled into view first, when nothing covers it), elsewhere pressed through Accessibility, else the pointer
+    /// (`clickElement`). browser_click uses it when the page can't be scripted.
     public static func click(labeled text: String) async -> String {
         await click(labeled: text, atLeast: 1) ?? "Nothing on the screen says “\(text)”. read_screen to see what's there, or scroll."
     }
@@ -851,23 +888,35 @@ public enum ScreenControl {
     /// starting with them as a word ("Roma, 2 unread messages" for "Roma"). Nil when there's no such control.
     static func click(labeled text: String, atLeast: Int) async -> String? {
         guard AXIsProcessTrusted() else { return "Murmur needs Accessibility permission to click." }
+        guard !folded(text).isEmpty else { return "Say what to click." }
+        guard let hit = await find(labeled: text, atLeast: atLeast) else { return nil }
+        let (found, app) = hit
+        let what = describe(found) ?? "“\(text)”"
+        guard await clickElement(found, in: app) else { return Pointer.problem ?? "Couldn't click \(what)." }
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        return "Clicked \(what)."
+    }
+
+    /// The control in the front window whose words best match `text` (at least `atLeast`, `matchScore`), and its app.
+    static func find(labeled text: String, atLeast: Int) async -> (AXUIElement, NSRunningApplication)? {
+        guard AXIsProcessTrusted() else { return nil }
         let want = folded(text)
-        guard !want.isEmpty else { return "Say what to click." }
-        guard let app = await targetApp() else { return "No app is in front." }
+        guard !want.isEmpty, let app = await targetApp() else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.6)
+        let deadline = Date().addingTimeInterval(3)
         AXUIElementSetAttributeValue(root, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
-        guard let window = viewedWindow(of: app) ?? element(root, kAXFocusedWindowAttribute) else {
-            return "\(app.localizedName ?? "The front app") has no window open."
-        }
+        guard let window = viewedWindow(of: app) ?? element(root, kAXFocusedWindowAttribute) else { return nil }
         let pressable: Set<String> = [
             "AXLink", "AXButton", "AXTab", "AXMenuItem", "AXMenuButton", "AXRadioButton", "AXCheckBox",
-            "AXPopUpButton", "AXDisclosureTriangle", "AXTreeItem", "AXRow", "AXCell",
+            "AXPopUpButton", "AXDisclosureTriangle", "AXTreeItem", "AXRow", "AXCell", "AXImage",
         ]
         var best: (element: AXUIElement, score: Int)?
         var queue = [window]
         var index = 0
         while index < queue.count, index < 25_000 {
+            if index % 100 == 0, Date() > deadline { break }
             let node = queue[index]
             index += 1
             let role = string(node, kAXRoleAttribute) ?? ""
@@ -882,19 +931,7 @@ public enum ScreenControl {
             }
             queue.append(contentsOf: children(node))
         }
-        guard let best else { return nil }
-        let what = describe(best.element) ?? "“\(text)”"
-        AXUIElementPerformAction(best.element, "AXScrollToVisible" as CFString)
-        if AXUIElementPerformAction(best.element, kAXPressAction as CFString) == .success {
-            try? await Task.sleep(nanoseconds: 700_000_000)
-            return "Clicked \(what)."
-        }
-        guard let point = center(of: best.element) else { return "Couldn't click \(what)." }
-        app.activate()
-        try? await Task.sleep(nanoseconds: 200_000_000)
-        mouseClick(at: point)
-        try? await Task.sleep(nanoseconds: 700_000_000)
-        return "Clicked \(what)."
+        return best.map { ($0.element, app) }
     }
 
     /// A heading in the front window that reads exactly `text`: in a chat app, the name at the top of the open chat.
@@ -978,7 +1015,7 @@ public enum ScreenControl {
             let named = boxes.first { box in ["message", "type", "compose", "write", "reply"].contains { label(box).contains($0) } }
             let lowest = boxes.max { (frame(of: $0)?.minY ?? 0) < (frame(of: $1)?.minY ?? 0) }
             guard let pick = named ?? lowest else { continue }
-            if let point = center(of: pick) { mouseClick(at: point) }
+            if let point = center(of: pick) { await mouseClick(at: point) }
             AXUIElementSetAttributeValue(pick, kAXFocusedAttribute as CFString, kCFBooleanTrue)
             try? await Task.sleep(nanoseconds: 300_000_000)
             return true
@@ -1077,12 +1114,7 @@ public enum ScreenControl {
         guard id >= 1, id <= elements.count else { return "There's no [\(id)]. Read the screen again." }
         let target = elements[id - 1]
         let what = describe(target) ?? "[\(id)]"
-        if AXUIElementPerformAction(target, kAXPressAction as CFString) == .success {
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            return "Clicked \(what)."
-        }
-        guard let center = center(of: target) else { return "Couldn't click \(what)." }
-        mouseClick(at: center)
+        guard await clickElement(target, in: workingApp()) else { return Pointer.problem ?? "Couldn't click \(what)." }
         try? await Task.sleep(nanoseconds: 400_000_000)
         return "Clicked \(what)."
     }
@@ -1091,7 +1123,7 @@ public enum ScreenControl {
     public static func focus(_ id: Int) async -> Bool {
         guard id >= 1, id <= elements.count else { return false }
         let target = elements[id - 1]
-        if let center = center(of: target) { mouseClick(at: center) }
+        if let center = center(of: target) { await mouseClick(at: center) }
         AXUIElementSetAttributeValue(target, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         try? await Task.sleep(nanoseconds: 250_000_000)
         return true
@@ -1191,17 +1223,181 @@ public enum ScreenControl {
     private static func isOnScreen(_ element: AXUIElement) -> Bool {
         guard let frame = frame(of: element) else { return true }
         if frame.width <= 1 || frame.height <= 1 { return false }
-        let union = NSScreen.screens.reduce(CGRect.null) { $0.union($1.frame) }
-        // AX uses top-left origin; the union's height is all the same for this rough check.
-        return frame.maxY > 0 && frame.minY < union.height + 40 && frame.maxX > union.minX && frame.minX < union.maxX
+        // Each display's bounds, in the same top-left coordinates as Accessibility (a display above or left of the
+        // main one has negative ones).
+        return displayBounds().contains { $0.insetBy(dx: -2, dy: -40).intersects(frame) }
     }
 
-    private static func mouseClick(at point: CGPoint) {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-            CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
+    private static var displays: (bounds: [CGRect], at: Date)?
+    static func displayBounds() -> [CGRect] {
+        if let displays, Date().timeIntervalSince(displays.at) < 2 { return displays.bounds }
+        let bounds = activeDisplayBounds()
+        displays = (bounds, Date())
+        return bounds
+    }
+
+    private static func activeDisplayBounds() -> [CGRect] {
+        var count: UInt32 = 0
+        guard CGGetActiveDisplayList(0, nil, &count) == .success, count > 0 else { return [] }
+        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
+        guard CGGetActiveDisplayList(count, &ids, &count) == .success else { return [] }
+        return ids.prefix(Int(count)).map { CGDisplayBounds($0) }
+    }
+
+    @discardableResult
+    private static func mouseClick(at point: CGPoint) async -> Bool {
+        await Pointer.click(at: point)
+    }
+
+    /// The app whose window is at `point` (its bundle id), as Accessibility sees it.
+    public static func appID(at point: CGPoint) -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        Pointer.stepAside()
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found)
+                == .success, let found else { return nil }
+        var pid: pid_t = 0
+        AXUIElementGetPid(found, &pid)
+        return NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+    }
+
+    // MARK: The pointer on a page
+
+    /// Inside a web page (a browser's, or an app built on one): there a click with the pointer is the user's own to
+    /// the page, where Accessibility's press is a script's click, which menus, drop-downs and editors built with
+    /// React or Vue often ignore.
+    static func inWebPage(_ element: AXUIElement) -> Bool {
+        var node: AXUIElement? = element
+        for _ in 0..<60 {
+            guard let current = node else { return false }
+            if string(current, kAXRoleAttribute) == "AXWebArea" { return true }
+            node = self.element(current, kAXParentAttribute)
         }
+        return false
+    }
+
+    /// Where to click `element` with the pointer: its middle, once it's scrolled into view, when that point is on
+    /// the screen and nothing else is over it there (a pop-up, another window, Murmur's own panel). Nil otherwise.
+    static func pointerTarget(_ element: AXUIElement) async -> CGPoint? {
+        // Scrolled into view only when it isn't (a scroll moves the page out from under a hover menu).
+        if !isOnScreen(element) {
+            AXUIElementPerformAction(element, "AXScrollToVisible" as CFString)
+            try? await Task.sleep(nanoseconds: 120_000_000)
+        }
+        guard isOnScreen(element), let point = center(of: element), reaches(element, at: point) else { return nil }
+        return point
+    }
+
+    /// Whether a click at `point` lands on `element`: what's there is it, or inside it, or a small wrapper right
+    /// around it. Anything else there (a pop-up, a banner, another window, Murmur's own panel) means it's covered.
+    static func reaches(_ element: AXUIElement, at point: CGPoint) -> Bool {
+        Pointer.stepAside()
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found)
+                == .success, let found else { return false }
+        var foundPid: pid_t = 0, targetPid: pid_t = 0
+        AXUIElementGetPid(found, &foundPid)
+        AXUIElementGetPid(element, &targetPid)
+        guard foundPid == targetPid, foundPid != ProcessInfo.processInfo.processIdentifier else { return false }
+        var node: AXUIElement? = found
+        for _ in 0..<30 {
+            guard let current = node else { break }
+            if CFEqual(current, element) { return true }
+            node = self.element(current, kAXParentAttribute)
+        }
+        // Accessibility sometimes answers with a small wrapper around it (not the whole page, not a big container:
+        // that's what an overlay with nothing of its own to say looks like).
+        var up: AXUIElement? = self.element(element, kAXParentAttribute)
+        for _ in 0..<2 {
+            guard let current = up else { break }
+            if CFEqual(current, found) {
+                guard string(found, kAXRoleAttribute) != "AXWebArea", let outer = frame(of: found),
+                      let inner = frame(of: element) else { return false }
+                return outer.width * outer.height <= max(1, inner.width * inner.height) * 4
+            }
+            up = self.element(current, kAXParentAttribute)
+        }
+        return false
+    }
+
+    /// Clicks `element` the way that works best: inside a web page with the pointer, like the user (when it can be
+    /// reached), elsewhere with Accessibility's press, and with the pointer when the press isn't accepted.
+    static func clickElement(_ element: AXUIElement, in app: NSRunningApplication? = nil) async -> Bool {
+        if inWebPage(element) {
+            // The pointer clicks into the window in front: bring the app forward first (Safari's first click on a
+            // window that isn't in front only brings it forward).
+            if let app, NSWorkspace.shared.frontmostApplication?.processIdentifier != app.processIdentifier {
+                app.activate()
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            if let point = await pointerTarget(element) { return await Pointer.click(at: point) }
+        }
+        if AXUIElementPerformAction(element, kAXPressAction as CFString) == .success { return true }
+        guard let point = center(of: element) else { return false }
+        app?.activate()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        return await Pointer.click(at: point)
+    }
+
+    /// The point to aim at for element [n] of the latest read (scrolled into view first), for hover and drag.
+    public static func point(of id: Int) async -> CGPoint? {
+        guard id >= 1, id <= elements.count else { return nil }
+        let target = elements[id - 1]
+        if !isOnScreen(target) {
+            AXUIElementPerformAction(target, "AXScrollToVisible" as CFString)
+            try? await Task.sleep(nanoseconds: 120_000_000)
+        }
+        return center(of: target)
+    }
+
+    /// The control in the front window whose words best match `text` (as click(labeled:) finds it), scrolled into
+    /// view, and where it is: for hover and drag by description.
+    public static func locate(labeled text: String) async -> (point: CGPoint, what: String)? {
+        guard let hit = await find(labeled: text, atLeast: 1) else { return nil }
+        let found = hit.0
+        if !isOnScreen(found) {
+            AXUIElementPerformAction(found, "AXScrollToVisible" as CFString)
+            try? await Task.sleep(nanoseconds: 120_000_000)
+        }
+        guard let point = center(of: found) else { return nil }
+        return (point, describe(found) ?? "“\(text)”")
+    }
+
+    /// Whether a click at `point` lands on a web page in the app being worked in (not another window over it, not
+    /// Murmur's own panel, not the browser's toolbar).
+    public static func pageIsAt(_ point: CGPoint) -> Bool {
+        guard AXIsProcessTrusted(), let app = workingApp() else { return false }
+        Pointer.stepAside()
+        var found: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &found)
+                == .success, let found else { return false }
+        var pid: pid_t = 0
+        AXUIElementGetPid(found, &pid)
+        return pid == app.processIdentifier && inWebPage(found)
+    }
+
+    /// The page area of the front browser window on the screen (points, top-left origin): where a page's own
+    /// coordinates start, to aim the pointer at something a script found on it.
+    public static func webViewport() async -> CGRect? {
+        guard AXIsProcessTrusted(), let app = await targetApp() else { return nil }
+        let root = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(root, 0.6)
+        AXUIElementSetAttributeValue(root, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+        // The browser's front window: the one its page scripts run in (not the one under the pointer).
+        guard let window = element(root, kAXFocusedWindowAttribute) ?? element(root, kAXMainWindowAttribute) else { return nil }
+        var queue = [window], index = 0
+        var areas: [CGRect] = []
+        while index < queue.count, index < 4000 {
+            let node = queue[index]
+            index += 1
+            if string(node, kAXRoleAttribute) == "AXWebArea" {
+                if let frame = frame(of: node), frame.width > 50, frame.height > 50 { areas.append(frame) }
+                continue
+            }
+            queue.append(contentsOf: children(node))
+        }
+        // The page itself is the biggest (frames inside it are smaller web areas).
+        return areas.max { $0.width * $0.height < $1.width * $1.height }
     }
 
     private static let keyCodes: [String: CGKeyCode] = {

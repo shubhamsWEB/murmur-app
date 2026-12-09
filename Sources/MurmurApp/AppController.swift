@@ -1,5 +1,6 @@
 import AgentKit
 import AppKit
+import ApplicationServices
 import Combine
 import MurmurIndex
 import ServiceManagement
@@ -55,6 +56,10 @@ final class AppController {
             if model.statusLine != before { log("status: \(model.statusLine)") }
         }
         engineRef = engine
+        PointerBird.install()   // Murmur's bird rides on the pointer while Murmur moves it
+        // A hung app answers Accessibility questions in two seconds at most, not the system's six (a big Chrome page
+        // can take over a second to answer, so not less).
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 2.0)
         Estimates.indexDirectory = settings.indexDirectory
         self.download = download
         self.model = model

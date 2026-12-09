@@ -245,9 +245,11 @@ public enum BrainModel {
 
     /// The text with passwords, keys, one-time codes and card numbers taken out, before the model reads it or
     /// anything is kept.
-    public static func redact(_ text: String) -> String {
+    /// `keepCodes`: leave one-time codes in ("fill in the code from Messages" needs it): only for what the user asked
+    /// Murmur to read.
+    public static func redact(_ text: String, keepCodes: Bool = false) -> String {
         var result = text
-        for pattern in secretPatterns {
+        for pattern in secretPatterns where !(keepCodes && pattern.pattern.contains("(otp|code|pin|verification)")) {
             result = pattern.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result),
                                                       withTemplate: "[hidden]")
         }

@@ -16,7 +16,10 @@ public enum MemoryRoute: Equatable, Sendable {
     case brief(evening: Bool)
     case question
 
-    public static func classify(_ utterance: String, hour: Int = Calendar.current.component(.hour, from: Date())) -> MemoryRoute? {
+    /// `ignoringScreen`: whether it would be a question for memory if it weren't about the screen (the local model's
+    /// tool sets: "what am I working on?" still gets the memory tools).
+    public static func classify(_ utterance: String, hour: Int = Calendar.current.component(.hour, from: Date()),
+                                ignoringScreen: Bool = false) -> MemoryRoute? {
         let words = spoken(utterance)
         let text = " " + words.joined(separator: " ") + " "
         guard !words.isEmpty, words.count <= 40 else { return nil }
@@ -77,6 +80,9 @@ public enum MemoryRoute: Equatable, Sendable {
                       " this tab ", " this screen ", " this email ", " this mail ", " this chat ", " this message ",
                       " this doc ", " this one ", " this video ", " this file ", " selected ", " selection "]
         if (screen.contains(where: text.contains) || text.hasSuffix(" this ")), !mentionsMemory { return nil }
+        // "What is in my screen?", "what am I working on?": the screen as it is now, not what memory saw earlier. The
+        // agent looks at it, with memory's brief on the request as for any other (ScreenTalk).
+        if !ignoringScreen, ScreenTalk.isAboutScreen(utterance), !mentionsMemory { return nil }
         let outside = [" weather ", " news ", " stock ", " share price ", " price of ", " score ", " exchange rate ",
                        " ip address ", " battery ", " wifi ", " wi-fi ", " volume ", " brightness ", " disk ", " storage ",
                        " version of macos ", " internet ", " google ", " search the web ", " online "]

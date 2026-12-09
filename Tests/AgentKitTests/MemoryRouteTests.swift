@@ -34,6 +34,35 @@ struct MemoryRouteTests {
         }
     }
 
+    /// 9 Dec: "what is in my screen" was answered from what memory saw earlier, not from the screen; a task about the
+    /// work in front of the user ran without a look at it.
+    @Test func theScreenAsItIsNowGoesToTheAgentWithALook() {
+        for said in ["What is in my screen?", "What is going on my screen?", "What am I working on?",
+                     "What am I reading right now?", "Which apps are open on my Mac?"] {
+            #expect(MemoryRoute.classify(said, hour: 13) == nil, "\(said)")
+            // The local model still gets the memory tools for it.
+            #expect(MemoryRoute.classify(said, hour: 13, ignoringScreen: true) == .question, "\(said)")
+        }
+        for said in ["What is in my screen?", "What am I working on?", "Explain the code I'm writing",
+                     "Reply to the email I have open", "What's in the current tab?", "Ye screen pe kya chal raha hai",
+                     "What's the name of the file I have open?"] {
+            #expect(CommandAgent.pointsAtScreen(said), "\(said)")
+        }
+    }
+
+    /// Plans, the past, people and projects, and the screen as a device stay where they went.
+    @Test func memoryKeepsPlansThePastAndProjects() {
+        for said in ["What am I working on tomorrow?", "What am I doing on Friday?", "What was I working on yesterday?",
+                     "Which project am I working on with Priya?", "What projects am I working on?",
+                     "When is my flight to Raipur?", "Did Tanay reply?"] {
+            #expect(MemoryRoute.classify(said, hour: 13) == .question, "\(said)")
+            #expect(!ScreenTalk.isAboutScreen(said), "\(said)")
+        }
+        for said in ["Lock my screen", "What is my screen time this week?", "What's open near me right now?"] {
+            #expect(!ScreenTalk.isAboutScreen(said), "\(said)")
+        }
+    }
+
     @Test func forgettingAndTheBrief() {
         #expect(MemoryRoute.classify("There is no project Phoenix which I am working upon so just delete this from from your memory.") == .forget)
         #expect(MemoryRoute.classify("Forget Project Orion") == .forget)
