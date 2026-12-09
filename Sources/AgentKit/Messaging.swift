@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 enum Messaging {
     /// Chat apps, where Return sends what's typed.
-    static let apps: Set<String> = [
+    nonisolated static let apps: Set<String> = [
         "net.whatsapp.WhatsApp", "desktop.WhatsApp", "com.apple.MobileSMS", "com.tinyspeck.slackmacgap",
         "ru.keepcoder.Telegram", "org.telegram.desktop", "org.whispersystems.signal-desktop", "com.hnc.Discord",
         "com.microsoft.teams2", "com.microsoft.teams",

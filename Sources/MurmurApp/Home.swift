@@ -2590,6 +2590,16 @@ private struct CommandsPage: View {
             }
             .task { await checkLocalModel() }
             SettingsSection("Screen vision") {
+                SettingRow(title: "See the screen with each command",
+                           detail: "Every command starts with a quick look at the window you're in (its text, never a "
+                               + "picture), so Murmur can tell what “this” is and what you're working on. It goes to the "
+                               + "AI for commands. Never password managers, private windows, a password being typed, or "
+                               + "what you excluded from screen memory.") {
+                    MurmurSwitch(label: "See the screen with each command",
+                                 isOn: state.bind(get: { CommandAgent.looksWithEachCommand },
+                                                  set: { CommandAgent.looksWithEachCommand = $0 }))
+                }
+                RowDivider()
                 SettingRow(title: "Screenshots go to",
                            detail: "When an app's buttons and text can't be read directly (pictures, canvas apps, icons), Murmur "
                                + "looks at a screenshot of its window. “On this Mac” keeps every screenshot here.") {

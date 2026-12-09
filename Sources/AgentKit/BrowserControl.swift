@@ -13,12 +13,12 @@ public enum BrowserControl {
         let safari: Bool
     }
 
-    static let chromiumIDs: Set<String> = [
+    nonisolated static let chromiumIDs: Set<String> = [
         "com.google.Chrome", "com.google.Chrome.canary", "com.google.Chrome.beta", "com.brave.Browser",
         "com.microsoft.edgemac", "com.vivaldi.Vivaldi", "company.thebrowser.Browser", "org.chromium.Chromium",
         "ai.perplexity.comet",
     ]
-    static let safariIDs: Set<String> = ["com.apple.Safari", "com.apple.SafariTechnologyPreview"]
+    nonisolated static let safariIDs: Set<String> = ["com.apple.Safari", "com.apple.SafariTechnologyPreview"]
 
     /// Told the user how to turn page access on (once a session).
     private static var explainedSwitch = false
@@ -413,32 +413,108 @@ public enum BrowserControl {
         return .success((title: atTop.title, url: atTop.url, text: String(lines.joined(separator: "\n").prefix(limit))))
     }
 
-    /// Clicks the link or button whose words best match `target` (exact, then starts with, then contains).
+    /// The page script that finds the link or button whose words best match `want` (exact, then starts with, then
+    /// contains) and, by `act`: says its words ("label"), scrolls it into view at once ("show"), says where it is now
+    /// and whether something else is over it ("measure"), or clicks it from the script ("click").
+    static let findScript = "((want, act) => {" + visible + labelOf + #"""
+      want = want.toLowerCase().trim();
+      const all = [...document.querySelectorAll('a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],input[type=submit],input[type=button],input[type=checkbox],input[type=radio],summary,label,[onclick]')].filter(vis);
+      let best = null, score = 0;
+      for (const e of all) {
+        const l = label(e).toLowerCase();
+        if (!l) continue;
+        const s = l === want ? 4 : l.startsWith(want) ? 3 : l.includes(want) ? 2 : (want.includes(l) && l.length > 3) ? 1 : 0;
+        if (s > score) { best = e; score = s; if (s === 4) break; }
+      }
+      if (!best) return 'NOT_FOUND';
+      const said = (best.tagName === 'A' ? 'link' : 'button') + ' "' + label(best).slice(0, 80) + '"';
+      if (act === 'label') return said;
+      if (act === 'show') { best.scrollIntoView({ block: 'center', behavior: 'instant' }); return 'SHOWN'; }
+      if (act === 'click') { best.scrollIntoView({ block: 'center', behavior: 'instant' }); best.click(); return 'Clicked ' + said + '.'; }
+      const r = best.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const there = document.elementFromPoint(x, y);
+      const covered = !there || !(there === best || best.contains(there) || there.contains(best) && there.getBoundingClientRect().width <= r.width * 2);
+      const root = document.documentElement;
+      return JSON.stringify({ said, x, y, w: root.clientWidth || window.innerWidth, h: root.clientHeight || window.innerHeight, covered });
+    })(
+    """#
+
+    /// The words of what `target` would click on the page ("button \"Post\""), for the check before clicking; nil
+    /// when nothing matches or the page can't be read.
+    public static func label(of target: String, in browser: Browser) async -> String? {
+        guard case .success(let said) = await evaluate(findScript + literal(target) + ", 'label')", in: browser),
+              said != "NOT_FOUND" else { return nil }
+        return said
+    }
+
+    /// Clicks the link or button whose words best match `target` with the pointer, like the user: the page finds it
+    /// and scrolls it into view at once, then says where it is now and whether anything is over it (a cookie banner,
+    /// a pop-up, a sticky bar), and the pointer clicks it there: a real click, which React and Vue menus, drop-downs
+    /// and editors accept (a script's click they often ignore). Covered, or out of the pointer's reach, the page
+    /// clicks it itself.
     public static func click(_ target: String, in browser: Browser) async -> String {
-        let code = "((want) => {" + visible + labelOf + #"""
-          want = want.toLowerCase().trim();
-          const all = [...document.querySelectorAll('a[href],button,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[role=checkbox],[role=switch],[role=radio],input[type=submit],input[type=button],input[type=checkbox],input[type=radio],summary,label,[onclick]')].filter(vis);
-          let best = null, score = 0;
-          for (const e of all) {
-            const l = label(e).toLowerCase();
-            if (!l) continue;
-            const s = l === want ? 4 : l.startsWith(want) ? 3 : l.includes(want) ? 2 : (want.includes(l) && l.length > 3) ? 1 : 0;
-            if (s > score) { best = e; score = s; if (s === 4) break; }
-          }
-          if (!best) return 'NOT_FOUND';
-          best.scrollIntoView({ block: 'center' });
-          best.click();
-          return 'Clicked ' + (best.tagName === 'A' ? 'link' : 'button') + ' "' + label(best).slice(0, 80) + '".';
-        })(
-        """# + literal(target) + ")"
-        switch await evaluate(code, in: browser) {
+        // The pointer clicks the browser's window, so it must be the one in front.
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).first, !app.isActive {
+            app.activate()
+            try? await Task.sleep(nanoseconds: 250_000_000)
+        }
+        switch await evaluate(findScript + literal(target) + ", 'show')", in: browser) {
         case .failure(let failure): return describe(failure, browser)
         case .success(let result):
             if result == "NOT_FOUND" {
                 return "Nothing on the page says \"\(target)\". browser_read to see the links and buttons, or browser_scroll."
             }
+        }
+        try? await Task.sleep(nanoseconds: 120_000_000)   // the page draws where it scrolled to
+        if case .success(let measured) = await evaluate(findScript + literal(target) + ", 'measure')", in: browser),
+           let spot = PageSpot(json: measured), !spot.covered, let viewport = await ScreenControl.webViewport(),
+           let point = spot.screenPoint(in: viewport), ScreenControl.pageIsAt(point) {
+            guard await Pointer.click(at: point) else { return Pointer.problem ?? "The click didn't happen." }
             try? await Task.sleep(nanoseconds: 600_000_000)
-            return result
+            return "Clicked \(spot.said)."
+        }
+        // Covered or out of the pointer's reach: the page clicks it.
+        switch await evaluate(findScript + literal(target) + ", 'click')", in: browser) {
+        case .failure(let failure): return describe(failure, browser)
+        case .success(let clicked):
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            return clicked == "NOT_FOUND" ? "Nothing on the page says \"\(target)\"." : clicked
+        }
+    }
+
+    /// Where a page script found something: its middle in the page's own coordinates, and the page's size, to put
+    /// the pointer on it.
+    struct PageSpot: Equatable {
+        let said: String
+        let x: Double, y: Double, width: Double, height: Double
+        /// Something else is over its middle on the page (a banner, a pop-up, a sticky bar).
+        var covered = false
+
+        init?(json: String) {
+            guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any],
+                  let x = object["x"] as? Double, let y = object["y"] as? Double,
+                  let width = object["w"] as? Double, let height = object["h"] as? Double, width > 0, height > 0
+            else { return nil }
+            self.init(said: object["said"] as? String ?? "it", x: x, y: y, width: width, height: height)
+            covered = object["covered"] as? Bool ?? false
+        }
+
+        init(said: String, x: Double, y: Double, width: Double, height: Double) {
+            self.said = said
+            self.x = x
+            self.y = y
+            self.width = width
+            self.height = height
+        }
+
+        /// The screen point for it, given where the page area is on the screen (its size there over the page's
+        /// own size is the zoom). Nil when it falls outside the page area.
+        func screenPoint(in viewport: CGRect) -> CGPoint? {
+            let scale = viewport.width / width
+            guard scale > 0.2, scale < 6, abs(viewport.height / height - scale) < 0.15 * scale else { return nil }
+            let point = CGPoint(x: viewport.minX + x * scale, y: viewport.minY + y * scale)
+            return viewport.insetBy(dx: 1, dy: 1).contains(point) ? point : nil
         }
     }
 
