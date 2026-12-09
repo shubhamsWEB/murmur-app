@@ -3,7 +3,8 @@ import Foundation
 /// The speech models Murmur can use for dictation. The raw values are what's saved in settings, so `english` and
 /// `multilingual` keep their old names.
 public enum SpeechModel: String, CaseIterable, Sendable {
-    /// Parakeet TDT 0.6B v2: English only, the most accurate for English (accents included).
+    /// Parakeet Ultra held to English (v2 until a Mac that had it updates): the most accurate for English, accents
+    /// and fast speech included.
     case english
     /// Oriserve Whisper-Hindi2Hinglish-Apex (Whisper large-v3-turbo, fine-tuned on ~700 h of Indian Hindi), 6-bit:
     /// Hindi and English, written in English letters. (Prime, on Whisper large-v3, was tried and dropped: Apex did
@@ -67,7 +68,7 @@ public enum SpeechModel: String, CaseIterable, Sendable {
     /// The one-time download it needs.
     public var downloadSize: String {
         switch self {
-        case .english: return "about 600 MB"
+        case .english: return "about 630 MB"
         case .multilingual: return "about 630 MB"
         case .hinglishApex: return "about 590 MB"
         case .sarvam: return "no download"
@@ -127,9 +128,10 @@ public actor SpeechTranscriber {
     /// What happened with the last dictation's model, for the log ("Sarvam heard hi-IN", "offline: …").
     public private(set) var lastNote: String?
 
-    /// Other languages on Parakeet Ultra, for the update from v3 (it downloads while v3 keeps working).
-    static func multilingualUltra() -> SpeechTranscriber {
-        SpeechTranscriber(model: .multilingual, parakeet: ParakeetTranscriber.ultra())
+    /// English or other languages on Parakeet Ultra, for the update from v2 or v3 (it downloads while the old one
+    /// keeps working).
+    static func ultra(_ model: SpeechModel) -> SpeechTranscriber {
+        SpeechTranscriber(model: model, parakeet: ParakeetTranscriber.ultra(model == .english ? .english : .multilingual))
     }
 
     private init(model: SpeechModel, parakeet: ParakeetTranscriber) {
