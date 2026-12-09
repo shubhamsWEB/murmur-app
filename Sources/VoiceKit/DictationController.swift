@@ -401,40 +401,48 @@ public final class DictationController: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: Self.fitTextDefault); objectWillChange.send() }
     }
 
-    /// While other languages update to Parakeet Ultra: how far the download is (0…1).
-    @Published public private(set) var multilingualUpdate: Double?
-    /// Other languages are on v3 and the more accurate Ultra can be downloaded.
-    public var multilingualUpdateAvailable: Bool {
-        transcriber.model == .multilingual && ParakeetTranscriber.multilingualUpdateAvailable
+    /// While English or other languages update to Parakeet Ultra: how far the download is (0…1).
+    @Published public private(set) var parakeetUpdate: Double?
+    /// English is on v2, or other languages on v3, and the more accurate Ultra can be downloaded.
+    public var parakeetUpdateAvailable: Bool {
+        switch transcriber.model {
+        case .english: return ParakeetTranscriber.englishUpdateAvailable
+        case .multilingual: return ParakeetTranscriber.multilingualUpdateAvailable
+        default: return false
+        }
     }
 
-    /// Downloads Parakeet Ultra next to v3 (dictation keeps working on v3 meanwhile), switches to it, then frees
-    /// v3's space.
-    public func updateMultilingual() {
-        guard multilingualUpdate == nil, multilingualUpdateAvailable else { return }
-        multilingualUpdate = 0
-        log("dictation: updating other languages to Parakeet Ultra")
-        let next = SpeechTranscriber.multilingualUltra()
+    /// Downloads Parakeet Ultra next to v2 or v3 (dictation keeps working on the old one meanwhile) and switches to
+    /// it. Other languages then free v3's space; English keeps v2 (Sarvam's offline fallback loads whichever is here).
+    public func updateParakeet() {
+        guard parakeetUpdate == nil, parakeetUpdateAvailable else { return }
+        let model = transcriber.model
+        let label = model == .english ? "English" : "other languages"
+        parakeetUpdate = 0
+        log("dictation: updating \(label) to Parakeet Ultra")
+        let next = SpeechTranscriber.ultra(model)
         let started = Date()
         Task { [weak self] in
             do {
                 try await next.prepare { [weak self] fraction, downloading in
                     DispatchQueue.main.async {
                         guard let self, downloading else { return }
-                        self.multilingualUpdate = fraction
+                        self.parakeetUpdate = fraction
                     }
                 }
                 guard let self else { return }
-                multilingualUpdate = nil
-                if transcriber.model == .multilingual {
+                parakeetUpdate = nil
+                if transcriber.model == model {
                     transcriber = next
-                    log(String(format: "dictation: other languages now use Parakeet Ultra (%.0f s)",
+                    log(String(format: "dictation: %@ now uses Parakeet Ultra (%.0f s)", label,
                                Date().timeIntervalSince(started)))
                 }
-                Task.detached(priority: .background) { ParakeetTranscriber.removeOldMultilingual() }
+                if model == .multilingual {
+                    Task.detached(priority: .background) { ParakeetTranscriber.removeOldMultilingual() }
+                }
                 objectWillChange.send()
             } catch {
-                self?.multilingualUpdate = nil
+                self?.parakeetUpdate = nil
                 self?.log("dictation: the Ultra update failed: \(error.localizedDescription)")
                 self?.hud.flash("Couldn't download the update · try again in Settings", seconds: 4)
             }

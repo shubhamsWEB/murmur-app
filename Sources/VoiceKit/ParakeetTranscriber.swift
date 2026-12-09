@@ -5,7 +5,11 @@ import Foundation
 /// Each model downloads once from Hugging Face (about 600 MB) and is cached by FluidAudio; after that it runs offline.
 public actor ParakeetTranscriber {
     public enum Model: String, CaseIterable, Sendable {
-        /// Parakeet TDT 0.6B v2: English only, the most accurate for English (accents included).
+        /// English: Parakeet Ultra (a post-trained TDT 0.6B v3) held to English, or v2 on a Mac that hasn't updated
+        /// yet. Ultra was the most accurate on Murmur's test set (220 clips: Indian English, the same with a fan on,
+        /// fast speech, long dictations, US English), 9.5 % of words wrong against v2's 11.3 %, at the same speed:
+        /// fewer words left out of fast speech (3.9 % against 6.9 %) and of long dictations. v2 stays a little ahead
+        /// on US English (2.3 % against 3.1 %).
         case english
         /// 25 European languages, detected automatically: Parakeet Ultra (a post-trained TDT 0.6B v3), or v3 on a
         /// Mac that hasn't updated yet.
@@ -23,7 +27,7 @@ public actor ParakeetTranscriber {
         /// 11.67 %). A Mac that already has v3 keeps using it until you choose to update (a 630 MB download).
         var version: AsrModelVersion {
             switch self {
-            case .english: return .v2
+            case .english: return ParakeetTranscriber.englishVersion
             case .multilingual: return ParakeetTranscriber.multilingualVersion
             }
         }
@@ -37,6 +41,16 @@ public actor ParakeetTranscriber {
 
     /// Other languages still run on v3 and the more accurate Ultra isn't downloaded yet.
     public static var multilingualUpdateAvailable: Bool { multilingualVersion == .v3 }
+
+    /// English: Ultra when it's here, or when nothing is (a new download is always Ultra); v2 while that's all there
+    /// is. Both choices share Ultra's one download.
+    static var englishVersion: AsrModelVersion {
+        if modelsExist(.ultra) { return .ultra }
+        return modelsExist(.v2) ? .v2 : .ultra
+    }
+
+    /// English still runs on v2 and the more accurate Ultra isn't downloaded yet.
+    public static var englishUpdateAvailable: Bool { englishVersion == .v2 }
 
     /// Frees the disk space v3 used (about 480 MB) once Ultra is in use.
     public static func removeOldMultilingual() {
@@ -125,9 +139,16 @@ public actor ParakeetTranscriber {
         self.version = model.version
     }
 
-    /// Other languages on Parakeet Ultra even though v3 is what's on this Mac: the update, downloading next to v3.
-    static func ultra() -> ParakeetTranscriber {
-        ParakeetTranscriber(model: .multilingual, version: .ultra)
+    /// Parakeet Ultra even though v2 (English) or v3 (other languages) is what's on this Mac: the update, downloading
+    /// next to the old one.
+    static func ultra(_ model: Model) -> ParakeetTranscriber {
+        ParakeetTranscriber(model: model, version: .ultra)
+    }
+
+    /// English on Ultra: only Latin-script words (Ultra knows 25 languages and decides which one it's hearing; held to
+    /// English it can't drift into Cyrillic or Greek). Nothing for v2, which only knows English, or other languages.
+    nonisolated var language: Language? {
+        model == .english && version != .v2 ? .english : nil
     }
 
     private init(model: Model, version: AsrModelVersion) {
@@ -150,7 +171,7 @@ public actor ParakeetTranscriber {
         var audio = samples + [Float](repeating: 0, count: Self.trailingSilence)
         if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
         var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
-        let result = try await manager.transcribe(audio, decoderState: &state)
+        let result = try await manager.transcribe(audio, decoderState: &state, language: language)
         let times = buildWordTimings(from: result.tokenTimings ?? []).map { TimedWord($0.word, $0.startTime, $0.endTime) }
         return (result.text, times)
     }
@@ -173,7 +194,7 @@ public actor ParakeetTranscriber {
             // Parakeet wants at least a second of audio: pad short clips with silence.
             if audio.count < 16_000 { audio += [Float](repeating: 0, count: 16_000 - audio.count) }
             var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
-            let result = try await manager.transcribe(audio, decoderState: &state)
+            let result = try await manager.transcribe(audio, decoderState: &state, language: language)
             let timings = result.tokenTimings ?? []
             let offset = Double(piece.lowerBound - lead) / 16_000
             heard += DictationVocabulary.words(fromPieces: timings.map { ($0.token, $0.confidence) })

@@ -847,23 +847,26 @@ private struct Fix: View {
 
 // MARK: - Dictation
 
-/// Fitting text to the sentence, and the Ultra update for other languages. Its own view, so the download's progress
+/// Fitting text to the sentence, and the Ultra update for English or other languages. Its own view, so the download's progress
 /// refreshes.
 private struct SpeechAccuracyRows: View {
     @ObservedObject var dictation: DictationController
 
     var body: some View {
-        if dictation.multilingualUpdate != nil || dictation.multilingualUpdateAvailable {
+        if dictation.parakeetUpdate != nil || dictation.parakeetUpdateAvailable {
             RowDivider()
-            SettingRow(title: "More accurate other languages",
-                       detail: "Parakeet Ultra makes fewer mistakes in all 25 languages. A one-time download, about 630 MB; "
-                           + "dictation keeps working while it downloads.") {
-                if let progress = dictation.multilingualUpdate {
+            SettingRow(title: dictation.speechModel == .english ? "More accurate English" : "More accurate other languages",
+                       detail: (dictation.speechModel == .english
+                                ? "Parakeet Ultra leaves out fewer words, most of all when you speak quickly or at length, "
+                                    + "and hears Indian English better. "
+                                : "Parakeet Ultra makes fewer mistakes in all 25 languages. ")
+                           + "A one-time download, about 630 MB; dictation keeps working while it downloads.") {
+                if let progress = dictation.parakeetUpdate {
                     Text("Downloading · \(Int((progress * 100).rounded()))%")
                         .font(.system(size: 12.5)).foregroundStyle(Theme.ink2)
                         .monospacedDigit()
                 } else {
-                    Button("Update") { dictation.updateMultilingual() }.buttonStyle(.murmurSecondary)
+                    Button("Update") { dictation.updateParakeet() }.buttonStyle(.murmurSecondary)
                 }
             }
         }
