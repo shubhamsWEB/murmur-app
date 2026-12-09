@@ -6,17 +6,16 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.5</title>
-      <pubDate>Tue, 08 Dec 2026 19:36:19 +0000</pubDate>
-      <sparkle:version>31</sparkle:version>
-      <sparkle:shortVersionString>1.9.5</sparkle:shortVersionString>
+      <title>Murmur 1.9.6</title>
+      <pubDate>Wed, 09 Dec 2026 13:57:22 +0000</pubDate>
+      <sparkle:version>32</sparkle:version>
+      <sparkle:shortVersionString>1.9.6</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Meetings on the Mac</h3>
-<p><b>Your meetings are kept.</b> Every meeting is saved with both sides of the conversation. Open one from the Meetings page to read it, play it back from any line, rename it or delete it. The Markdown in Documents › Murmur Meetings and the subtitles (SRT) stay in step when you change a meeting. If Murmur quits during a meeting, the meeting is still there when you open it again.</p>
-<p><b>Notes you can check.</b> Every topic and point in the notes shows the lines it came from, so you can see what was really said. While the meeting runs, topics already settled stay as they are, and new ones are added as the conversation moves on. Long meetings get their final notes written in parts, so nothing at the end is left out.</p>
-<p><b>Meetings in any language.</b> Murmur works out which language each side speaks and translates their lines for you, with subtitles on screen. Indian languages go through Sarvam; others through the meeting's AI or Apple Translation.</p>
-<p><b>Speak to them in their language.</b> Hold a key, speak, and Murmur says it in their language on the call. This uses BlackHole, a free virtual microphone that Murmur offers to download from its maker the first time.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.5/Murmur-1.9.5.dmg" type="application/octet-stream" sparkle:edSignature="KojJfAhlfNeRqRz7bJUVYYYQhMyy50u0C4+SpM+8PnwdLrsygvCcynfVL00gxNZBFPl7O+VhaecimTdC0Mo7BQ==" length="20888658"/>
+      <description><![CDATA[<h3>More accurate English dictation</h3>
+<p><b>Fewer words left out.</b> English dictation now runs on Parakeet Ultra, the model Murmur already uses for other languages, held to English. On Murmur's test set of 220 recordings (Indian English, the same with a fan running, fast speech, long dictations and US English) it got 9.5 % of words wrong, against 11.3 % before. Fast speech improved the most: words left out fell from 6.9 % to 3.9 %. It is just as fast.</p>
+<p><b>How to get it.</b> New installs get it straight away. If you dictate in English today, open Settings and choose <b>Update</b> next to "More accurate English". It is a one-time download of about 630 MB, and dictation keeps working while it downloads. If you already use other languages, Ultra is already on your Mac, so English switches to it with no download.</p>
+<p>US English was already very accurate and stays close (3.1 % of words wrong, against 2.3 %).</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.6/Murmur-1.9.6.dmg" type="application/octet-stream" sparkle:edSignature="JS1SnZrRIfeA2kVYGhJwVRy/wfObcUQw07Py1g7cAiII3lbXUOjB42tqAvIMC8UcBTpK9MOhcl3wAZyw/EOJCA==" length="20888658"/>
     </item>
   </channel>
 </rss>
