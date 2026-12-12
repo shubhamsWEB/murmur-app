@@ -65,8 +65,7 @@ public enum VirtualMic {
         try data.write(to: package)
         defer { try? FileManager.default.removeItem(at: folder) }
         step("Installing: macOS asks for your password…")
-        let command = "/usr/sbin/installer -pkg \(quoted(package.path)) -target / && "
-            + "/bin/launchctl kickstart -k system/com.apple.audio.coreaudiod"
+        let command = Self.installCommand(package.path)
         let script = "do shell script \"\(command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\" with administrator privileges"
         let (status, output) = await run("/usr/bin/osascript", ["-e", script])
         guard status == 0 else {
@@ -78,6 +77,16 @@ public enum VirtualMic {
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         throw Problem.notFound
+    }
+
+    /// Installs the package, then restarts the Mac's sound so BlackHole shows up without a reboot. Only the install
+    /// can fail the command: recent macOS refuses `launchctl kickstart` on coreaudiod ("Operation not permitted"), even
+    /// as an administrator, so stopping it with `killall` (launchd starts it again at once) is tried next, and if
+    /// neither works the wait below says to restart the Mac.
+    static func installCommand(_ package: String) -> String {
+        "/usr/sbin/installer -pkg \(quoted(package)) -target / && "
+            + "{ /bin/launchctl kickstart -k system/com.apple.audio.coreaudiod 2>/dev/null"
+            + " || /usr/bin/killall coreaudiod 2>/dev/null; true; }"
     }
 
     static func quoted(_ path: String) -> String { "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'" }
