@@ -6,19 +6,20 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.7</title>
-      <pubDate>Wed, 09 Dec 2026 21:19:32 +0000</pubDate>
-      <sparkle:version>33</sparkle:version>
-      <sparkle:shortVersionString>1.9.7</sparkle:shortVersionString>
+      <title>Murmur 1.9.8</title>
+      <pubDate>Sun, 13 Dec 2026 15:58:01 +0000</pubDate>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>1.9.8</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Murmur can see your screen and use the pointer</h3>
-<p><b>Commands now start from what's on your screen.</b> Ask "what's on my screen?" or "what am I working on?" and Murmur reads the window in front of you instead of answering from memory. For "reply to this post" with a LinkedIn post open, it reads the post, checks memory for who wrote it, and drafts the reply in the comment box in your words. It never puts something from your memory into a public comment or post without asking you first. To turn off the quick look at the screen that comes with each command, open Settings and switch off <b>See the screen with each command</b> under Screen vision.</p>
-<p><b>It moves the pointer like you do.</b> When an app or page offers no other way in, Murmur glides the pointer to a button and clicks it, hovers to open a menu, drags, double-clicks, triple-clicks and ⌘-clicks. Pages see these as real clicks, so they work without turning on JavaScript from Apple Events in Chrome. While Murmur moves the pointer, the bird from the welcome tour rides along with it, so you can tell Murmur's moves from your own.</p>
-<p><b>Move the mouse and it stops.</b> If you touch the mouse or trackpad while Murmur is moving the pointer, it stops, lets go of anything it was dragging, and says "Paused". Say "continue" to let it go on.</p>
-<p><b>It asks before anything you can't take back.</b> Murmur asks first before it clicks Send, Post, Delete, Buy or a button like them, before it posts a comment or reply it has just written unless you said to post it, before it presses Return in a chat, and before it drags a file somewhere. After it has read a web page, an email or a chat, it also asks every time before it sends a message, opens a link you didn't name, or runs a command or script that could change, send or open something, even if you've chosen "always allow". Text on a page can't give Murmur instructions.</p>
-<p><b>Your privacy settings apply to every look.</b> Murmur doesn't read password managers, private browsing windows, or the screen while you type a password. It also doesn't read apps and sites you've excluded under Screen memory, unless you name them in the request ("check my HDFC balance"). Passwords, keys and card numbers are hidden before anything is read. One-time codes are kept only when you ask Murmur to read them.</p>
-<p><b>No more freezes on a stuck app.</b> If an app stops responding, Murmur waits at most 2 seconds for it.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.7/Murmur-1.9.7.dmg" type="application/octet-stream" sparkle:edSignature="2U/yzRXUQ/SH27OMVodvU8oAXo9z00rH9wIRHTyux9/0xlvLmooy/D9NgbKpDjMXcmyCdnoo3LUQLNUDFphADg==" length="21082195"/>
+      <description><![CDATA[<h3>Commands work with nothing else to install</h3>
+<p><b>Murmur Agent now runs inside Murmur.</b> Murmur's own command model used to need Ollama installed and running. Without Ollama or a cloud key, commands failed. Now Murmur runs the model itself, on your Mac's GPU, so commands work right after setup. Pick <b>On this Mac</b> in setup or in Commands &amp; AI and Murmur downloads the model once (2.8 GB). If Ollama already has Murmur Agent, Murmur copies that file instead of downloading it again.</p>
+<p><b>Same answers as before.</b> We asked the built-in model and Ollama the same 39 real commands. Both chose the same actions, with the same details, for all 39.</p>
+<p><b>Faster from the second command on.</b> Every command starts with Murmur's rules, several pages long. The model now reads them once, saves where it got to, and picks up from there next time. On average 71% of each request no longer has to be read again.</p>
+<p><b>Light on memory.</b> The model frees its memory after 15 minutes without a command, or after 3 minutes on Macs with 8 GB, and straight away when macOS runs short. On an 8 GB Mac, memory's own model waits while you run commands, so the two never load together.</p>
+<p>Ollama still works for any other model you choose.</p>
+<h3>Translating your voice into calls: installing BlackHole works on recent macOS</h3>
+<p>Installing BlackHole for "speak my translation into the call" used to report an error on recent macOS, even though BlackHole had installed. Murmur now installs it and restarts the Mac's sound another way. If BlackHole still doesn't show up as a microphone, Murmur asks you to restart the Mac.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.8/Murmur-1.9.8.dmg" type="application/octet-stream" sparkle:edSignature="MtiV1VvPovEgMldHG+dzsus79Cg2YqcNq+nOkBYd3LARzkep7jSqiRH+WUa3nEKtZND+RdlHMdlcxo73ZPYjDQ==" length="21219923"/>
     </item>
   </channel>
 </rss>
