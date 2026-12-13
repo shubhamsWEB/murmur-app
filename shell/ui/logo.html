@@ -157,6 +157,9 @@
     }
 
     document.addEventListener("mousemove", (event) => {
+      // A drag Windows carried out itself never tells the page the button went up: done once it's no longer held.
+      if (dragging && !(event.buttons & 1)) dragging = false;
+      if (down && !(event.buttons & 1)) down = null;
       if (down && !dragging && (event.buttons & 1)) {
         const dx = event.screenX - down.x, dy = event.screenY - down.y;
         if (dx * dx + dy * dy < 9) return;
@@ -216,6 +219,15 @@
       logo.classList.remove("open");
       point(null);
     });
+    // The shell saw the pointer leave (a window that never takes the focus isn't always told): close as if the page
+    // had seen it, the capsule first and then the window, so nothing is cut off on the way.
+    tauri.event.listen("logo-close", () => {
+      if (open && !closing) setOpen(false);
+    });
+    // The shell checks every few seconds that this page still answers (an empty window is reloaded).
+    const alive = () => invoke("logo_alive").catch(() => {});
+    tauri.event.listen("logo-alive", alive);
+    alive();
     // Meeting notes being taken: the coral dot, and the note becomes the stop square.
     const meeting = (on) => logo.classList.toggle("meeting", !!on);
     tauri.event.listen("meeting-running", ({ payload }) => meeting(payload));

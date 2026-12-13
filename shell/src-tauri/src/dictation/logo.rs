@@ -7,7 +7,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 pub const LABEL: &str = "logo";
@@ -32,6 +32,9 @@ static MOVES: AtomicU64 = AtomicU64::new(0);
 /// Where it was left: saved in the settings by the shell.
 type Save = Box<dyn Fn(i32, i32) + Send + Sync>;
 static SAVE: Mutex<Option<Save>> = Mutex::new(None);
+/// When its page last answered (`alive`): a page that stops answering (its web view's renderer was lost, as can happen
+/// over sleep or a graphics driver reset) leaves an empty, invisible window, so it's loaded again.
+static ANSWERED: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// Makes the button's window (hidden), at `position` (where it was left) when that's still on a screen. `save` keeps
 /// where it's dragged to.
@@ -55,6 +58,8 @@ pub fn make(app: &AppHandle, position: Option<(i32, i32)>, save: impl Fn(i32, i3
         super::pill::windows::never_activate(hwnd.0 as _);
     }
     place(&window, position);
+    #[cfg(windows)]
+    keep(app);
     window.on_window_event(|event| {
         if let WindowEvent::Moved(position) = event {
             // Opening moves the window too: it's where the small button is left that's kept.
@@ -74,6 +79,87 @@ pub fn make(app: &AppHandle, position: Option<(i32, i32)>, save: impl Fn(i32, i3
         }
     });
     Ok(())
+}
+
+/// Its page answered the shell's regular check (the `logo_alive` command).
+pub fn alive() {
+    *ANSWERED.lock().unwrap() = Some(Instant::now());
+}
+
+/// Whether it should be on screen now: turned on, and the listening pill isn't out in its place.
+fn wanted() -> bool {
+    ENABLED.load(Ordering::SeqCst) && !PILL_OUT.load(Ordering::SeqCst)
+}
+
+/// Keeps the button where it can be seen for as long as Murmur is open, every two seconds (a few system calls, nothing
+/// when all is well):
+/// - shown when it should be (and wasn't: a hide and a show queued out of order, or Windows hid it);
+/// - back on top when another always-on-top window came over it;
+/// - back on a screen when its screen went away (unplugged, rearranged, a remote session);
+/// - after the computer slept, shown afresh, as transparent windows can come back blank;
+/// - its page loaded again when it stops answering (an empty window can't be seen or clicked).
+#[cfg(windows)]
+fn keep(app: &AppHandle) {
+    use super::pill::windows as win;
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut last = Instant::now();
+        let mut asked = Instant::now();
+        loop {
+            std::thread::sleep(Duration::from_secs(2));
+            let slept = last.elapsed() > Duration::from_secs(20);
+            last = Instant::now();
+            let (Some(hwnd), Some(window)) = (win::handle(LABEL), app.get_webview_window(LABEL)) else { continue };
+            // Opened under the pointer, or being dragged: the person is using it right now.
+            if !wanted() || OPEN.load(Ordering::SeqCst) || unsafe { pressed() } {
+                continue;
+            }
+            if !win::on_a_screen(hwnd) {
+                if let Some((x, y, width, height)) = win::default_spot(WIDTH, HEIGHT, ABOVE_BOTTOM) {
+                    win::set_frame(hwnd, x, y, width, height);
+                    eprintln!("murmur-shell: the Murmur button was off every screen; moved back");
+                }
+            }
+            if slept {
+                // Hidden and shown again: Windows draws a transparent window afresh.
+                super::pill::hide_quietly_if(&window, || wanted() && !OPEN.load(Ordering::SeqCst));
+                super::pill::show_quietly_if(&window, None, wanted);
+                *ANSWERED.lock().unwrap() = None;
+                continue;
+            }
+            if !win::visible(hwnd) {
+                eprintln!("murmur-shell: the Murmur button was hidden while it should show; shown again");
+                super::pill::show_quietly_if(&window, None, wanted);
+            } else if win::covered(hwnd) {
+                win::bring_to_top(hwnd);
+            }
+            // Its page: asked every ten seconds; loaded again after thirty without an answer while on screen.
+            if asked.elapsed() >= Duration::from_secs(10) {
+                asked = Instant::now();
+                let _ = app.emit_to(LABEL, "logo-alive", ());
+            }
+            let answered = *ANSWERED.lock().unwrap();
+            match answered {
+                None => *ANSWERED.lock().unwrap() = Some(Instant::now()),
+                Some(at) if at.elapsed() > Duration::from_secs(30) && win::visible(hwnd) && !win::covered(hwnd) => {
+                    eprintln!("murmur-shell: the Murmur button's page stopped answering; loading it again");
+                    *ANSWERED.lock().unwrap() = Some(Instant::now());
+                    let target = window.clone();
+                    let _ = window.run_on_main_thread(move || {
+                        let _ = target.reload();
+                    });
+                }
+                _ => {}
+            }
+        }
+    });
+}
+
+/// Whether the left mouse button is down (a drag of the button may be under way).
+#[cfg(windows)]
+unsafe fn pressed() -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    (GetAsyncKeyState(VK_LBUTTON as i32) as u16 & 0x8000) != 0
 }
 
 /// Turned on or off (Settings → Murmur button on screen, or its menu's Hide).
@@ -159,20 +245,31 @@ fn frame(window: &tauri::WebviewWindow, (x, y, width, height): (i32, i32, i32, i
 }
 
 /// While it's opened: makes it small again once the pointer has been off it for about half a second. The page does
-/// this itself when it's told the pointer left; this is for when a window that never takes the focus isn't told.
+/// this itself when it's told the pointer left; this is for when a window that never takes the focus isn't told. The
+/// page is asked first, so the capsule closes before the window shrinks around it (shrinking the window first cut the
+/// opened capsule off for a moment: the flicker); if it doesn't, a moment later the window is made small anyway.
 #[cfg(windows)]
 fn watch_pointer(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let mut away = 0;
+        let mut asked: Option<Instant> = None;
         while OPEN.load(Ordering::SeqCst) {
             std::thread::sleep(Duration::from_millis(120));
             let inside = super::pill::windows::handle(LABEL)
                 .and_then(|hwnd| super::pill::windows::pointer_inside(hwnd, 6));
             away = if inside == Some(false) { away + 1 } else { 0 };
-            if away >= 5 {
-                open(&app, false);
-                break;
+            match asked {
+                None if away >= 5 => {
+                    let _ = app.emit_to(LABEL, "logo-close", ());
+                    asked = Some(Instant::now());
+                }
+                Some(_) if away == 0 => asked = None,   // the pointer came back before it closed
+                Some(at) if at.elapsed() > Duration::from_millis(900) => {
+                    open(&app, false);
+                    break;
+                }
+                _ => {}
             }
         }
     });
@@ -187,15 +284,16 @@ pub fn pill_out(app: &AppHandle, out: bool) {
     update(app);
 }
 
+/// Shows or hides it as wanted. Both happen later, on the window's thread, and each checks what's wanted when it runs:
+/// before, a quick dictation queued the hide (pill out), then found the window still up (the hide hadn't run yet) and
+/// so didn't queue a show (pill back); the hide then ran, and the button stayed hidden until the next dictation.
 fn update(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else { return };
-    if ENABLED.load(Ordering::SeqCst) && !PILL_OUT.load(Ordering::SeqCst) {
-        if !super::pill::is_shown(&window) {
-            super::pill::show_quietly(&window);
-        }
+    if wanted() {
+        super::pill::show_quietly_if(&window, None, wanted);
     } else {
         open(app, false);
-        super::pill::hide_quietly(&window);
+        super::pill::hide_quietly_if(&window, || !wanted());
     }
 }
 

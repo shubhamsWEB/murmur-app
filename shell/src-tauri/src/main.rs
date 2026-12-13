@@ -690,7 +690,7 @@ fn main() {
             remove_folder, set_skipped, set_skip_types, set_index_hours, code_setup_info, set_code_folders, choose_code_folders,
             remove_code_folder, turn_off_code, set_code_editor, window_resized, copy_file, drag_out, set_hotkey, hold_hotkey,
             set_tray_click, check_for_updates, offer_update, set_update_checks, open_licenses, dictation_info,
-            set_dictation, download_speech_model, logo_clicked, logo_open, logo_action, logo_menu, dictation_action, assistant_info,
+            set_dictation, download_speech_model, logo_clicked, logo_open, logo_alive, logo_action, logo_menu, dictation_action, assistant_info,
             set_assistant, save_api_key, check_ai, ollama_models, download_cleanup_model, forget_memory, answer_text, answer_fit, answer_close,
             set_hide_from_sharing, meeting_state, meeting_action, meetings_list
         ])
@@ -1906,6 +1906,12 @@ fn answer_fit(app: AppHandle, height: f64) {
 #[tauri::command(async)]
 fn answer_close(app: AppHandle) {
     commands::answer::close(&app);
+}
+
+/// The Murmur button's page answering the shell's regular check (it's alive: its window isn't an empty one).
+#[tauri::command]
+fn logo_alive() {
+    dictation::logo::alive();
 }
 
 /// The Murmur button was clicked: Murmur's window (or setup, the first time).

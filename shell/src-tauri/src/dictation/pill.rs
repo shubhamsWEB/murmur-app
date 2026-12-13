@@ -11,7 +11,7 @@
 //! and where the pill goes and whether it's shown are read straight from Windows.
 
 use serde_json::json;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -25,6 +25,9 @@ const CLOSING: Duration = Duration::from_millis(260);
 
 /// Bumped by every show and hide, so a hide scheduled for one never hides the next.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
+/// Whether the pill should be on screen. Showing and hiding happen later, on the window's thread: each one checks this
+/// when it runs, so a hide that was queued before a show can't hide the pill the show put up (and the reverse).
+static WANTED: AtomicBool = AtomicBool::new(false);
 
 pub fn make(app: &AppHandle) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("pill.html".into()))
@@ -78,8 +81,9 @@ pub fn hide(app: &AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(CLOSING);
         if GENERATION.load(Ordering::SeqCst) == generation {
+            WANTED.store(false, Ordering::SeqCst);
             if let Some(window) = app.get_webview_window(LABEL) {
-                hide_quietly(&window);
+                hide_quietly_if(&window, || !WANTED.load(Ordering::SeqCst));
             }
             super::logo::pill_out(&app, false);
         }
@@ -89,13 +93,14 @@ pub fn hide(app: &AppHandle) {
 fn send(app: &AppHandle, state: serde_json::Value) -> u64 {
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     if let Some(window) = app.get_webview_window(LABEL) {
-        if !is_shown(&window) {
+        // Shown when it wasn't wanted yet, even if Windows still says it's up: a hide may be queued for it.
+        if !WANTED.swap(true, Ordering::SeqCst) || !is_shown(&window) {
             #[cfg(windows)]
-            show_quietly_at(&window, windows::pill_spot(WIDTH, HEIGHT, ABOVE_BOTTOM));
+            show_quietly_if(&window, windows::pill_spot(WIDTH, HEIGHT, ABOVE_BOTTOM), || WANTED.load(Ordering::SeqCst));
             #[cfg(not(windows))]
             {
                 place(app, &window);
-                show_quietly(&window);
+                show_quietly_if(&window, None, || WANTED.load(Ordering::SeqCst));
             }
         }
     }
@@ -286,23 +291,62 @@ pub(super) mod windows {
     pub fn visible(hwnd: HWND) -> bool {
         unsafe { IsWindowVisible(hwnd) != 0 }
     }
+
+    /// The window's frame on screen (physical pixels).
+    pub fn frame_of(hwnd: HWND) -> Option<RECT> {
+        let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        (unsafe { GetWindowRect(hwnd, &mut rect) } != 0).then_some(rect)
+    }
+
+    /// Whether another window is over this one's middle (it lost its place on top: a newer always-on-top window, a
+    /// video's picture-in-picture, a full-screen app).
+    pub fn covered(hwnd: HWND) -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, WindowFromPoint, GA_ROOT};
+        let Some(rect) = frame_of(hwnd) else { return false };
+        let middle = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+        let found = unsafe { WindowFromPoint(middle) };
+        !found.is_null() && unsafe { GetAncestor(found, GA_ROOT) } != hwnd
+    }
+
+    /// Back on top of other always-on-top windows, without moving, resizing or activating it. Asynchronous: the
+    /// calling thread never waits on the window's.
+    pub fn bring_to_top(hwnd: HWND) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::SWP_ASYNCWINDOWPOS;
+        unsafe {
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+        }
+    }
+
+    /// Whether at least half of the window is on some screen (a screen it was on may have been unplugged, or the
+    /// screens rearranged, while Murmur was open).
+    pub fn on_a_screen(hwnd: HWND) -> bool {
+        use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
+        let Some(rect) = frame_of(hwnd) else { return true };
+        let middle = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+        !unsafe { MonitorFromPoint(middle, MONITOR_DEFAULTTONULL) }.is_null()
+    }
+
+    /// Where a window of this size goes by default: bottom centre of the main screen, `above_bottom` over the taskbar.
+    pub fn default_spot(width: f64, height: f64, above_bottom: f64) -> Option<(i32, i32, i32, i32)> {
+        let (area, scale) = screen_at(POINT { x: 0, y: 0 })?;   // (0, 0) is always on the main screen
+        let (w, h) = ((width * scale).round() as i32, (height * scale).round() as i32);
+        Some((area.left + (area.right - area.left - w) / 2, area.bottom - h - (above_bottom * scale) as i32, w, h))
+    }
 }
 
 /// Shown without taking the focus (on Windows, as a bare popup: `windows`). On Windows the window's own thread does it,
 /// later: restyling or showing a window from another thread waits on that thread's answer, and dictation's thread,
-/// waiting so as it opened the pill, stopped hearing the key altogether.
-pub(super) fn show_quietly(window: &tauri::WebviewWindow) {
-    #[cfg(windows)]
-    show_quietly_at(window, None);
-    #[cfg(not(windows))]
-    let _ = window.show();
-}
-
-/// As `show_quietly`, moved to `at` (physical pixels) first, in the same step on the window's thread.
+/// waiting so as it opened the pill, stopped hearing the key altogether. At `at` (physical pixels) if given. Unless
+/// `still` says no by the time the window's thread gets to it (a later hide asked meanwhile).
 #[cfg(windows)]
-pub(super) fn show_quietly_at(window: &tauri::WebviewWindow, at: Option<(i32, i32)>) {
+pub(super) fn show_quietly_if(window: &tauri::WebviewWindow, at: Option<(i32, i32)>,
+                              still: impl Fn() -> bool + Send + 'static) {
     let target = window.clone();
     let _ = window.run_on_main_thread(move || {
+        if !still() {
+            return;
+        }
         // On the window thread: asking Tauri for the handle is immediate here.
         let hwnd = windows::handle(target.label()).or_else(|| target.hwnd().ok().map(|hwnd| hwnd.0 as _));
         if let Some(hwnd) = hwnd {
@@ -311,11 +355,23 @@ pub(super) fn show_quietly_at(window: &tauri::WebviewWindow, at: Option<(i32, i3
     });
 }
 
-pub(super) fn hide_quietly(window: &tauri::WebviewWindow) {
+#[cfg(not(windows))]
+pub(super) fn show_quietly_if(window: &tauri::WebviewWindow, _at: Option<(i32, i32)>,
+                              still: impl Fn() -> bool + Send + 'static) {
+    if still() {
+        let _ = window.show();
+    }
+}
+
+/// Hidden, unless `still` says no by the time the window's thread gets to it (a later show asked meanwhile).
+pub(super) fn hide_quietly_if(window: &tauri::WebviewWindow, still: impl Fn() -> bool + Send + 'static) {
     #[cfg(windows)]
     {
         let target = window.clone();
         let _ = window.run_on_main_thread(move || {
+            if !still() {
+                return;
+            }
             let hwnd = windows::handle(target.label()).or_else(|| target.hwnd().ok().map(|hwnd| hwnd.0 as _));
             if let Some(hwnd) = hwnd {
                 windows::hide(hwnd);
@@ -323,7 +379,9 @@ pub(super) fn hide_quietly(window: &tauri::WebviewWindow) {
         });
     }
     #[cfg(not(windows))]
-    let _ = window.hide();
+    if still() {
+        let _ = window.hide();
+    }
 }
 
 /// Whether the window is on screen. On Windows from the handle kept when it was made: asking Tauri waits on the
