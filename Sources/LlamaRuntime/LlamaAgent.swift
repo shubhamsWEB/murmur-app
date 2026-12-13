@@ -82,11 +82,41 @@ public final class LlamaAgent {
 
     public init(file: URL, settings: Settings) throws {
         _ = LlamaEmbedder.backend
-        var modelParams = llama_model_default_params()
-        modelParams.n_gpu_layers = LlamaEmbedder.cpuOnly ? 0 : 999
-        guard let model = llama_model_load_from_file(file.path, modelParams) else {
+        let onGPU = !LlamaEmbedder.cpuOnly
+        var opened = Self.open(file, settings, onGPU: onGPU)
+        // A PC's graphics card without the memory for it (or a driver that won't have it): the processor runs it
+        // instead. (A Mac's GPU shares the Mac's memory: if it doesn't load there, it doesn't load.)
+        if opened == nil, onGPU, Self.fallsBackToProcessor {
+            LlamaLog.shared.line("agent: the model didn't load on the GPU; loading it on the processor")
+            opened = Self.open(file, settings, onGPU: false)
+        }
+        guard let (model, context) = opened else {
             throw WorkerError.failed("can't load \(file.path)")
         }
+        self.model = model
+        self.context = context
+        self.file = file
+        self.settings = settings
+        vocab = llama_model_get_vocab(model)
+        canTruncate = !llama_model_is_recurrent(model) && !llama_model_is_hybrid(model)
+        // A saved state only fits the same model file with the same context: both are in its name.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+        let size = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+        identity = "\(file.lastPathComponent)-\(size)-\(settings.contextSize)-\(LlamaAgent.stateVersion)"
+        snapshots = settings.snapshotFolder.map { Snapshots(folder: $0, budget: settings.snapshotBudget) }
+    }
+
+    #if os(macOS)
+    private static let fallsBackToProcessor = false
+    #else
+    private static let fallsBackToProcessor = true
+    #endif
+
+    /// The model and a context for it, on the GPU (every layer) or the processor; nil when either can't be made.
+    private static func open(_ file: URL, _ settings: Settings, onGPU: Bool) -> (OpaquePointer, OpaquePointer)? {
+        var modelParams = llama_model_default_params()
+        modelParams.n_gpu_layers = onGPU ? 999 : 0
+        guard let model = llama_model_load_from_file(file.path, modelParams) else { return nil }
         var params = llama_context_default_params()
         params.n_ctx = UInt32(settings.contextSize)
         params.n_batch = 2048
@@ -100,19 +130,9 @@ public final class LlamaAgent {
         #endif
         guard let context = llama_init_from_model(model, params) else {
             llama_model_free(model)
-            throw WorkerError.failed("can't create a llama.cpp context for \(file.lastPathComponent)")
+            return nil
         }
-        self.model = model
-        self.context = context
-        self.file = file
-        self.settings = settings
-        vocab = llama_model_get_vocab(model)
-        canTruncate = !llama_model_is_recurrent(model) && !llama_model_is_hybrid(model)
-        // A saved state only fits the same model file with the same context: both are in its name.
-        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
-        let size = (attributes?[.size] as? NSNumber)?.int64Value ?? 0
-        identity = "\(file.lastPathComponent)-\(size)-\(settings.contextSize)-\(LlamaAgent.stateVersion)"
-        snapshots = settings.snapshotFolder.map { Snapshots(folder: $0, budget: settings.snapshotBudget) }
+        return (model, context)
     }
 
     /// Changes when the saved states' format or meaning does (they are then read again, not loaded).

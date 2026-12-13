@@ -30,8 +30,13 @@ impl Model for ai::Router {
     }
 
     fn chat(&self, system: &str, turns: &[Turn], tools: &[ToolSpec]) -> Result<Reply, AiError> {
-        // A local model on an ordinary PC reads a long prompt slowly the first time.
-        let timeout = Duration::from_secs(if self.is_local() { 90 } else { 45 });
+        // A local model on an ordinary PC reads a long prompt slowly the first time; Murmur's own may also be loading
+        // and reading the rules ahead of this (its requests are answered in order).
+        let timeout = Duration::from_secs(match self {
+            ai::Router::BuiltIn => 180,
+            _ if self.is_local() => 90,
+            _ => 45,
+        });
         ai::blocking(ai::Router::chat(self, system, turns, tools, timeout))
     }
 }
@@ -379,6 +384,12 @@ impl<'a> Agent<'a> {
             let reply = match model.chat(&system, &sent, &tools) {
                 Ok(reply) => {
                     self.host.log(&format!("command: {} step {} took {:.2} s", model.name(), step + 1, asked.elapsed().as_secs_f64()));
+                    // Murmur's own model says how much of the prompt it had read before (the rules, the steps so far).
+                    if let Some(stats) = ai::builtin::take_stats().filter(|_| model.is_local()) {
+                        self.host.log(&format!("command: Murmur Agent read {} of {} prompt tokens anew ({} ms), wrote {} ({} ms)",
+                            stats["prompt_tokens"].as_u64().unwrap_or(0).saturating_sub(stats["reused"].as_u64().unwrap_or(0)),
+                            stats["prompt_tokens"], stats["prompt_ms"], stats["generated"], stats["generate_ms"]));
+                    }
                     if !model.is_local() {
                         ai::set_last_error(None);
                     }

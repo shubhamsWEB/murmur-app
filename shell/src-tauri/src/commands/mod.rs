@@ -151,7 +151,7 @@ impl Assistant {
             last_run: Mutex::new(None),
             reflecting: std::sync::Arc::new(AtomicBool::new(false)),
         };
-        assistant.warm_up();
+        assistant.warm_up_ahead();
         assistant
     }
 
@@ -162,7 +162,7 @@ impl Assistant {
     pub fn set_choices(&self, choices: Choices) {
         *self.choices.lock().unwrap() = choices;
         *self.warmed.lock().unwrap() = None;
-        self.warm_up();
+        self.warm_up_ahead();
     }
 
     pub fn router(&self) -> ai::Router {
@@ -180,17 +180,31 @@ impl Assistant {
     /// one that will answer and clean-up or commands may need it.
     pub fn warm_up(&self) {
         let router = self.router();
-        let ai::Router::Ollama { model } = router else { return };
+        if !matches!(router, ai::Router::Ollama { .. } | ai::Router::BuiltIn) {
+            return;
+        }
         let mut warmed = self.warmed.lock().unwrap();
         if warmed.is_some_and(|at| at.elapsed() < Duration::from_secs(300)) {
             return;
         }
         *warmed = Some(Instant::now());
         drop(warmed);
-        if !ai::ollama_installed() {
-            return;
+        match router {
+            // Murmur's own: loaded, and the commands' rules read (once: their state is saved for every later command).
+            ai::Router::BuiltIn => ai::builtin::warm_for_commands(),
+            ai::Router::Ollama { model } if ai::ollama_installed() => {
+                std::thread::spawn(move || ai::blocking(ai::ollama_warm_up(&model)));
+            }
+            _ => {}
         }
-        std::thread::spawn(move || ai::blocking(ai::ollama_warm_up(&model)));
+    }
+
+    /// As Murmur starts, or a setting changed: Ollama's model is woken (Ollama holds it). Murmur's own waits until
+    /// you start speaking, so Murmur doesn't take its memory just by being open.
+    fn warm_up_ahead(&self) {
+        if !matches!(self.router(), ai::Router::BuiltIn) {
+            self.warm_up();
+        }
     }
 
     // MARK: Murmur Cleanup
@@ -385,7 +399,7 @@ impl Assistant {
         };
         let router = self.router();
         // The model is asked only when it can answer: Ollama there, or a cloud key.
-        let usable = !router.is_local() || ai::ollama_installed();
+        let usable = router.usable();
         let decision = ai::blocking(intent::decide(text, &situation, &PcApps, usable.then_some(&router)));
         if ai::is_key_problem(ai::last_error().as_deref()) {
             let mut warned = self.warned_about_key.lock().unwrap();
@@ -598,6 +612,9 @@ impl Assistant {
             "categories": categories,
             "detect": choices.detect,
             "ollamaInstalled": ai::ollama_installed(),
+            "builtIn": ai::builtin::info(),
+            "builtInModel": ai::builtin::MODEL,
+            "usingBuiltIn": matches!(ai::local(&choices.ai), ai::Router::BuiltIn),
             "using": self.router().name(),
             "lastError": ai::last_error(),
             "facts": facts,
