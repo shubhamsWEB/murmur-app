@@ -581,7 +581,7 @@ private struct HomePage: View {
 
     private var commandsState: ModelCard.State {
         switch RouterChoice.current {
-        case .local: .done("Ollama · \(dictation.localRouterModel)")
+        case .local: .done(localModelName(dictation.localRouterModel))
         case .anthropic, .openai, .sarvam:
             !RouterChoice.current.hasKey ? .problem("Needs an API key")
                 : AnthropicWorkspace.isNeeded(RouterDiagnostics.lastError) ? .problem("Needs a workspace ID")
@@ -2561,7 +2561,7 @@ private struct CommandsPage: View {
                     .tourTarget(.cloudPrivacy)
             }
             SettingsSection("Local model") {
-                SettingRow(title: "Ollama model", detail: localModelDetail) {
+                SettingRow(title: "Model", detail: localModelDetail) {
                     HStack(spacing: 8) {
                         switch localModelState {
                         case .missingModel:
@@ -2699,7 +2699,7 @@ private struct CommandsPage: View {
     private func modelCard(_ choice: RouterChoice) -> some View {
         let selected = picked == choice
         let (name, model, tags): (String, String, [String]) = switch choice {
-        case .local: ("On this Mac", "Ollama · \(dictation.localRouterModel)", ["Free", "Private", "Slower"])
+        case .local: ("On this Mac", localModelName(dictation.localRouterModel), ["Free", "Private", "Slower"])
         case .anthropic: ("Claude", Self.pretty(AnthropicRouter.model), ["Fastest", "Your key"])
         case .openai: ("OpenAI", Self.pretty(OpenAIRouter.model), ["Fast", "Your key"])
         case .sarvam: ("Sarvam", ChatCompletions.sarvam.model, ["Indian languages", "Your key"])
@@ -2766,11 +2766,18 @@ private struct CommandsPage: View {
             ? "Murmur Agent is Murmur's own model, trained on its tools: quicker and more accurate than the general "
                 + "models here. Used when “On this Mac” is picked."
             : "Used when “On this Mac” is picked. Murmur Agent, Murmur's own model, is quicker and more accurate."
-        switch localModelState {
-        case .notInstalled: text += " Needs Ollama (ollama.com)."
-        case .notRunning: text += " Ollama isn't open."
-        case .missingModel: text += " Not downloaded yet."
-        default: break
+        if BuiltInAgent.serves(model) {
+            text += " It runs inside Murmur: nothing else to install."
+            if let summary = AgentDownload.shared.summary, AgentDownload.shared.isDownloading { text += " " + summary }
+            else if !BuiltInAgent.installed { text += " Not downloaded yet." }
+        } else {
+            text += " Runs in Ollama."
+            switch localModelState {
+            case .notInstalled: text += " Needs Ollama (ollama.com)."
+            case .notRunning: text += " Ollama isn't open."
+            case .missingModel: text += " Not downloaded yet."
+            default: break
+            }
         }
         if let localProblem { text += " The download didn't finish: \(localProblem)" }
         return text
@@ -2987,4 +2994,9 @@ struct AIAppsRow: View {
         return what + (apps.isEmpty ? " No AI apps found yet; any you install get it when Murmur next opens."
                        : " In: " + apps.joined(separator: ", ") + ". An app that's open picks it up when it next starts.")
     }
+}
+
+/// The local command model as the pages name it: Murmur's own model runs inside Murmur; the others in Ollama.
+func localModelName(_ model: String) -> String {
+    BuiltInAgent.serves(model) ? "Built in · Murmur Agent" : "Ollama · \(model)"
 }

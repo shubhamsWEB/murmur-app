@@ -1,0 +1,143 @@
+[
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "open_app",
+     "arguments": {
+      "name": "Safari"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "Opening it now.",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "set_volume",
+     "arguments": {
+      "percent": 30
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "set_volume",
+     "arguments": {
+      "percent": 30.5
+     }
+    }
+   },
+   {
+    "function": {
+     "index": 1,
+     "name": "wait",
+     "arguments": {
+      "seconds": 2
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "type_text",
+     "arguments": {
+      "text": "line1 \u003cb\u003ex\u003c/b\u003e \u0026 y\n\nline3",
+      "submit": true
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "type_text",
+     "arguments": {
+      "text": null,
+      "unknown": "{\"a\": 1}"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "Just text, no call.  \n",
+  "calls": null
+ },
+ {
+  "content": "",
+  "calls": null,
+  "error": "XML syntax error on line 6: unexpected EOF"
+ },
+ {
+  "content": "",
+  "calls": null,
+  "error": "expected element type \u003cfunction\u003e but have \u003cparameter\u003e"
+ },
+ {
+  "content": "before\u003ctool_call\u003e\n\u003cfunction=open_app\u003e\n\u003cparameter=name\u003e\nX",
+  "calls": null
+ },
+ {
+  "content": "trailing",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "done",
+     "arguments": {
+      "summary": "All set."
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "set_volume",
+     "arguments": {
+      "percent": "loud"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "content": "",
+  "calls": [
+   {
+    "function": {
+     "index": 0,
+     "name": "type_text",
+     "arguments": {
+      "submit": false
+     }
+    }
+   }
+  ]
+ }
+]

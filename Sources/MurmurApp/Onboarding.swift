@@ -1160,7 +1160,11 @@ private struct CommandsStep: View {
                           + "longer requests (“summarise this”, “search YouTube and play the first video”) Murmur "
                           + "needs a model. Optional: you can set this later in Commands & AI.")
             VStack(alignment: .leading, spacing: 10) {
-                optionCard(title: "On this Mac, with Ollama", detail: "Free and private. Slower than the cloud.",
+                optionCard(title: "On this Mac",
+                           detail: BuiltInAgent.serves(model)
+                               ? "Free and private: Murmur's own model runs inside Murmur (\(BuiltInAgent.sizeText), "
+                                   + "downloaded once). Slower than the cloud."
+                               : "Free and private, with Ollama. Slower than the cloud.",
                            pill: ollamaPill) { ollamaAction }
                 optionCard(title: "Claude or OpenAI, with your API key", detail: "Fastest. Only the command's words go out.",
                            pill: keyPill) {
@@ -1262,7 +1266,12 @@ private struct CommandsStep: View {
     }
 
     private var ollamaPill: Pill? {
-        if pulling { return Pill(text: "Downloading \(model)…", tone: .busy) }
+        if pulling {
+            if BuiltInAgent.serves(model), case .downloading(let done, let total) = AgentDownload.shared.state, total > 0 {
+                return Pill(text: "Downloading… \(Int(Double(done) / Double(total) * 100))%", tone: .busy)
+            }
+            return Pill(text: "Downloading \(LocalModels.display(model))…", tone: .busy)
+        }
         switch ollama {
         case .none: return Pill(text: "Checking…", tone: .neutral)
         case .notInstalled: return Pill(text: "Not installed", tone: .neutral)

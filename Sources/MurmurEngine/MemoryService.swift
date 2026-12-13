@@ -31,8 +31,11 @@ func memoryService(_ args: Arguments) -> Int32 {
     var reader: LlamaReader?
     var embedder: LlamaEmbedder?
     var last = Date(), lastGenerate = Date()
+    // On a machine with 8 GB or less, commands' model and this one aren't held at once: while commands run, the
+    // reading model is freed and memory's reading waits (it's background work; nothing is lost, it's late).
+    let small = AgentModelFiles.isSmallMachine()
     while Date().timeIntervalSince(last) < idle {
-        if reader != nil, Date().timeIntervalSince(lastGenerate) > 120 {
+        if reader != nil, Date().timeIntervalSince(lastGenerate) > 120 || (small && AgentModelFiles.recentlyBusy()) {
             reader?.close()
             reader = nil
         }
@@ -60,6 +63,15 @@ func memoryService(_ args: Arguments) -> Int32 {
                 if fast { setpriority(PRIO_DARWIN_PROCESS, 0, 0) }
                 defer { if fast { setpriority(PRIO_DARWIN_PROCESS, 0, PRIO_DARWIN_BG) } }
                 #endif
+                if small {
+                    var waited = 0.0
+                    while AgentModelFiles.recentlyBusy(), waited < 480 {
+                        reader?.close()
+                        reader = nil
+                        Thread.sleep(forTimeInterval: 5)
+                        waited += 5
+                    }
+                }
                 if reader == nil {
                     guard let file = ReaderModelFiles.installed() else {
                         throw WorkerError.notFound("the reading model isn't downloaded yet")

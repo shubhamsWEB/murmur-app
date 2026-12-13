@@ -72,8 +72,51 @@ public struct OllamaClient: Sendable {
         return lower.contains("element type") || lower.contains("tool call") || lower.contains("parse")
     }
 
+    /// Whether this model is answered by Murmur's built-in engine: Murmur Agent once downloaded, and any local model
+    /// when Ollama isn't on this Mac (a command then still has a model).
+    var builtIn: Bool {
+        BuiltInAgent.installed && (BuiltInAgent.serves(model) || !OllamaProbe.isInstalled)
+    }
+
     private func chatOnce(messages: [[String: Any]], tools: [[String: Any]], maxTokens: Int?,
                           temperature: Double) async throws -> Reply {
+        if builtIn {
+            do {
+                let message = try await BuiltInAgent.chat(messages: messages, tools: tools, maxTokens: maxTokens,
+                                                          temperature: temperature, timeout: 180)
+                return Self.reply(from: message)
+            } catch let problem as BuiltInAgent.Problem {
+                // A call the model wrote that can't be read: as Ollama's error, so it's asked again sampling a little.
+                if case .failed(let why) = problem { throw OllamaError.bad(why) }
+                // The engine isn't answering (an old copy of Murmur's helpers): Ollama, if it's there.
+                guard OllamaProbe.isInstalled else { throw problem }
+            }
+        }
+        return try await ollamaChat(messages: messages, tools: tools, maxTokens: maxTokens, temperature: temperature)
+    }
+
+    /// Ollama's reply message, read into a `Reply` (the built-in engine answers in the same shape).
+    static func reply(from message: [String: Any]) -> Reply {
+        let content = message["content"] as? String ?? ""
+        var calls: [ToolCall] = []
+        for call in message["tool_calls"] as? [[String: Any]] ?? [] {
+            guard let function = call["function"] as? [String: Any], let name = function["name"] as? String else {
+                continue
+            }
+            var arguments: [String: JSONValue] = [:]
+            if let raw = function["arguments"] as? [String: Any] {
+                for (key, value) in raw { arguments[key] = JSONValue(value) }
+            } else if let text = function["arguments"] as? String,
+                      let raw = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] {
+                for (key, value) in raw { arguments[key] = JSONValue(value) }
+            }
+            calls.append(ToolCall(name: name, arguments: arguments))
+        }
+        return Reply(content: content, toolCalls: calls)
+    }
+
+    private func ollamaChat(messages: [[String: Any]], tools: [[String: Any]], maxTokens: Int?,
+                            temperature: Double) async throws -> Reply {
         var request = URLRequest(url: base.appendingPathComponent("api/chat"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -102,28 +145,19 @@ public struct OllamaClient: Sendable {
             if status == 404 || message.contains("not found") { throw OllamaError.modelMissing(model) }
             throw OllamaError.bad(message)
         }
-        let message = json["message"] as? [String: Any] ?? [:]
-        let content = message["content"] as? String ?? ""
-        var calls: [ToolCall] = []
-        for call in message["tool_calls"] as? [[String: Any]] ?? [] {
-            guard let function = call["function"] as? [String: Any], let name = function["name"] as? String else {
-                continue
-            }
-            var arguments: [String: JSONValue] = [:]
-            if let raw = function["arguments"] as? [String: Any] {
-                for (key, value) in raw { arguments[key] = JSONValue(value) }
-            } else if let text = function["arguments"] as? String,
-                      let raw = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] {
-                for (key, value) in raw { arguments[key] = JSONValue(value) }
-            }
-            calls.append(ToolCall(name: name, arguments: arguments))
-        }
-        return Reply(content: content, toolCalls: calls)
+        return Self.reply(from: json["message"] as? [String: Any] ?? [:])
     }
 
     /// One short completion constrained to a JSON schema (for quick decisions). Nil on any failure or timeout.
     public func decide(system: String, user: String, schema: [String: Any], timeout: TimeInterval) async
         -> [String: Any]? {
+        // One field with a list of answers (every decision Murmur asks for): the built-in engine, when it serves.
+        if builtIn, let properties = schema["properties"] as? [String: Any], properties.count == 1,
+           let (field, spec) = properties.first, let options = (spec as? [String: Any])?["enum"] as? [String] {
+            guard let choice = await BuiltInAgent.decide(system: system, user: user, field: field, options: options,
+                                                         timeout: timeout) else { return nil }
+            return [field: choice]
+        }
         var request = URLRequest(url: base.appendingPathComponent("api/chat"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -151,6 +185,10 @@ public struct OllamaClient: Sendable {
 
     /// Loads the model into memory ahead of the first command, so it answers fast.
     public func warmUp() async {
+        if builtIn {
+            BuiltInAgent.warm()
+            return
+        }
         var request = URLRequest(url: base.appendingPathComponent("api/generate"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
