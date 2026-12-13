@@ -157,9 +157,6 @@
     }
 
     document.addEventListener("mousemove", (event) => {
-      // A drag Windows carried out itself never tells the page the button went up: done once it's no longer held.
-      if (dragging && !(event.buttons & 1)) dragging = false;
-      if (down && !(event.buttons & 1)) down = null;
       if (down && !dragging && (event.buttons & 1)) {
         const dx = event.screenX - down.x, dy = event.screenY - down.y;
         if (dx * dx + dy * dy < 9) return;
@@ -218,6 +215,12 @@
       open = false;
       logo.classList.remove("open");
       point(null);
+    });
+    // A drag is carried out by Windows, which never tells the page the button went up: the shell says when the button
+    // was left somewhere (moved and still for a moment), and the drag is over.
+    tauri.event.listen("logo-moved", () => {
+      dragging = false;
+      down = null;
     });
     // The shell saw the pointer leave (a window that never takes the focus isn't always told): close as if the page
     // had seen it, the capsule first and then the window, so nothing is cut off on the way.

@@ -60,7 +60,8 @@ pub fn make(app: &AppHandle, position: Option<(i32, i32)>, save: impl Fn(i32, i3
     place(&window, position);
     #[cfg(windows)]
     keep(app);
-    window.on_window_event(|event| {
+    let moved = app.clone();
+    window.on_window_event(move |event| {
         if let WindowEvent::Moved(position) = event {
             // Opening moves the window too: it's where the small button is left that's kept.
             if OPEN.load(Ordering::SeqCst) {
@@ -68,12 +69,15 @@ pub fn make(app: &AppHandle, position: Option<(i32, i32)>, save: impl Fn(i32, i3
             }
             let (x, y) = (position.x, position.y);
             let generation = MOVES.fetch_add(1, Ordering::SeqCst) + 1;
+            let app = moved.clone();
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_millis(600));
                 if MOVES.load(Ordering::SeqCst) == generation {
                     if let Some(save) = SAVE.lock().unwrap().as_ref() {
                         save(x, y);
                     }
+                    // The drag is over: its page is told, as Windows never gives it the button going up.
+                    let _ = app.emit_to(LABEL, "logo-moved", ());
                 }
             });
         }

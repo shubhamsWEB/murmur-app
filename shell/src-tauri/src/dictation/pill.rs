@@ -298,14 +298,23 @@ pub(super) mod windows {
         (unsafe { GetWindowRect(hwnd, &mut rect) } != 0).then_some(rect)
     }
 
-    /// Whether another window is over this one's middle (it lost its place on top: a newer always-on-top window, a
-    /// video's picture-in-picture, a full-screen app).
+    /// Whether another app's window is over this one's middle (it lost its place on top: a newer always-on-top window,
+    /// a video's picture-in-picture, a full-screen app). Murmur's own (its menu, the pill) don't count.
     pub fn covered(hwnd: HWND) -> bool {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, WindowFromPoint, GA_ROOT};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, GetWindowThreadProcessId, WindowFromPoint, GA_ROOT};
         let Some(rect) = frame_of(hwnd) else { return false };
         let middle = POINT { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
         let found = unsafe { WindowFromPoint(middle) };
-        !found.is_null() && unsafe { GetAncestor(found, GA_ROOT) } != hwnd
+        if found.is_null() {
+            return false;
+        }
+        let root = unsafe { GetAncestor(found, GA_ROOT) };
+        if root == hwnd {
+            return false;
+        }
+        let mut process = 0u32;
+        unsafe { GetWindowThreadProcessId(root, &mut process) };
+        process != std::process::id()
     }
 
     /// Back on top of other always-on-top windows, without moving, resizing or activating it. Asynchronous: the
