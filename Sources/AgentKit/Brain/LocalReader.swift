@@ -122,7 +122,7 @@ public enum LocalReader {
 
     // MARK: The socket
 
-    private static func connect(_ path: String) -> Int32? {
+    static func connect(_ path: String) -> Int32? {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8)
@@ -150,7 +150,7 @@ public enum LocalReader {
         return fd
     }
 
-    private static func send(_ fd: Int32, _ data: Data) {
+    static func send(_ fd: Int32, _ data: Data) {
         data.withUnsafeBytes { raw in
             var offset = 0
             while offset < raw.count {
@@ -161,7 +161,7 @@ public enum LocalReader {
         }
     }
 
-    private static func readLine(_ fd: Int32, timeout: Double) -> String? {
+    static func readLine(_ fd: Int32, timeout: Double) -> String? {
         var data = Data()
         var buffer = [UInt8](repeating: 0, count: 65536)
         let deadline = Date().addingTimeInterval(timeout)

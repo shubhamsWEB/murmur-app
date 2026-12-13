@@ -30,6 +30,36 @@ func downloadReaderModel(_ args: Arguments) throws -> Int32 {
     return try download(missing, total: file.bytes, into: folder, useCache: false)
 }
 
+/// `murmur-engine download-agent-model [--to DIR]`: Murmur Agent, the model commands run on in Murmur's engine
+/// (`AgentModelFiles`), into DIR (default: Murmur's Models folder). The same events.
+func downloadAgentModel(_ args: Arguments) throws -> Int32 {
+    let folder = args.values["--to"].map(Arguments.folderURL) ?? AgentModelFiles.folder
+    let file = AgentModelFiles.chosen
+    let final = folder.appendingPathComponent(file.name)
+    if FileManager.default.fileExists(atPath: final.path) { return try download([], total: file.bytes, into: folder, useCache: false) }
+    // Already pulled into Ollama (`shubhama664/murmur-agent:v1` is this very file): copied from there, which on a Mac's
+    // disk is a clone that takes no extra space, instead of downloaded again. Checked like a download.
+    let ollama = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent(".ollama/models/blobs/sha256-\(file.sha256)")
+    if let size = (try? FileManager.default.attributesOfItem(atPath: ollama.path))?[.size] as? NSNumber,
+       size.int64Value == file.bytes {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let partial = folder.appendingPathComponent(file.name + ".partial")
+        try? FileManager.default.removeItem(at: partial)
+        emit(["event": "file", "name": file.name, "bytes": file.bytes, "from": "ollama"])
+        if (try? FileManager.default.copyItem(at: ollama, to: partial)) != nil {
+            emit(["event": "verifying", "name": file.name])
+            if (try? ModelFiles.sha256(of: partial)) == file.sha256 {
+                try FileManager.default.moveItem(at: partial, to: final)
+                emit(["event": "done", "folder": folder.path])
+                return 0
+            }
+        }
+        try? FileManager.default.removeItem(at: partial)
+    }
+    return try download([file], total: file.bytes, into: folder, useCache: false)
+}
+
 /// `murmur-engine download-speech-model [--model english|hinglish|multilingual] [--to DIR]`: the speech model the
 /// Windows and Linux app dictates with (`SpeechModelFiles`), into DIR (default: Murmur's Speech Models/<model>). The same
 /// events. Hinglish's files are listed in its release's manifest, read first.

@@ -18,6 +18,8 @@ public enum OllamaProbe {
     }
 
     public static func check(model: String) async -> State {
+        // Murmur Agent runs in Murmur itself: ready once its file is downloaded, Ollama or not.
+        if BuiltInAgent.serves(model) { return BuiltInAgent.installed ? .ready(model) : .missingModel(model) }
         var request = URLRequest(url: URL(string: "http://127.0.0.1:11434/api/tags")!)
         request.timeoutInterval = 1.5
         guard let (data, response) = try? await URLSession.shared.data(for: request),
@@ -92,12 +94,29 @@ public enum OllamaProbe {
     /// Downloads a model with the `ollama` command. Returns nil when it worked, else what went wrong. Murmur's own
     /// models come from Ollama's library under their published name and are given Murmur's name for them.
     public static func pull(_ model: String) async -> String? {
+        if BuiltInAgent.serves(model) { return await builtInDownload() }
         let source = LocalModels.published[model] ?? model
         var command = "ollama pull \(source) 2>&1 | tail -3"
         if source != model { command += " && ollama cp \(source) \(model) 2>&1 | tail -1" }
         let output = await MacActions.run("/bin/zsh", ["-lc", command], timeout: 3600)
         if case .ready = await check(model: model) { return nil }
         return output.isEmpty ? "The download didn't finish." : output
+    }
+}
+
+extension OllamaProbe {
+    /// Murmur Agent's download for the built-in engine (no Ollama): nil when it's there, else why not.
+    static func builtInDownload() async -> String? {
+        await MainActor.run { AgentDownload.shared.ensure() }
+        while true {
+            switch await MainActor.run(body: { AgentDownload.shared.state }) {
+            case .done: return nil
+            case .failed(let why): return why
+            case .idle: if BuiltInAgent.installed { return nil }
+            default: break
+            }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
     }
 }
 

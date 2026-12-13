@@ -100,6 +100,15 @@ public enum UnixSocket {
         return data.isEmpty ? nil : String(decoding: data, as: UTF8.self)
     }
 
+    /// Whether the other end went away (closed its side): a request can stop early then. Never blocks.
+    public static func hungUp(_ fd: Int32) -> Bool {
+        var waiting = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        guard poll(&waiting, 1, 0) > 0 else { return false }
+        if waiting.revents & Int16(POLLHUP | POLLERR) != 0 { return true }
+        var byte: UInt8 = 0
+        return recv(fd, &byte, 1, Int32(MSG_PEEK) | Int32(MSG_DONTWAIT)) == 0   // readable with nothing: closed
+    }
+
     public static func write(_ fd: Int32, _ data: Data) {
         data.withUnsafeBytes { raw in
             var offset = 0
