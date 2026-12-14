@@ -67,9 +67,9 @@ function stops(key, search) {
         + "Meetings. Search them by a name, a decision or a number." },
     { id: "models", page: "settings", via: "settings", target: row("ai-provider"),
       title: "On your PC, or in the cloud",
-      body: "Pick the AI that does commands, tidies dictation and writes meeting notes. On this PC runs a model "
-        + "through Ollama: free and private, a little slower. Claude, OpenAI and Sarvam are faster and use your "
-        + "own key." },
+      body: "Pick the AI that does commands, tidies dictation and writes meeting notes. On this PC runs Murmur's "
+        + "own model (one download, nothing else to install) or one of Ollama's: free and private, a little "
+        + "slower. Claude, OpenAI and Sarvam are faster and use your own key." },
     { id: "cloud", page: "settings", target: row("ai-provider"),
       title: "What a cloud model sees",
       body: "Only what the task needs: a command's words, the app in front and text you select; a meeting's "

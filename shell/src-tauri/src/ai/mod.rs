@@ -7,6 +7,7 @@
 //!
 //! The cloud keys are kept in Windows' Credential Manager (keys.rs), never in the settings file.
 
+pub mod builtin;
 pub mod check;
 pub mod cleanup;
 pub mod numbers;
@@ -174,6 +175,8 @@ pub enum AiError {
     Unreachable(&'static str),
     OllamaNotRunning,
     OllamaModelMissing(String),
+    /// Murmur's own model (ai/builtin.rs) couldn't answer: why, in plain words.
+    BuiltIn(String),
 }
 
 impl std::fmt::Display for AiError {
@@ -199,12 +202,13 @@ impl std::fmt::Display for AiError {
                 NEEDS_MODEL
             }),
             AiError::OllamaModelMissing(model) => write!(f, "The model {model} isn't installed. Run: ollama pull {model}"),
+            AiError::BuiltIn(why) => f.write_str(why),
         }
     }
 }
 
 pub const NEEDS_MODEL: &str =
-    "Commands like this need a model. Install Ollama, or add a Claude, OpenAI or Sarvam key in Settings → Commands & AI.";
+    "Commands like this need a model. Download Murmur's own, or add a Claude, OpenAI or Sarvam key, in Settings → Commands & AI.";
 
 pub fn cut(text: &str, chars: usize) -> String {
     text.chars().take(chars).collect()
@@ -236,6 +240,8 @@ pub fn is_key_problem(error: Option<&str>) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Router {
     Ollama { model: String },
+    /// Murmur Agent, run by Murmur itself (builtin.rs): no Ollama needed.
+    BuiltIn,
     Anthropic { model: String, workspace: String },
     OpenAI { model: String },
     /// Sarvam's Token Factory: OpenAI's Chat Completions at api.sarvam.ai.
@@ -266,8 +272,14 @@ pub fn for_provider(provider: Provider, config: &Config) -> Router {
     }
 }
 
+/// The model on this PC: Murmur's own once it's downloaded, when it's the one chosen (or none was), or when Ollama
+/// isn't there to run the one that is (so a command never fails for want of Ollama); otherwise Ollama's.
 pub fn local(config: &Config) -> Router {
-    Router::Ollama { model: or_default(&config.local_model, DEFAULT_LOCAL_MODEL) }
+    let chosen = config.local_model.trim();
+    if builtin::installed() && (chosen.is_empty() || builtin::serves(chosen) || !ollama_installed()) {
+        return Router::BuiltIn;
+    }
+    Router::Ollama { model: or_default(chosen, DEFAULT_LOCAL_MODEL) }
 }
 
 pub fn or_default(value: &str, default: &str) -> String {
@@ -279,7 +291,7 @@ impl Router {
     /// For the log and the pill: "Claude", "OpenAI", "Local model".
     pub fn name(&self) -> &'static str {
         match self {
-            Router::Ollama { .. } => "Local model",
+            Router::Ollama { .. } | Router::BuiltIn => "Local model",
             Router::Anthropic { .. } => "Claude",
             Router::OpenAI { .. } => "OpenAI",
             Router::Sarvam { .. } => "Sarvam",
@@ -292,11 +304,21 @@ impl Router {
         match self {
             Router::Ollama { model } | Router::Anthropic { model, .. } | Router::OpenAI { model }
             | Router::Sarvam { model } => model,
+            Router::BuiltIn => builtin::MODEL,
         }
     }
 
     pub fn is_local(&self) -> bool {
-        matches!(self, Router::Ollama { .. })
+        matches!(self, Router::Ollama { .. } | Router::BuiltIn)
+    }
+
+    /// Whether it can be asked at all: a cloud model (it has its key), Murmur's own, or Ollama's when Ollama is
+    /// installed.
+    pub fn usable(&self) -> bool {
+        match self {
+            Router::Ollama { .. } => ollama_installed(),
+            _ => true,
+        }
     }
 
     /// One turn of the conversation. Plain text (no tools) is capped, so a summary can't run to pages.
@@ -310,6 +332,15 @@ impl Router {
                 if parsed.reply.text.is_empty() && parsed.reply.calls.is_empty() && parsed.reasoned {
                     ollama::no_think(&mut body, if tools.is_empty() { Some(1500) } else { None });
                     parsed = ollama::parse(&ollama_post(&mut body, timeout).await?);
+                }
+                Ok(parsed.reply)
+            }
+            Router::BuiltIn => {
+                let mut body = ollama::body(builtin::MODEL, system, turns, tools, if tools.is_empty() { Some(700) } else { None });
+                let mut parsed = ollama::parse(&builtin::chat(&mut body, timeout, &|| false).await?);
+                if parsed.reply.text.is_empty() && parsed.reply.calls.is_empty() && parsed.reasoned {
+                    ollama::no_think(&mut body, if tools.is_empty() { Some(1500) } else { None });
+                    parsed = ollama::parse(&builtin::chat(&mut body, timeout, &|| false).await?);
                 }
                 Ok(parsed.reply)
             }
@@ -356,6 +387,7 @@ impl Router {
                     answer[field].as_str().map(String::from)
                 })
             }
+            Router::BuiltIn => builtin::decide(system, user, field, options, timeout).await,
             Router::Anthropic { model, workspace } => {
                 let mut body = anthropic::base(model, system, 64);
                 body["messages"] = json!([{"role": "user", "content": user}]);

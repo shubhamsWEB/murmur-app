@@ -44,6 +44,7 @@ impl Router {
             Router::OpenAI { model } => format!("OpenAI ({model})"),
             Router::Sarvam { model } => format!("Sarvam ({model})"),
             Router::Ollama { model } => format!("Local model ({model})"),
+            Router::BuiltIn => "Local model (Murmur Agent)".to_string(),
         }
     }
 
@@ -132,6 +133,14 @@ impl Router {
                     "options": ollama::options(json!({"num_predict": max_tokens})),
                 });
                 lines(OLLAMA_CHAT, &[], &body, "Ollama", piece, stop, |json| json["message"]["content"].as_str().map(String::from)).await
+            }
+            // Murmur's own model answers all at once (stopped where it is when the answer's no longer wanted).
+            Router::BuiltIn => {
+                let turns = [Turn::User(prompt.to_string())];
+                let mut body = ollama::body(super::builtin::MODEL, system, &turns, &[], Some(max_tokens));
+                let reply = super::builtin::chat(&mut body, Duration::from_secs(180), stop).await?;
+                piece(&ollama::parse(&reply).reply.text);
+                Ok(())
             }
         }
     }

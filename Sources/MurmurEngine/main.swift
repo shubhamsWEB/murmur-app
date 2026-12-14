@@ -761,9 +761,9 @@ do {
     case "download-speech-model": exit(try downloadSpeechModel(args))
     case "download-reader-model": exit(try downloadReaderModel(args))
     case "download-agent-model": exit(try downloadAgentModel(args))
+    case "agent-service": exit(agentService(args))
     #if !os(Windows)
     case "memory-service": exit(memoryService(args))
-    case "agent-service": exit(agentService(args))
     #endif
     default:
         print(usage)

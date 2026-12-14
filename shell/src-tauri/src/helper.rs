@@ -111,7 +111,16 @@ fn reap(child: &mut Child) -> Option<i32> {
     None
 }
 
-/// `murmur-engine search-service`: started on the first request, and again after it died.
+/// Why `ask_within` gave no reply.
+#[derive(Debug)]
+pub enum AskError {
+    Failed(String),
+    TimedOut,
+    Stopped,
+}
+
+/// `murmur-engine search-service`: started on the first request, and again after it died. (`agent-service --stdio`
+/// speaks the same way: ai/builtin.rs runs it with one of these.)
 pub struct SearchService {
     launch: Launch,
     running: Arc<Mutex<Option<Searching>>>,
@@ -146,6 +155,42 @@ impl SearchService {
         match reply.get("ok") {
             Some(Value::Bool(false)) => Err(reply["error"].as_str().unwrap_or("the helper failed").to_string()),
             _ => Ok(reply),
+        }
+    }
+
+    /// As `ask`, the reply as it came (the agent service's replies say `error`, not `ok`), waiting at most `timeout`
+    /// and only until `stop` says so: the helper is then told to drop the request ({"op": "cancel"}), and goes on to
+    /// the next. A helper that was just leaving (unused for a while, it exits) is started again, once.
+    pub async fn ask_within(&self, mut request: Value, timeout: Duration, stop: &(dyn Fn() -> bool + Sync))
+        -> Result<Value, AskError> {
+        let deadline = tokio::time::Instant::now() + timeout;
+        for attempt in 0..2 {
+            let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+            request["id"] = json!(id);
+            let mut reply = self.send(id, &request).map_err(AskError::Failed)?;
+            loop {
+                match tokio::time::timeout(Duration::from_millis(200), &mut reply).await {
+                    Ok(Ok(reply)) => return Ok(reply),
+                    // Its output ended before the reply: gone (the next send starts another).
+                    Ok(Err(_)) if attempt == 0 && !stop() => break,
+                    Ok(Err(_)) => return Err(AskError::Failed("Murmur's helper stopped".into())),
+                    Err(_) => {
+                        let late = tokio::time::Instant::now() >= deadline;
+                        if late || stop() {
+                            self.tell(&json!({"op": "cancel", "id": id}));
+                            return Err(if late { AskError::TimedOut } else { AskError::Stopped });
+                        }
+                    }
+                }
+            }
+        }
+        Err(AskError::Failed("Murmur's helper stopped".into()))
+    }
+
+    /// A line for the running helper that gets no reply (nothing when it isn't running).
+    fn tell(&self, message: &Value) {
+        if let Some(searching) = self.running.lock().unwrap().as_mut() {
+            let _ = writeln!(searching.stdin, "{message}").and_then(|_| searching.stdin.flush());
         }
     }
 

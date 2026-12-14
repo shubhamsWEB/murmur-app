@@ -691,7 +691,7 @@ fn main() {
             remove_code_folder, turn_off_code, set_code_editor, window_resized, copy_file, drag_out, set_hotkey, hold_hotkey,
             set_tray_click, check_for_updates, offer_update, set_update_checks, open_licenses, dictation_info,
             set_dictation, download_speech_model, logo_clicked, logo_open, logo_alive, logo_action, logo_menu, dictation_action, assistant_info,
-            set_assistant, save_api_key, check_ai, ollama_models, download_cleanup_model, forget_memory, answer_text, answer_fit, answer_close,
+            set_assistant, save_api_key, check_ai, ollama_models, download_cleanup_model, download_agent_model, forget_memory, answer_text, answer_fit, answer_close,
             set_hide_from_sharing, meeting_state, meeting_action, meetings_list
         ])
         .build(tauri::generate_context!())
@@ -836,6 +836,10 @@ fn setup(app: &mut tauri::App, options: Options) -> Result<(), Box<dyn std::erro
     };
     app.manage(dictation);
     step("dictation started");
+    // Murmur's own command model (ai/builtin.rs): run by the engine once it's downloaded, so commands need no Ollama.
+    if let Some(models) = models_folder() {
+        ai::builtin::set_up(shell.launch(Vec::new(), "agent.log"), models);
+    }
     // Commands & AI: what's said as a command is carried out; dictation can be tidied by the model first.
     let assistant = {
         let choices = shell.settings.lock().unwrap().assistant();
@@ -1087,6 +1091,7 @@ fn stop_helpers(app: &AppHandle) {
     shell.model.stop();
     shell.index.stop();
     shell.search.stop();
+    ai::builtin::stop();
 }
 
 fn quit(app: &AppHandle) {
@@ -1379,6 +1384,18 @@ fn settings_info(app: AppHandle, shell: State<'_, Arc<Shell>>) -> Value {
     })
 }
 
+/// Murmur's Models folder (the engine's `ModelFiles.installed`): %LOCALAPPDATA%\Murmur\Models on Windows,
+/// $XDG_DATA_HOME/murmur/Models (~/.local/share/murmur/…) on Linux.
+fn models_folder() -> Option<PathBuf> {
+    if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("Murmur").join("Models"))
+    } else {
+        let data = std::env::var_os("XDG_DATA_HOME").filter(|value| !value.is_empty()).map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")));
+        data.map(|data| data.join("murmur").join("Models"))
+    }
+}
+
 /// Where the model and the index are, and how big the index is on disk (its database and write-ahead log).
 fn storage(shell: &Shell) -> Value {
     let index = shell.options.index_folder();
@@ -1386,15 +1403,7 @@ fn storage(shell: &Shell) -> Value {
         let Some(index) = &index else { return 0 };
         ["", "-wal", "-shm"].iter().filter_map(|end| std::fs::metadata(index.join(format!("{name}{end}"))).ok()).map(|file| file.len()).sum()
     };
-    let models = shell.options.models.clone().or_else(|| {
-        if cfg!(windows) {
-            std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("Murmur").join("Models"))
-        } else {
-            let data = std::env::var_os("XDG_DATA_HOME").filter(|value| !value.is_empty()).map(PathBuf::from)
-                .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")));
-            data.map(|data| data.join("murmur").join("Models"))
-        }
-    });
+    let models = shell.options.models.clone().or_else(models_folder);
     json!({
         "index": index.as_ref().map(|folder| folder.display().to_string()),
         "indexBytes": size("index.sqlite"),
@@ -1839,6 +1848,12 @@ async fn check_ai(app: AppHandle, provider: String) -> Option<String> {
 #[tauri::command(async)]
 fn download_cleanup_model(app: AppHandle) {
     app.state::<Arc<commands::Assistant>>().inner().clone().download_cleanup();
+}
+
+/// Downloads Murmur's own command model (Settings follows it in `assistant_info`'s "builtIn").
+#[tauri::command(async)]
+fn download_agent_model() -> Result<(), String> {
+    ai::builtin::download()
 }
 
 /// The models Ollama has (null: it isn't running).

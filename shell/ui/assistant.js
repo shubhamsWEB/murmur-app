@@ -1,5 +1,5 @@
 // Settings → Commands & AI (window.html; src-tauri/src/commands): telling commands from dictation, AI clean-up and
-// its style for each kind of app, the model (Ollama on this PC, or Claude, OpenAI or Sarvam with a key kept in
+// its style for each kind of app, the model (Murmur's own or Ollama's on this PC, or Claude, OpenAI or Sarvam with a key kept in
 // Windows' Credential Manager), and what Murmur remembers. In a scope of its own, beside settings.js.
 (() => {
 "use strict";
@@ -72,30 +72,16 @@ function render() {
   const provider = info.provider;
   $("ai-provider").value = provider;
   $("ai-model-about").textContent = provider === "local"
-    ? "Ollama runs the model on this PC: nothing you say leaves it. Commands and clean-up are quicker with a cloud model."
+    ? "The model runs on this PC: nothing you say leaves it. Commands and clean-up are quicker with a cloud model."
     : `What you say as a command, and dictation to tidy, go to ${company[provider]} with your key. ` +
       "Without a working key, the model on this PC is used.";
   const problem = info.lastError && provider !== "local" ? info.lastError : "";
   $("ai-last-error").textContent = problem;
   $("ai-last-error").hidden = !problem;
 
-  // The local model: Ollama's own list, once it's been asked.
+  // The local model: Murmur's own (run by Murmur, one download), then Ollama's list once it's been asked.
   $("ai-local-row").hidden = provider !== "local";
-  const chosen = info.localModel || info.defaults.local;
-  const names = Array.isArray(models) ? [...models] : [];
-  if (!names.includes(chosen)) names.unshift(chosen);
-  const select = $("ai-local-model");
-  select.replaceChildren(...names.map((name) => {
-    const option = element("option", null, name);
-    option.value = name;
-    return option;
-  }));
-  select.value = chosen;
-  $("ai-local-about").textContent = !info.ollamaInstalled
-    ? "Ollama isn't installed. Get it from ollama.com, then run “ollama pull " + info.defaults.local + "”."
-    : models === null ? "Ollama isn't running: open the Ollama app."
-    : Array.isArray(models) && !models.includes(chosen) ? `Not downloaded yet: run “ollama pull ${chosen}”.`
-    : "A small model (about 4B) answers in a second or two on most PCs.";
+  renderLocalModel();
 
   // A cloud model: its key (masked once saved), the workspace (Anthropic), and the model's name.
   const cloud = provider !== "local";
@@ -162,6 +148,71 @@ function render() {
 }
 
 let following = null;     // a timer while Murmur Cleanup downloads
+let followingOwn = null;  // a timer while Murmur's own command model downloads
+
+const gigabytes = (bytes) => (bytes / 1e9).toFixed(1);
+
+// Murmur's own model is the one chosen when it's picked, when it's downloaded and nothing else was picked, or when
+// Ollama isn't there to run anything else.
+function renderLocalModel() {
+  const own = info.builtIn || { state: "missing" };
+  const murmur = info.builtInModel || "murmur-agent";
+  const saved = info.localModel || "";
+  const isOwn = (name) => /^(.*\/)?murmur-agent(:(v1|latest))?$/i.test(name);
+  const chosen = isOwn(saved) ? murmur
+    : saved ? saved
+    : (!info.ollamaInstalled || own.state === "ready" || info.usingBuiltIn) ? murmur
+    : info.defaults.local;
+  const names = (Array.isArray(models) ? models : []).filter((name) => !isOwn(name));
+  if (chosen !== murmur && !names.includes(chosen)) names.unshift(chosen);
+  const select = $("ai-local-model");
+  const first = element("option", null, "Murmur Agent (built in)");
+  first.value = murmur;
+  select.replaceChildren(first, ...names.map((name) => {
+    const option = element("option", null, `${name} (Ollama)`);
+    option.value = name;
+    return option;
+  }));
+  select.value = chosen;
+
+  const ownChosen = chosen === murmur;
+  const download = $("ai-local-download");
+  download.hidden = !ownChosen || !["missing", "failed"].includes(own.state);
+  download.disabled = false;
+  download.textContent = `Download ${own.size || "2.8 GB"}`;
+  $("ai-local-check").hidden = ownChosen && own.state !== "ready";
+  const problem = $("ai-local-problem");
+  problem.hidden = !(ownChosen && own.state === "failed");
+  problem.textContent = ownChosen && own.state === "failed" ? own.message || "The download failed. Try again." : "";
+  const about = "Murmur's own model, run by Murmur on this PC: nothing else to install.";
+  const progress = own.total ? `${Math.round(100 * (own.bytes || 0) / own.total)}% (${gigabytes(own.bytes || 0)} of ${gigabytes(own.total)} GB)` : "";
+  $("ai-local-about").textContent = ownChosen
+    ? (own.state === "ready" ? `${about} The first command after Murmur opens takes a little longer while it loads.`
+      : own.state === "downloading" ? `Downloading… ${progress}` + (own.problem ? ` · ${own.problem}, trying again` : "")
+      : own.state === "copying" ? "Ollama already has it: copying it from there…"
+      : own.state === "checking" ? "Checking the download…"
+      : own.state === "waiting" ? "Waiting for the internet connection…"
+      : `${about} Download it once (${own.size || "2.8 GB"}).`)
+    : !info.ollamaInstalled
+      ? (info.usingBuiltIn ? "Ollama isn't installed, so Murmur Agent answers instead."
+        : "Ollama isn't installed. Choose Murmur Agent to run commands with nothing else to install.")
+    : models === null ? "Ollama isn't running: open the Ollama app."
+    : Array.isArray(models) && !models.includes(chosen) ? `Not downloaded yet: run “ollama pull ${chosen}”.`
+    : "A small model (about 4B) answers in a second or two on most PCs.";
+  // While it downloads, the page follows it.
+  const busy = ["downloading", "copying", "checking", "waiting"].includes(own.state);
+  if (busy && !followingOwn) {
+    followingOwn = setInterval(async () => {
+      info = await invoke("assistant_info").catch(() => info);
+      const state = info && info.builtIn ? info.builtIn.state : "";
+      if (!["downloading", "copying", "checking", "waiting"].includes(state)) {
+        clearInterval(followingOwn);
+        followingOwn = null;
+      }
+      render();
+    }, 1000);
+  }
+}
 
 function renderCleanupModel() {
   const row = $("ai-cleanup-model-row");
@@ -236,6 +287,15 @@ $("ai-provider").addEventListener("change", async () => {
   if ($("ai-provider").value === "local") loadModels();
 });
 $("ai-local-model").addEventListener("change", () => set("localModel", $("ai-local-model").value));
+$("ai-local-download").onclick = async () => {
+  const button = $("ai-local-download");
+  button.disabled = true;
+  button.textContent = "Starting…";
+  // The choice is kept, so it stays Murmur Agent if Ollama is installed later.
+  await invoke("set_assistant", { choice: "localModel", value: info.builtInModel || "murmur-agent" }).catch(fail);
+  await invoke("download_agent_model").catch(fail);
+  setTimeout(load, 300);
+};
 $("ai-local-check").onclick = async () => {
   const button = $("ai-local-check");
   button.disabled = true;

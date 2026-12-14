@@ -238,14 +238,16 @@
           <div class="srow"><div class="stext"><b>Model</b><span id="ai-model-about"></span>
             <span class="problem" id="ai-last-error" hidden></span></div>
             <select class="field" id="ai-provider">
-              <option value="local">On this PC (Ollama)</option>
+              <option value="local">On this PC</option>
               <option value="anthropic">Claude (Anthropic)</option>
               <option value="openai">OpenAI</option>
               <option value="sarvam">Sarvam (India)</option>
             </select></div>
           <div class="srow sub" id="ai-local-row"><div class="stext"><b>Local model</b>
-            <span id="ai-local-about"></span></div>
-            <div class="sctl"><select class="field" id="ai-local-model"></select>
+            <span id="ai-local-about"></span>
+            <span class="problem" id="ai-local-problem" hidden></span></div>
+            <div class="sctl"><button class="secondary" id="ai-local-download" hidden>Download</button>
+              <select class="field" id="ai-local-model"></select>
               <button class="secondary" id="ai-local-check">Check</button></div></div>
           <div class="srow sub" id="ai-key-row" hidden><div class="stext"><b id="ai-key-title">API key</b>
             <span id="ai-key-about"></span>

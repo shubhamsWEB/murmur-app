@@ -19,6 +19,10 @@ on:
       ref:
         description: Branch or tag to build
         default: main
+      agent:
+        description: Also run real commands through Murmur's own model (downloads 2.8 GB the first time)
+        type: boolean
+        default: false
   # The release workflow (release.yml) builds a version's installer with this, its signing key passed down.
   workflow_call:
     inputs:
@@ -112,6 +116,25 @@ jobs:
           MURMUR_TEST_SPEECH_MODEL="$(cygpath -m "$GITHUB_WORKSPACE/speech-model")" MURMUR_TEST_WAV="$(cygpath -m "$RUNNER_TEMP/speech.wav")" \
             MURMUR_TEST_EXPECT="very like the old portrait" \
             cargo test --release --locked --bin murmur-shell dictation:: -- --nocapture
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'workflow_dispatch' && inputs.agent
+        with:
+          path: agent-model
+          key: murmur-agent-v1-06950d50
+      - name: Commands on Murmur's own model
+        # Asked for by hand (it's slow on a runner's processor): the engine downloads Murmur Agent as the app does
+        # (checked against its SHA-256), then the shell's test sends real commands, with the rules and tools as the
+        # app sends them, to `murmur-engine agent-service --stdio` and expects Murmur's tools called.
+        if: github.event_name == 'workflow_dispatch' && inputs.agent
+        shell: bash
+        run: |
+          export PATH="$(dirname "$(command -v cl)"):$PATH"
+          shell/src-tauri/helper/murmur-engine.exe download-agent-model --to "$(cygpath -m "$PWD/agent-model")" | tail -3
+          cd shell/src-tauri
+          MURMUR_TEST_ENGINE="$(cygpath -m "$GITHUB_WORKSPACE/shell/src-tauri/helper/murmur-engine.exe")" \
+            MURMUR_TEST_MODELS="$(cygpath -m "$GITHUB_WORKSPACE/agent-model")" MURMUR_TEST_CASES=3 \
+            cargo test --release --locked --bin murmur-shell real_engine -- --ignored --nocapture
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

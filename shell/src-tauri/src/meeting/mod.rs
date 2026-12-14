@@ -1055,7 +1055,7 @@ impl Meeting {
             state.lines_at_names = state.lines.len();
             (content, self.router())
         };
-        if router.is_local() && !ai::ollama_installed() {
+        if !router.usable() {
             self.state.lock().unwrap().naming = false;
             return;
         }

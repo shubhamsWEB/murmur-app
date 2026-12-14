@@ -344,7 +344,7 @@ function renderContext() {
   $("add-documents").disabled = (state.documents || []).length >= 5;
   const ai = $("ai");
   const options = [["", `Same as commands: ${state.commandsAi}`], ["anthropic", "Claude (Sonnet)"], ["openai", "OpenAI"],
-                   ["sarvam", "Sarvam"], ["local", "On this PC (Ollama)"]];
+                   ["sarvam", "Sarvam"], ["local", "On this PC"]];
   ai.replaceChildren(...options.map(([value, title]) => {
     const option = element("option", null, title + (value && value !== "local" && !state.keys[value] ? " · needs a key" : ""));
     option.value = value;
