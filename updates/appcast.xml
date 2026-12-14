@@ -6,17 +6,19 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.9</title>
-      <pubDate>Sun, 13 Dec 2026 19:25:17 +0000</pubDate>
-      <sparkle:version>35</sparkle:version>
-      <sparkle:shortVersionString>1.9.9</sparkle:shortVersionString>
+      <title>Murmur 1.9.10</title>
+      <pubDate>Mon, 14 Dec 2026 13:57:20 +0000</pubDate>
+      <sparkle:version>36</sparkle:version>
+      <sparkle:shortVersionString>1.9.10</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Windows: the Murmur button stays on screen</h3>
-<p><b>It no longer disappears.</b> After Murmur had been open for a long time, the floating Murmur button could vanish and not come back until the next dictation. It now always comes back after dictation, and Murmur checks every couple of seconds that it's still showing. If another always-on-top window covers it, it goes back on top. If the screen it was on is unplugged, it moves to the bottom of your main screen. After sleep, it's drawn again so it doesn't come back blank.</p>
-<p><b>Smoother to open and close.</b> Resting the pointer on the button opens it into its three buttons. Moving away now closes the capsule fully before the button shrinks, so it no longer flickers or gets cut off on the way.</p>
-<p><b>Hover works again after a drag.</b> After you dragged the button somewhere new, resting the pointer on it sometimes stopped opening it. It now opens every time.</p>
-<p>This release changes only the Windows app. The Mac app's button already worked this way.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.9/Murmur-1.9.9.dmg" type="application/octet-stream" sparkle:edSignature="aYpmaL2mFVwaNfoWL0E8tjqIuykUbJLBTHHiebLnDAqRtGRuosLRPaTTnjmkDIbzc3cohfXimrNa6wYnxMM3DA==" length="21220435"/>
+      <description><![CDATA[<h3>Windows: commands work with nothing else to install</h3>
+<p><b>Murmur Agent now runs inside Murmur on Windows.</b> Commands on a PC used to need Ollama installed and running, or a cloud key. Without either, Murmur said no model was set up. Now Murmur runs its own command model itself, as the Mac app does. Open Settings → Commands &amp; AI, set Model to <b>On this PC</b>, and click <b>Download 2.8 GB</b>. That one download is all it needs. If Ollama already has Murmur Agent, Murmur copies that file instead of downloading it again.</p>
+<p><b>Same answers as Ollama.</b> We sent the same six real commands, with the Windows app's own rules and tools, to the built-in model and to Ollama running the same model. Both chose the same actions, with the same details, every time.</p>
+<p><b>Quick after the first read.</b> Every command starts with Murmur's rules, several pages long. Murmur reads them once, in the background right after the download, and saves where it got to. After that only the new part of each command is read. On a test PC with no graphics card, commands then took 7 to 8 seconds; a graphics card makes them faster.</p>
+<p><b>Light on your PC.</b> The model loads when you start speaking, not when Murmur opens. It frees its memory after 15 minutes without a command, or after 3 minutes on PCs with 8 GB or less. If your graphics card can't load it, Murmur runs it on the processor instead.</p>
+<p>Ollama still works for any other model you choose, and Claude, OpenAI and Sarvam keys work as before.</p>
+<p>This release changes only the Windows app.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.10/Murmur-1.9.10.dmg" type="application/octet-stream" sparkle:edSignature="dUWl5aE7U4RwW/udPNv3u1hpspJqqaZmdmmjGJ1yMyTx8Xlw5keF7CEGiWu5IPIH3FmayklCw/MR9KrLr99ACA==" length="21222994"/>
     </item>
   </channel>
 </rss>
