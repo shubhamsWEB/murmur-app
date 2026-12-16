@@ -1459,6 +1459,16 @@ public final class CommandAgent {
                                           finished: outcome.finished, shown: outcome.shown)
                     }
                 }
+                // A dialog, alert or system prompt that now waits for an answer, said with its words and buttons right
+                // after the action (or the look) that shows it: before, only the end of a step looked, and a step
+                // that read the screen straight after its key press never heard of the "Keep this document?" sheet.
+                if !outcome.finished, Self.actingTools.contains(call.name) || Self.readingTools.contains(call.name),
+                   let dialog = ActionCheck.blockingDialog() {
+                    host.log("command: a \(dialog.system ? "system prompt" : "dialog") is open in \(dialog.app): "
+                        + dialog.buttons.joined(separator: ", "))
+                    outcome = Outcome(result: outcome.result + ActionCheck.dialogNote(dialog), finished: outcome.finished,
+                                      shown: outcome.shown)
+                }
                 if let before, !outcome.finished, await pageUnchanged(since: before) {
                     unchanged = true
                     host.log("command:   ↳ nothing changed on the page")
@@ -3418,9 +3428,10 @@ public final class CommandAgent {
                 + "full path chooses the file in it (don't click in it or type a path yourself); press_keys escape "
                 + "closes it without choosing."
         }
-        // A dialog, alert or system prompt now waits for an answer: said first, with its words and buttons.
+        // A dialog, alert or system prompt now waits for an answer: said first, with its words and buttons (after an
+        // action it's already been said with the action's result).
         var dialogNote = ""
-        if let dialog = ActionCheck.blockingDialog() {
+        if tool.isEmpty, let dialog = ActionCheck.blockingDialog() {
             host.log("command: a \(dialog.system ? "system prompt" : "dialog") is open in \(dialog.app): \(dialog.buttons.joined(separator: ", "))")
             dialogNote = ActionCheck.dialogNote(dialog)
         }

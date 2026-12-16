@@ -53,7 +53,10 @@ public enum ActionCheck {
     }
 
     /// The actions on the screen whose effect is checked. (Pages are checked by their own address and title.)
-    static let checked: Set<String> = ["click", "click_at", "click_on", "press_keys", "type_text", "drag", "scroll_at"]
+    /// (A browser's own click and typing too, for when its page can't be checked by address and title: a local
+    /// file's page, 16 Dec.)
+    static let checked: Set<String> = ["click", "click_at", "click_on", "press_keys", "type_text", "drag", "scroll_at",
+                                       "browser_click", "browser_type"]
 
     /// Keys that change nothing anyone can see (copying, selecting all, saving): never reported as having failed.
     static func quietKeys(_ keys: String) -> Bool {
