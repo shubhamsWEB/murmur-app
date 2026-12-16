@@ -379,6 +379,9 @@ public final class CommandAgent {
     /// `editable`: the selection is in a text field, so an edit of it can replace it.
     /// A command is running (`run` hasn't returned).
     public private(set) var isRunning = false
+    /// A run of the standing test (scripts/agent-tasks): it learns no rules from what happens and leaves the command
+    /// history alone, so test pages don't end up in your memory.
+    public var standingTest = false
     /// Set by `stop()`: the running command ends before its next step or tool.
     private var stopRequested = false
 
@@ -474,10 +477,12 @@ public final class CommandAgent {
             host.showAnswer(all ? "Done. My memory is empty now." : "Forgotten.")
             return
         }
-        defer { CommandMemory.record(said: utterance, app: app, window: window, actions: did, answer: shown.answer) }
+        defer {
+            if !standingTest { CommandMemory.record(said: utterance, app: app, window: window, actions: did, answer: shown.answer) }
+        }
         // You correcting the last command straight after ("no, I meant the other one"): a mistake to learn from.
         // Not "no" to a question it asked you.
-        if let previous = lastRun, Date().timeIntervalSince(previous.at) < 120, SelfImprovement.isOn,
+        if let previous = lastRun, Date().timeIntervalSince(previous.at) < 120, SelfImprovement.isOn, !standingTest,
            SelfImprovement.isCorrection(utterance),
            !(previous.run.answer?.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") ?? false) {
             var corrected = previous.run
@@ -536,7 +541,14 @@ public final class CommandAgent {
             return
         }
         // The answer to the question the last command stopped on: the same task goes on with it.
-        if !TaskResume.isResume(utterance), let pending = TaskResume.takeAwaitingAnswer() {
+        var awaiting = TaskResume.isResume(utterance) ? nil : TaskResume.takeAwaitingAnswer()
+        if let pending = awaiting, TaskResume.isNewRequest(utterance, question: pending.question ?? pending.answer ?? "") {
+            // A request of its own, not an answer (16 Dec: "click the Refresh totals button on this page" was taken as
+            // the answer to "keep clicking OK, or stop?" and the old task was carried on too). The question is dropped.
+            host.log("command: a new request, not an answer to “\((pending.question ?? "").prefix(60))”")
+            awaiting = nil
+        }
+        if let pending = awaiting {
             plan = pending.steps.map { PlanStep(text: $0.text, done: $0.done) }
             notes = pending.notes
             let answer = utterance
@@ -956,7 +968,7 @@ public final class CommandAgent {
     /// After a command the model ran: whether each learned rule it was given helped (the evidence that keeps or
     /// retires it), and, when the command went wrong, a reflection that diagnoses why and proposes a rule.
     private func selfImprove(app: String?, window: String?) {
-        guard SelfImprovement.isOn, routing, !learnModel.isEmpty else { return }
+        guard SelfImprovement.isOn, !standingTest, routing, !learnModel.isEmpty else { return }
         var sentBack: [String] = []
         if finish.nothingDoneChecks > 0 { sentBack.append("said it was done without having changed anything on the screen") }
         if finish.unfinishedChecks > 0 { sentBack.append("said it was done while its own reply showed work left") }
@@ -2796,7 +2808,16 @@ public final class CommandAgent {
 
     /// The page is just as it was (looked at twice, a second apart, in case it was still loading).
     private func pageUnchanged(since before: PageMark) async -> Bool {
-        guard let now = await pageMark(), Self.samePage(now, before) else { return false }
+        guard let now = await pageMark() else {
+            host.log("command:   ↳ page check: couldn't read the page afterwards")
+            return false
+        }
+        guard Self.samePage(now, before) else {
+            let what = [now.url != before.url ? "address" : nil, now.title != before.title ? "title" : nil,
+                        now.text != before.text ? "text" : nil, now.state != before.state ? "focus (\(before.state.prefix(40)) → \(now.state.prefix(40)))" : nil]
+            host.log("command:   ↳ page check: changed " + what.compactMap { $0 }.joined(separator: ", "))
+            return false
+        }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
         guard let again = await pageMark() else { return false }
         return Self.samePage(again, before)

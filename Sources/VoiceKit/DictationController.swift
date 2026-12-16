@@ -1781,7 +1781,11 @@ extension DictationController {
     public func runTestCommand(_ text: String, approve: Bool) async -> (answer: String?, trace: TaskTrace) {
         testApproval = approve
         testAnswer = nil
-        defer { testApproval = nil }
+        agent.standingTest = true
+        defer {
+            testApproval = nil
+            agent.standingTest = false
+        }
         lastCommand = text
         log("command: \"\(text)\" (standing test)")
         await agent.run(text, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,

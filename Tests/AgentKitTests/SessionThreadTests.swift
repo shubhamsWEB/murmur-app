@@ -94,4 +94,15 @@ struct SessionThreadTests {
         // Its failure is kept among twenty steps.
         #expect(text.contains("FAILED click(id: 3)"))
     }
+
+    /// After a question, a request of its own isn't taken as the answer; a reply about what was asked is.
+    @Test func aNewRequestIsNotAnAnswer() {
+        let asked = "Do you want me to keep clicking OK through the prompts, or stop here?"
+        #expect(TaskResume.isNewRequest("click the Refresh totals button on this page", question: asked))
+        #expect(TaskResume.isNewRequest("open TextEdit and write a shopping list", question: asked))
+        #expect(!TaskResume.isNewRequest("yes", question: asked))
+        #expect(!TaskResume.isNewRequest("click OK", question: asked))
+        #expect(!TaskResume.isNewRequest("click OK and keep going through the prompts", question: asked))
+        #expect(!TaskResume.isNewRequest("stop here and tell me what it says", question: asked))
+    }
 }
