@@ -6,19 +6,20 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.10</title>
-      <pubDate>Mon, 14 Dec 2026 13:57:20 +0000</pubDate>
-      <sparkle:version>36</sparkle:version>
-      <sparkle:shortVersionString>1.9.10</sparkle:shortVersionString>
+      <title>Murmur 1.9.11</title>
+      <pubDate>Wed, 16 Dec 2026 08:01:58 +0000</pubDate>
+      <sparkle:version>37</sparkle:version>
+      <sparkle:shortVersionString>1.9.11</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Windows: commands work with nothing else to install</h3>
-<p><b>Murmur Agent now runs inside Murmur on Windows.</b> Commands on a PC used to need Ollama installed and running, or a cloud key. Without either, Murmur said no model was set up. Now Murmur runs its own command model itself, as the Mac app does. Open Settings → Commands &amp; AI, set Model to <b>On this PC</b>, and click <b>Download 2.8 GB</b>. That one download is all it needs. If Ollama already has Murmur Agent, Murmur copies that file instead of downloading it again.</p>
-<p><b>Same answers as Ollama.</b> We sent the same six real commands, with the Windows app's own rules and tools, to the built-in model and to Ollama running the same model. Both chose the same actions, with the same details, every time.</p>
-<p><b>Quick after the first read.</b> Every command starts with Murmur's rules, several pages long. Murmur reads them once, in the background right after the download, and saves where it got to. After that only the new part of each command is read. On a test PC with no graphics card, commands then took 7 to 8 seconds; a graphics card makes them faster.</p>
-<p><b>Light on your PC.</b> The model loads when you start speaking, not when Murmur opens. It frees its memory after 15 minutes without a command, or after 3 minutes on PCs with 8 GB or less. If your graphics card can't load it, Murmur runs it on the processor instead.</p>
-<p>Ollama still works for any other model you choose, and Claude, OpenAI and Sarvam keys work as before.</p>
-<p>This release changes only the Windows app.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.10/Murmur-1.9.10.dmg" type="application/octet-stream" sparkle:edSignature="dUWl5aE7U4RwW/udPNv3u1hpspJqqaZmdmmjGJ1yMyTx8Xlw5keF7CEGiWu5IPIH3FmayklCw/MR9KrLr99ACA==" length="21222994"/>
+      <description><![CDATA[<h3>Commands that check their own work, on Mac and Windows</h3>
+<p><b>Screenshots you can share.</b> Ask Murmur to take a screenshot of a window or the whole screen and it saves a file, as macOS and Windows do. Name what to keep private, like an amount, an email address or a phone number, and Murmur covers it before saving. Then it reads the picture again and tells you if anything it was asked to hide can still be read. Ask it to attach the screenshot, or any file, and Murmur uses the page's own attach button and file chooser.</p>
+<p><b>It says when something didn't work.</b> After every click, key press or typed text, Murmur looks at the screen again. If nothing changed, the model is told so and tries another way, instead of reporting a step done that never happened.</p>
+<p><b>Dialogs are read, not guessed at.</b> When a "Save changes?" box, an alert or a permission prompt comes up, Murmur reads its words and buttons. It answers one only as your request clearly means, and asks you before anything that grants access, deletes, sends or pays.</p>
+<p><b>Your click or key press comes first.</b> Move in while a command is working, by clicking or typing, and it stops and hands the screen back to you. Esc still stops it too.</p>
+<p><b>Mentions that tag people.</b> Writing "@Priya" in a LinkedIn post or a comment now types the name key by key, so the site's list of people comes up and the right person gets tagged.</p>
+<p><b>Long tasks keep their thread.</b> When a task runs many steps, the early ones become a short record of what was done, what failed and which files were used, so the model doesn't repeat a step that already failed. The next command also knows how the last one ended, so "continue" and "that didn't work" pick up where it stopped.</p>
+<p><b>On Windows, Murmur can now see and click.</b> It reads the window in front, clicks buttons, links and tabs by their words, switches browser tabs by name, and works with screenshots and attachments the same way as on the Mac.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.11/Murmur-1.9.11.dmg" type="application/octet-stream" sparkle:edSignature="t6YFt56mmZfFkNxIs6nFQflI89yvOncihnhKtuEK0bjZFf2oNHmmIZ1A1XETX5OWQ3kCt0DzQnnAWjwpkjC6Aw==" length="21537874"/>
     </item>
   </channel>
 </rss>
