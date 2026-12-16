@@ -311,9 +311,10 @@ public enum MacActions {
         return "Locked the screen."
     }
 
-    public static func screenshot() -> String {
+    /// macOS's own screenshot toolbar, for the user to pick an area or a recording themselves.
+    public static func screenshotToolbar() -> String {
         postKey(CGKeyCode(kVK_ANSI_5), flags: [.maskCommand, .maskShift])
-        return "Opened the screenshot toolbar."
+        return "Opened the screenshot toolbar: the user picks what to capture there. Nothing was captured yet."
     }
 
     // MARK: Shortcuts
@@ -528,8 +529,43 @@ public enum MacActions {
         let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
         down?.flags = flags
         up?.flags = flags
-        down?.post(tap: .cgAnnotatedSessionEventTap)
-        up?.post(tap: .cgAnnotatedSessionEventTap)
+        // Murmur's own, so the user's takeover watch (ActionCheck.Takeover) doesn't take it for theirs.
+        down?.setIntegerValueField(.eventSourceUserData, value: Pointer.eventMark)
+        up?.setIntegerValueField(.eventSourceUserData, value: Pointer.eventMark)
+        down?.post(tap: keyTap)
+        up?.post(tap: keyTap)
+    }
+
+    /// Keys as the keyboard itself sends them, not handed to the app in front. A file chooser (the Open panel) is
+    /// drawn by a system service in another process: a key handed to the app never reached it (15 Dec, 19:44: Go to
+    /// Folder, a typed path, Return and even Escape all did nothing in Chrome's chooser). The system delivers a
+    /// keyboard's key to whatever really has the keyboard. On while a file chooser is being worked in. (Murmur's
+    /// own key watcher ignores keys Murmur posts, at either level.)
+    static var keysFromKeyboard = false
+
+    private static var keyTap: CGEventTapLocation { keysFromKeyboard ? .cghidEventTap : .cgAnnotatedSessionEventTap }
+
+    /// Types text as characters, not key codes: any character, on any keyboard layout, with no clipboard. For a
+    /// place that takes typing but not pasting (a file chooser's "Go to" field), and for single keys with no code.
+    static func typeCharacters(_ text: String) {
+        let source = CGEventSource(stateID: .combinedSessionState)
+        let units = Array(text.utf16)
+        var start = 0
+        while start < units.count {
+            // A few at a time, never splitting a surrogate pair.
+            var end = min(start + 16, units.count)
+            if end < units.count, UTF16.isLeadSurrogate(units[end - 1]) { end -= 1 }
+            let chunk = Array(units[start..<end])
+            for down in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else { continue }
+                event.flags = []
+                event.setIntegerValueField(.eventSourceUserData, value: Pointer.eventMark)
+                event.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: chunk)
+                event.post(tap: keyTap)
+            }
+            usleep(12_000)
+            start = end
+        }
     }
 
     /// Brightness, volume and media keys are "system-defined" events, not key codes.

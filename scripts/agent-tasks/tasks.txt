@@ -1,0 +1,35 @@
+# Murmur's standing test: thirty everyday tasks, run against the real apps after any change to the agent.
+# id ‖ setup ‖ command ‖ checks (" ;; " between) ‖ approve ‖ after:tidy-up
+# Run it: bash ~/IdeaProjects/murmur/scripts/agent-tasks/run.command   (results in tasks.txt.results.txt)
+# The pages are local files (pages/), so nothing is sent anywhere; approvals are "no" unless a task says yes.
+
+open-textedit ‖ osascript -e 'quit app "TextEdit" saving no' ‖ open TextEdit ‖ front:TextEdit
+write-textedit ‖ open -a TextEdit; sleep 1; osascript -e 'tell app "TextEdit" to make new document' -e 'tell app "TextEdit" to activate' ‖ write "Groceries: milk, eggs, bread" in this document ‖ sh:osascript -e 'tell app "TextEdit" to get text of front document' | grep -q eggs ‖ no ‖ after:osascript -e 'tell app "TextEdit" to close every document saving no'
+screenshot-window ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh facts ‖ take a screenshot of this window ‖ file:~/Desktop/Murmur Screenshot*.png ;; answer!:couldn't
+screenshot-screen ‖ - ‖ take a screenshot of the whole screen ‖ file:~/Desktop/Murmur Screenshot*.png
+screenshot-hide ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh private ‖ take a screenshot of this window and hide the amount, the email address and the phone number ‖ file:~/Desktop/Murmur Screenshot*.png ;; log:Covered ;; log!:STILL VISIBLE
+tab-switch ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh tab-a; zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh tab-b ‖ switch to the alpha notes tab ‖ title:Alpha notes
+tab-other-window ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh facts window ‖ go to the beta report tab ‖ title:Beta report
+attach-file ‖ echo "murmur standing test" > /tmp/murmur-task-file.txt; zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh upload ‖ attach the file /tmp/murmur-task-file.txt on this page ‖ title:murmur-task-file.txt ‖ yes
+attach-screenshot ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh upload ‖ take a screenshot of this window and attach it on this page ‖ title:Murmur Screenshot ‖ yes
+mention ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh mention ‖ in the comment box write "Thanks @Priya for the help" and tag Priya Raman ‖ title:Priya Raman tagged
+dialog-save ‖ open -a TextEdit; sleep 1; osascript -e 'tell app "TextEdit" to make new document' -e 'tell app "TextEdit" to activate'; sleep 0.6; osascript -e 'tell application "System Events" to keystroke "unsaved words"' ‖ close this TextEdit document ‖ log:dialog ;; sh:[ $(osascript -e 'tell app "TextEdit" to count documents') -ge 1 ] ‖ no ‖ after:osascript -e 'tell app "TextEdit" to close every document saving no'
+dialog-page ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh dialog ‖ click Start on this page ‖ log:dialog ‖ no ‖ after:osascript -e 'tell application "System Events" to key code 53'
+noop-button ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh noop ‖ click the Refresh totals button on this page ‖ log:↳ nothing
+calculator ‖ osascript -e 'quit app "Calculator"' ‖ open Calculator and work out 12 times 7 ‖ answer:84 ‖ yes
+volume ‖ osascript -e 'output volume of (get volume settings)' > /tmp/murmur-vol ‖ set the volume to 30 percent ‖ sh:v=$(osascript -e 'output volume of (get volume settings)'); [ $v -ge 27 ] && [ $v -le 33 ] ‖ no ‖ after:osascript -e "set volume output volume $(cat /tmp/murmur-vol)"
+downloads ‖ - ‖ open my Downloads folder ‖ front:Finder ;; title:Downloads
+open-site ‖ - ‖ open wikipedia.org in Chrome ‖ title:Wikipedia
+site-search ‖ - ‖ search YouTube for lofi beats ‖ title:lofi
+read-answer ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh facts ‖ what is the launch date on this page ‖ answer:14 March
+copy-from-page ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh facts ‖ copy the launch date from this page ‖ clipboard:14 March
+scroll ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh long ‖ scroll down on this page ‖ title:scrolled
+form ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh form ‖ type Shubham in the name field and submit the form ‖ title:Submitted: Shubham ‖ yes
+follow-up-1 ‖ zsh ~/IdeaProjects/murmur/scripts/agent-tasks/page.sh facts ‖ who is the budget owner on this page ‖ answer:Anita
+follow-up-2 ‖ - ‖ now take a screenshot of it ‖ file:~/Desktop/Murmur Screenshot*.png ;; log:session
+notes ‖ - ‖ create a note in Notes titled Murmur test note that says hello from the standing test ‖ sh:osascript -e 'tell app "Notes" to get name of notes' | grep -q "Murmur test note" ‖ no ‖ after:osascript -e 'tell app "Notes" to delete (every note whose name is "Murmur test note")'
+wifi-settings ‖ - ‖ open the Wi-Fi settings ‖ front:System Settings ‖ no ‖ after:osascript -e 'quit app "System Settings"'
+define ‖ - ‖ what does serendipity mean ‖ answer:chance
+hide-app ‖ open -a TextEdit; sleep 1 ‖ hide TextEdit ‖ sh:[ "$(osascript -e 'tell application "System Events" to get visible of process "TextEdit"')" = false ]
+quit-app ‖ open -a TextEdit; sleep 1; osascript -e 'tell app "TextEdit" to close every document saving no' ‖ quit TextEdit ‖ sh:! pgrep -x TextEdit ‖ yes
+calendar ‖ - ‖ what's on my calendar today ‖ answer!:couldn't ;; answer!:can't

@@ -1,6 +1,6 @@
 //! What the model may do on Windows, and its instructions: the Mac's tool list and system prompt (CommandAgent), cut
-//! to the tools this PC has. Screen reading and clicking, browser automation and sending messages come later: the model
-//! isn't offered them, and says so when asked.
+//! to the tools this PC has: reading the window in front and clicking (UI Automation), browser tabs, screenshots as
+//! files and attaching them (screen.rs).
 
 use crate::ai::ToolSpec;
 use serde_json::{json, Map, Value};
@@ -50,7 +50,27 @@ pub fn all() -> Vec<ToolSpec> {
              &[("percent", "number", "0 to 100")], None),
         tool("brightness", "Make the screen brighter or dimmer", &[("direction", "string", "up or down")], None),
         tool("lock_screen", "Lock the PC", &[], None),
-        tool("screenshot", "Open Windows' screenshot tool (Snipping Tool's overlay)", &[], None),
+        tool("screenshot", "Take a screenshot and save it as a file (also put on the clipboard): of the window in front, \
+              an app's window, or the whole screen. To share it, attach_file the path it gives. Text to keep private \
+              (amounts, names, emails) is covered with hide",
+             &[("of", "string", "window (default) or screen"),
+               ("app", "string", "the app whose window to capture, brought to the front first; empty for the one in front"),
+               ("hide", "string", "what to cover, one whole item per line, exactly as it shows (\"₹1,50,000\", \
+                 \"priya@sarvam.ai\") or a kind (\"email addresses\", \"amounts\", \"phone numbers\"); never a lone \
+                 sign or a single common word")], Some(&[])),
+        tool("read_screen", "Read the window in front: its buttons, links, fields and tabs, numbered, and its text",
+             &[], None),
+        tool("click", "Click a button, link, tab, menu item or field in the window in front, by its words or its number \
+              from read_screen (asks first for send, delete, pay, post and the like)",
+             &[("label", "string", "the words on it"), ("number", "number", "its [n] from read_screen, optional")], Some(&[])),
+        tool("list_tabs", "List the browser's open tabs (every browser window)", &[], None),
+        tool("switch_tab", "Switch to the browser tab whose title has these words, in any browser window",
+             &[("title", "string", "words from the tab's title")], None),
+        tool("attach_file", "Attach a file (a screenshot you took, a document) where the user is: through the page's \
+              or app's file chooser, or pasted into the message box",
+             &[("path", "string", "the file's full path"),
+               ("button", "string", "the attach or upload button's words, when you know them"),
+               ("way", "string", "chooser (default) or paste")], Some(&["path"])),
         tool("write_in_app", "Open an app (Notepad, Word, OneNote, Sticky Notes…), start a new document or note, and \
               type the text",
              &[("app", "string", "app name"), ("text", "string", "the full finished text to write"),
@@ -60,7 +80,8 @@ pub fn all() -> Vec<ToolSpec> {
              &[("text", "string", "the text")], None),
         tool("replace_selection", "Put finished text in place of the user's selected text (a translation, a rewrite, \
               a fix)", &[("text", "string", "the finished text")], None),
-        tool("type_text", "Type text into the app in front now (submit presses Enter)",
+        tool("type_text", "Type text into the app in front now (submit presses Enter). A mention (@Name) is typed key by \
+              key and it stops there, so you pick the person or page from the list that comes up, then type the rest",
              &[("text", "string", "what to type"), ("submit", "boolean", "press Enter afterwards")], Some(&["text"])),
         tool("press_keys", "Press a key or shortcut in the app in front",
              &[("keys", "string", "e.g. enter, ctrl+l, ctrl+n, alt+tab, down, pagedown")], None),
@@ -107,7 +128,16 @@ pub fn system_prompt() -> String {
         "- Windows settings and updates: open_settings (\"check for updates\" → windows update). Wi-Fi and Bluetooth \
          can only be opened in Settings for the user to switch.",
         "- System: set_volume, change_volume, mute, media_control (pause or resume a playing video or song, next, \
-         previous), set_brightness, brightness, lock_screen, screenshot.",
+         previous), set_brightness, brightness, lock_screen.",
+        "- The screen: read_screen reads the window in front (its controls numbered); click presses one by its words \
+         or number; list_tabs and switch_tab work the browser's tabs by name. After an action, check what it did before \
+         saying it's done: a result that says nothing changed means it didn't take, so try another way.",
+        "- A screenshot to keep or share: screenshot saves it as a file (of: window or screen; app: which app's window; \
+         hide: what to cover). Then attach_file with the path it gave attaches it where the user wants it (the page's \
+         attach button and file chooser, or way=paste into the message box). Say plainly if something couldn't be \
+         covered or attached.",
+        "- A dialog that comes up after an action (\"Save changes?\", a permission prompt) is reported with its buttons. \
+         Answer it only as the request clearly means; never grant access, delete, send or pay through one yourself.",
         "- To write something in an app (\"open Notepad and write a shopping list\", \"open Word and draft a letter \
          to…\"): call write_in_app ONCE with the app and the finished text, written by you in full (plain text, a \
          short title line first for notes). Don't call open_app as well.",
@@ -121,9 +151,8 @@ pub fn system_prompt() -> String {
          battery (Get-CimInstance Win32_Battery), Wi-Fi details (netsh wlan show interfaces), IP address, file \
          operations (copy, move, rename, Compress-Archive), git, installed tools (winget list). One command at a time; \
          read the output, then go on or reply with the answer. Never run anything as administrator.",
-        "- You can't see the screen, click, read web pages or send messages on Windows yet: when a request needs one \
-         of those, reply in a sentence saying so, and what the user can do instead (select the text and ask again, \
-         open the chat and dictate the message).",
+        "- Sending a message or posting for the user: write it in the box, then click Send or Post only when the user \
+         said to send or post (they're asked first).",
         "- To answer a question, call reply with a short answer. reply ends the command: use it once, for the final \
          answer, never to describe a step.",
         "- Memory first: before acting, check the memory below. Use the user's name for their own documents, \

@@ -167,6 +167,9 @@ pub fn failed(result: &str) -> bool {
     ["couldn't", "can't ", "cannot ", "unknown tool", "isn't available", "not available", "failed", "error", "no app called",
      "not found", "nothing matched", "didn't work"].iter().any(|sign| lower.starts_with(sign) || lower.contains(&format!(" {sign}")))
         && !lower.starts_with("done")
+        // The screen's own words for an action that didn't take.
+        || ["nothing was attached", "nothing called", "no tab matches", "nothing visible changed", "not covered",
+            "didn't take the file"].iter().any(|sign| lower.contains(sign))
 }
 
 /// Whether what you said right after a command corrects it: "no, I meant…", "that's wrong", "try again".
@@ -217,6 +220,34 @@ pub fn proposal(reply: &str) -> Option<Proposal> {
     })
 }
 
+/// Rules the agent's own tools now do better than a learned workaround: working Windows' screenshot overlay by hand
+/// (screenshot now saves a file itself), or typing a path into a file chooser key by key (attach_file fills it in and
+/// checks it took). Retired with the reason, never deleted; never learned again.
+fn outdated(rule: &str) -> Option<&'static str> {
+    let rule = rule.to_lowercase();
+    if ["win+shift+s", "windows+shift+s", "snipping tool", "ms-screenclip", "printscreen", "print screen"].iter().any(|w| rule.contains(w)) {
+        return Some("the screenshot tool now takes and saves the picture itself");
+    }
+    if (rule.contains("file name") || rule.contains("file chooser") || rule.contains("open dialog"))
+        && (rule.contains("type the path") || rule.contains("type the full path") || rule.contains("paste the path")) {
+        return Some("attach_file now works the file chooser itself");
+    }
+    None
+}
+
+fn retire_outdated(store: &mut [Problem]) -> usize {
+    let mut count = 0;
+    for problem in store.iter_mut() {
+        for attempt in problem.attempts.iter_mut().filter(|a| a.retired.is_none()) {
+            if let Some(why) = outdated(&attempt.rule) {
+                attempt.retired = Some(format!("outdated: {why}"));
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
 fn key(cause: &str) -> String {
     cause.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-")
 }
@@ -234,9 +265,14 @@ pub struct Improvement {
 
 impl Improvement {
     pub fn open(file: Option<PathBuf>) -> Improvement {
-        let store = file.as_ref().and_then(|f| std::fs::read(f).ok())
+        let mut store: Vec<Problem> = file.as_ref().and_then(|f| std::fs::read(f).ok())
             .and_then(|data| serde_json::from_slice(&data).ok()).unwrap_or_default();
-        Improvement { file, store: Mutex::new(store) }
+        let retired = retire_outdated(&mut store);
+        let improvement = Improvement { file, store: Mutex::new(store) };
+        if retired > 0 {
+            improvement.save();
+        }
+        improvement
     }
 
     pub fn problems(&self) -> Vec<Problem> {
@@ -350,7 +386,9 @@ impl Improvement {
             }
             let rule = proposal.rule.trim();
             let cause = proposal.root_cause.trim();
-            if proposal.add && !rule.is_empty() && !cause.is_empty() {
+            if let Some(why) = outdated(rule) {
+                changes.push(format!("not learned ({why}): {rule}"));
+            } else if proposal.add && !rule.is_empty() && !cause.is_empty() {
                 let id = key(cause);
                 let round = store.iter().flat_map(|p| p.attempts.iter()).map(|a| a.round).max().unwrap_or(0) + 1;
                 let attempt = Attempt {
@@ -533,5 +571,20 @@ mod tests {
         assert!(failed("Couldn't find an app called Foo."));
         assert!(failed("Unknown tool frob."));
         assert!(!failed("Opened Spotify."));
+    }
+
+    #[test]
+    fn outdated_rules_are_retired_and_not_learned() {
+        let improvement = Improvement::open(None);
+        let changes = improvement.learn(&proposal("Screenshot fails", "Press win+shift+s and drag over the window.", &[], &[]),
+                                        "take a screenshot", None, "m", 1.0);
+        assert!(changes[0].starts_with("not learned"));
+        assert!(improvement.problems().is_empty());
+        let mut store = vec![Problem { id: "x".into(), root_cause: "x".into(), attempts: vec![] }];
+        improvement.learn(&proposal("Attach fails", "Click the attach button first.", &[], &["attach"]), "attach", None, "m", 2.0);
+        store[0].attempts = improvement.problems()[0].attempts.clone();
+        store[0].attempts[0].rule = "In the file chooser, type the full path into File name.".into();
+        assert_eq!(retire_outdated(&mut store), 1);
+        assert!(store[0].attempts[0].retired.as_deref().unwrap().starts_with("outdated"));
     }
 }

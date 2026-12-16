@@ -270,7 +270,8 @@ public enum ScreenControl {
 
     /// Takes a screenshot of the working app's window (longest side at most `maxSide` pixels). Nil without Screen
     /// Recording permission (asked for once) or with no window.
-    public static func shoot(maxSide: CGFloat = 1280) async -> Shot? {
+    /// `remember` false: a picture to keep (the screenshot tool), which positions aren't given on.
+    public static func shoot(maxSide: CGFloat = 1280, remember: Bool = true) async -> Shot? {
         shotProblem = nil
         guard let app = await targetApp() else { shotProblem = "no app is in front"; return nil }
         if let refusal = ScreenGate.refusal(for: app) { shotProblem = refusal; return nil }
@@ -299,8 +300,39 @@ public enum ScreenControl {
                     .representation(using: .jpeg, properties: [.compressionFactor: 0.72]) else { return nil }
             let shot = Shot(image: image, jpeg: jpeg, width: image.width, height: image.height, frame: frame,
                             app: app.localizedName ?? "the app", window: window.title ?? "untitled")
-            lastShot = shot
+            if remember { lastShot = shot }
             return shot
+        } catch {
+            shotProblem = "the capture failed: \(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    /// A picture of the whole screen the working app's window is on (the main one when it has none), at full
+    /// resolution, as it looks: every window on it. Nil without Screen Recording permission. Not for positions.
+    public static func shootScreen() async -> Shot? {
+        shotProblem = nil
+        if let app = workingApp(), let refusal = ScreenGate.refusal(for: app) { shotProblem = refusal; return nil }
+        guard let content = await shareableContent() else { return nil }
+        let viewed = workingApp().flatMap { viewedWindowBounds(of: $0.processIdentifier) }
+        guard let display = content.displays.first(where: { display in
+                  viewed.map { display.frame.contains(CGPoint(x: $0.midX, y: $0.midY)) } ?? false
+              }) ?? content.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? content.displays.first
+        else { shotProblem = "no screen to capture"; return nil }
+        do {
+            let scale = NSScreen.screens.first {
+                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
+            }?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            let configuration = SCStreamConfiguration()
+            configuration.width = max(1, Int(CGFloat(display.width) * scale))
+            configuration.height = max(1, Int(CGFloat(display.height) * scale))
+            configuration.showsCursor = false
+            // Without Murmur's own windows (its pill, its answer): they aren't what was asked for.
+            let own = content.windows.filter { $0.owningApplication?.processID == ProcessInfo.processInfo.processIdentifier }
+            let image = try await SCScreenshotManager.captureImage(
+                contentFilter: SCContentFilter(display: display, excludingWindows: own), configuration: configuration)
+            return Shot(image: image, jpeg: Data(), width: image.width, height: image.height, frame: display.frame,
+                        app: "the screen", window: "")
         } catch {
             shotProblem = "the capture failed: \(error.localizedDescription)"
             return nil
@@ -1048,7 +1080,7 @@ public enum ScreenControl {
         return found
     }
 
-    private static func focusedWindow(of app: NSRunningApplication) -> AXUIElement? {
+    static func focusedWindow(of app: NSRunningApplication) -> AXUIElement? {
         element(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedWindowAttribute)
     }
 
@@ -1143,19 +1175,147 @@ public enum ScreenControl {
             default: key = keyCodes[part]
             }
         }
+        // One character that isn't a named key, or is a capital ("_", "U", "@", "é"): typed as that character,
+        // whatever the keyboard layout. (A file's path pressed key by key had a "_" and capitals in it.)
+        let single = combo.trimmingCharacters(in: .whitespaces)
+        if single.count == 1, flags.isEmpty, key == nil || single != single.lowercased() {
+            MacActions.typeCharacters(single)
+            return "Pressed \(combo)."
+        }
         guard let key else { return "I don't know the key in \"\(combo)\"." }
         MacActions.postKey(key, flags: flags)
         return "Pressed \(combo)."
     }
 
+    // MARK: Browser tabs and file choosers, through Accessibility
+
+    /// The tabs in the app's front window as its tab strip names them (Chrome, Safari and the rest show each as a
+    /// radio button in a tab group). For when the browser can't be asked by Apple Events.
+    static func tabButtons(of app: NSRunningApplication) -> [(title: String, button: AXUIElement)] {
+        guard AXIsProcessTrusted(), let window = viewedWindow(of: app) ?? focusedWindow(of: app) else { return [] }
+        var found: [(title: String, button: AXUIElement)] = []
+        var queue: [(AXUIElement, Int)] = [(window, 0)]
+        var seen = 0
+        while !queue.isEmpty, seen < 600, found.isEmpty {
+            let (node, depth) = queue.removeFirst()
+            for child in children(node) {
+                seen += 1
+                let role = string(child, kAXRoleAttribute) ?? ""
+                if role == "AXWebArea" { continue }          // the page's own tabs aren't the browser's
+                if role == "AXTabGroup" {
+                    var tabs: [(title: String, button: AXUIElement)] = []
+                    for tab in children(child) where string(tab, kAXRoleAttribute) == "AXRadioButton" {
+                        if let title = string(tab, kAXTitleAttribute) ?? string(tab, kAXDescriptionAttribute) {
+                            tabs.append((title: title, button: tab))
+                        }
+                    }
+                    if !tabs.isEmpty { found = tabs; break }
+                }
+                if depth < 6 { queue.append((child, depth + 1)) }
+            }
+        }
+        return found
+    }
+
+    /// Presses the tab whose title has these words (or tab number `n`). Nil when there's no such tab to press.
+    static func pressTab(_ which: String, of app: NSRunningApplication) -> String? {
+        let tabs = tabButtons(of: app)
+        guard !tabs.isEmpty else { return nil }
+        let want = folded(which)
+        let index = Int(which.trimmingCharacters(in: .whitespaces)).map { $0 - 1 }
+            ?? tabs.firstIndex { folded($0.title).contains(want) }
+        guard let index, tabs.indices.contains(index) else { return nil }
+        guard AXUIElementPerformAction(tabs[index].button, kAXPressAction as CFString) == .success else { return nil }
+        return tabs[index].title
+    }
+
+    /// Whether a file chooser (an Open panel: "Open", "Choose", "Upload") is up in the app, as a window or a sheet:
+    /// what a page's Attach or Upload button brings up. Its Cancel button, and a button that opens, in a dialog.
+    static func fileChooserIsOpen(in app: NSRunningApplication) -> Bool {
+        fileChooser(in: app) != nil
+    }
+
+    /// Closes the app's file chooser by its own Cancel button (pressed through Accessibility, so it works whether
+    /// or not the chooser has the keyboard). False when there's none, or it wouldn't be pressed.
+    @discardableResult
+    static func cancelFileChooser(in app: NSRunningApplication) -> Bool {
+        guard let panel = fileChooser(in: app) else { return false }
+        var queue: [(AXUIElement, Int)] = [(panel, 0)]
+        var seen = 0
+        while !queue.isEmpty, seen < 500 {
+            let (node, depth) = queue.removeFirst()
+            for child in children(node) {
+                seen += 1
+                if string(child, kAXRoleAttribute) == "AXButton",
+                   (string(child, kAXTitleAttribute) ?? "").lowercased() == "cancel" {
+                    return AXUIElementPerformAction(child, kAXPressAction as CFString) == .success
+                }
+                if depth < 5 { queue.append((child, depth + 1)) }
+            }
+        }
+        return false
+    }
+
+    /// Gives the app's file chooser the keyboard: the app in front, the chooser's window raised and made the main
+    /// one. Keys pressed next go to it.
+    static func focusFileChooser(in app: NSRunningApplication) {
+        guard let panel = fileChooser(in: app) else { return }
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetAttributeValue(appElement, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        // A sheet belongs to its window; the window is what's raised.
+        let window = string(panel, kAXRoleAttribute) == "AXSheet" ? (element(panel, kAXParentAttribute) ?? panel) : panel
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+    }
+
+    /// The app's file chooser, when one is up: the window or sheet itself.
+    static func fileChooser(in app: NSRunningApplication) -> AXUIElement? {
+        guard AXIsProcessTrusted() else { return nil }
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        var windows = (value(appElement, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if let focused = focusedWindow(of: app) { windows.insert(focused, at: 0) }
+        let opens: Set<String> = ["open", "choose", "upload", "select", "choose for upload", "attach", "insert", "import"]
+        for window in windows.prefix(6) {
+            // The window itself, or a sheet on it.
+            let panels = [window] + children(window).filter { string($0, kAXRoleAttribute) == "AXSheet" }
+            for panel in panels {
+                let identifier = (string(panel, "AXIdentifier") ?? "").lowercased()
+                if identifier.contains("open-panel") || identifier.contains("openpanel") { return panel }
+                let isDialog = string(panel, kAXRoleAttribute) == "AXSheet"
+                    || ["AXDialog", "AXSystemDialog"].contains(string(panel, kAXSubroleAttribute) ?? "")
+                    || opens.contains((string(panel, kAXTitleAttribute) ?? "").lowercased())
+                guard isDialog else { continue }
+                var cancel = false, open = false, browser = false
+                var queue: [(AXUIElement, Int)] = [(panel, 0)]
+                var seen = 0
+                while !queue.isEmpty, seen < 500 {
+                    let (node, depth) = queue.removeFirst()
+                    for child in children(node) {
+                        seen += 1
+                        let role = string(child, kAXRoleAttribute) ?? ""
+                        if role == "AXButton" {
+                            let title = (string(child, kAXTitleAttribute) ?? "").lowercased()
+                            if title == "cancel" { cancel = true }
+                            if opens.contains(title) { open = true }
+                        }
+                        if ["AXOutline", "AXBrowser", "AXSplitGroup", "AXTable"].contains(role) { browser = true }
+                        if depth < 5, role != "AXWebArea" { queue.append((child, depth + 1)) }
+                    }
+                    if cancel && open && browser { return panel }
+                }
+            }
+        }
+        return nil
+    }
+
     // MARK: Accessibility helpers
 
-    private static func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+    static func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success ? value : nil
     }
 
-    private static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+    static func string(_ element: AXUIElement, _ attribute: String) -> String? {
         let text = (value(element, attribute) as? String)?
             .replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         return text?.isEmpty == false ? String(text!.prefix(90)) : nil
@@ -1173,7 +1333,7 @@ public enum ScreenControl {
         return (found as! AXUIElement)
     }
 
-    private static func children(_ element: AXUIElement) -> [AXUIElement] {
+    static func children(_ element: AXUIElement) -> [AXUIElement] {
         (value(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
     }
 

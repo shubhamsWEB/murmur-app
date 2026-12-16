@@ -49,16 +49,25 @@ public enum ContextBudget {
         if tokens(out) <= room { return out }
 
         // 2. The oldest steps, whole, after the request.
-        var steps = split(out)
+        let allSteps = split(out)
+        var steps = allSteps
         let first = steps.removeFirst()
         var dropped = false
-        while steps.count > 1, tokens(first) + tokens(steps.flatMap { $0 }) > room {
+        // Room kept for the account of what the left-out steps did.
+        let digestRoom = tokens(first) + tokens(steps.flatMap { $0 }) > room ? min(600, room / 6) : 0
+        while steps.count > 1, tokens(first) + tokens(steps.flatMap { $0 }) + digestRoom > room {
             steps.removeFirst()
             dropped = true
         }
         var head = first
         if dropped, case .user(let text) = head[0], !text.hasSuffix(cutNote) {
-            head[0] = .user(text + "\n\n" + cutNote)
+            // What the left-out steps did, in a few lines, rather than nothing: what was tried, what failed and
+            // what it gave (Anthropic's compaction keeps decisions and unresolved problems; Manus keeps failures).
+            let gone = allSteps[1..<(allSteps.count - steps.count)].flatMap { $0 }
+            var digest = summary(of: gone)
+            let spare = room - tokens(first) - tokens(steps.flatMap { $0 }) - 40
+            if tokens(digest) > spare { digest = String(digest.prefix(max(0, spare * 3))) }
+            head[0] = .user(text + (digest.isEmpty ? "" : "\n\n" + digest) + "\n\n" + cutNote)
         }
         out = head + steps.flatMap { $0 }
         if tokens(out) <= room { return out }
@@ -78,6 +87,54 @@ public enum ContextBudget {
             }
         }
         return out
+    }
+
+    /// Left-out steps in short: each action with its main argument and the first line of what came back, failures
+    /// marked and kept first when there are too many, and the files and addresses they named. Empty for none.
+    static func summary(of turns: [RouterTurn], limit: Int = 1800) -> String {
+        var names: [String: (String, String)] = [:]   // call id → (tool, argument)
+        var done: [String] = [], failed: [String] = []
+        var places: [String] = []
+        let failure = #"(?i)^(couldn'?t|could not|error|failed|nothing (was|changed|happened)|no (such|match)|not found|"#
+            + #"didn'?t|can'?t|cannot|that (app|page|file) (isn'?t|wasn'?t)|refused|declined|the user (said no|stopped))"#
+        for turn in turns {
+            switch turn {
+            case .assistant(_, let calls):
+                for call in calls {
+                    let main = ["text", "label", "url", "query", "name", "path", "app", "keys", "title", "of"]
+                        .lazy.compactMap { call.arguments[$0]?.description }.first ?? ""
+                    names[call.id] = (call.name, String(main.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)))
+                }
+            case .toolResult(let id, let name, let content):
+                let (tool, arg) = names[id] ?? (name, "")
+                let first = content.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+                let line = "\(tool)\(arg.isEmpty ? "" : "(\(arg))") → \(first.prefix(110))"
+                if first.range(of: failure, options: .regularExpression) != nil
+                    || content.range(of: "changed nothing|NOT covered|still open", options: [.caseInsensitive]) != nil {
+                    failed.append(line)
+                } else {
+                    done.append(line)
+                }
+                for match in content.matches(of: #/(?:~|/Users)/[^\s"'),]+\.[A-Za-z0-9]{2,5}|https?://[^\s"')]+/#)
+                    .prefix(3) {
+                    let place = String(match.output)
+                    if !places.contains(place) { places.append(place) }
+                }
+            case .user:
+                continue
+            }
+        }
+        guard !done.isEmpty || !failed.isEmpty else { return "" }
+        var lines = ["What the earlier, left-out steps did:"]
+        if !failed.isEmpty { lines.append("Didn't work (don't repeat these the same way):"); lines += failed.suffix(8).map { "- " + $0 } }
+        if !done.isEmpty {
+            lines.append("Done:")
+            lines += (done.count > 12 ? ["- … \(done.count - 12) earlier"] : []) + done.suffix(12).map { "- " + $0 }
+        }
+        if !places.isEmpty { lines.append("Files and pages: " + places.suffix(6).joined(separator: ", ")) }
+        var text = lines.joined(separator: "\n")
+        if text.count > limit { text = String(text.prefix(limit)) + "…" }
+        return text
     }
 
     /// The turns in steps: the request (and anything before the first answer) first, then each model answer with the

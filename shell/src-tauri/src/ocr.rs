@@ -85,6 +85,71 @@ pub(crate) fn read(path: &str) -> Result<String, String> {
     Ok(text.join("\n"))
 }
 
+/// The picture's lines, each word with its box (x, y, width, height) in the picture's own pixels: for covering text
+/// on a screenshot before it's shared (commands/screen.rs).
+#[cfg(windows)]
+pub(crate) fn words(path: &str) -> Result<Vec<Vec<(String, [f64; 4])>>, String> {
+    use windows::core::HSTRING;
+    use windows::Graphics::Imaging::{
+        BitmapAlphaMode, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat, BitmapTransform,
+        ColorManagementMode, ExifOrientationMode,
+    };
+    use windows::Media::Ocr::OcrEngine;
+    use windows::Storage::{FileAccessMode, StorageFile};
+    use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
+
+    let failed = |what: &str, error: windows::core::Error| format!("{what}: {}", error.message());
+    // This thread may already be set up for COM another way: that's fine for what's used here.
+    let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+    let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(|error| failed("no OCR language", error))?;
+    let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path)).and_then(|operation| operation.join())
+        .map_err(|error| failed("can't open the picture", error))?;
+    let stream = file.OpenAsync(FileAccessMode::Read).and_then(|operation| operation.join())
+        .map_err(|error| failed("can't read the picture", error))?;
+    let decoder = BitmapDecoder::CreateAsync(&stream).and_then(|operation| operation.join())
+        .map_err(|error| failed("can't decode the picture", error))?;
+    let (width, height) = (decoder.PixelWidth().unwrap_or(0), decoder.PixelHeight().unwrap_or(0));
+    if width == 0 || height == 0 {
+        return Err("the picture is empty".into());
+    }
+    let most = OcrEngine::MaxImageDimension().unwrap_or(2600).max(1) as f64;
+    let scale = (most / width.max(height) as f64).min(1.0);
+    let transform = BitmapTransform::new().map_err(|error| failed("transform", error))?;
+    let _ = transform.SetScaledWidth(((width as f64 * scale) as u32).max(1));
+    let _ = transform.SetScaledHeight(((height as f64 * scale) as u32).max(1));
+    let _ = transform.SetInterpolationMode(BitmapInterpolationMode::Fant);
+    let bitmap = decoder
+        .GetSoftwareBitmapTransformedAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied, &transform,
+                                           ExifOrientationMode::IgnoreExifOrientation,
+                                           ColorManagementMode::DoNotColorManage)
+        .and_then(|operation| operation.join())
+        .map_err(|error| failed("can't decode the picture", error))?;
+    let result = engine.RecognizeAsync(&bitmap).and_then(|operation| operation.join())
+        .map_err(|error| failed("OCR failed", error))?;
+    let lines = result.Lines().map_err(|error| failed("OCR failed", error))?;
+    let mut out = Vec::new();
+    for index in 0..lines.Size().unwrap_or(0) {
+        let Ok(line) = lines.GetAt(index) else { continue };
+        let Ok(words) = line.Words() else { continue };
+        let mut found = Vec::new();
+        for at in 0..words.Size().unwrap_or(0) {
+            let Ok(word) = words.GetAt(at) else { continue };
+            let (Ok(text), Ok(rect)) = (word.Text(), word.BoundingRect()) else { continue };
+            found.push((text.to_string(), [rect.X as f64 / scale, rect.Y as f64 / scale,
+                                           rect.Width as f64 / scale, rect.Height as f64 / scale]));
+        }
+        if !found.is_empty() {
+            out.push(found);
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn words(_path: &str) -> Result<Vec<Vec<(String, [f64; 4])>>, String> {
+    Err("OCR is only built in on Windows".into())
+}
+
 #[cfg(not(windows))]
 pub(crate) fn read(_path: &str) -> Result<String, String> {
     Err("OCR is only built in on Windows".into())

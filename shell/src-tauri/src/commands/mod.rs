@@ -3,17 +3,19 @@
 //! actions.rs); dictation can be tidied by the model first (ai/cleanup.rs). The model is the one chosen in Settings →
 //! Commands & AI: Ollama on this PC, or Claude, OpenAI or Sarvam with your key.
 //!
-//! Still to come on Windows: reading the screen and clicking, browser automation, and sending messages; the model is
-//! told so and says it when asked.
+//! The screen is read and worked through UI Automation (screen.rs): reading the window in front, clicking by words,
+//! browser tabs, screenshots as files and attaching them, with every action checked for what it changed.
 
 pub mod actions;
 pub mod agent;
 pub mod answer;
+pub mod cover;
 pub mod improve;
 pub mod intent;
 pub mod memory;
 pub mod places;
 pub mod quick;
+pub mod screen;
 pub mod shell;
 pub mod tools;
 pub mod wake;
@@ -468,6 +470,7 @@ impl Assistant {
             log(&format!("command: learned rules given: {}", lessons.iter().map(|l| format!("[{}] {}", l.attempt, l.rule)).collect::<Vec<_>>().join(" | ")));
         }
         let mut host = Pc { app: &self.app, hooks: &self.hooks, log, target, editable: context.editable, answered: false,
+                            takeover: screen::Takeover::start(),
                             generation: &self.generation, me };
         let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
         agent.set_lessons(improve::Improvement::prompt(&lessons));
@@ -708,6 +711,8 @@ struct Pc<'a> {
     /// This command's number, and the one now: when they differ, it was stopped.
     generation: &'a AtomicU64,
     me: u64,
+    /// The user's own clicks and keys while it runs: they take over.
+    takeover: screen::Takeover,
 }
 
 impl Pc<'_> {
@@ -803,6 +808,24 @@ impl agent::Host for Pc<'_> {
         places::browser_program(app).is_some()
     }
 
+    fn screen_mark(&mut self) -> Option<String> {
+        #[cfg(windows)]
+        return screen::mark();
+        #[cfg(not(windows))]
+        None
+    }
+
+    fn dialog_note(&mut self) -> Option<String> {
+        #[cfg(windows)]
+        return screen::dialog().map(|d| screen::dialog_note(&d));
+        #[cfg(not(windows))]
+        None
+    }
+
+    fn user_took_over(&self) -> bool {
+        self.takeover.taken()
+    }
+
     fn act(&mut self, tool: &str, call: &Call, browser: Option<&str>) -> Outcome {
         #[cfg(windows)]
         return act(self, tool, call, browser);
@@ -837,14 +860,34 @@ fn act(pc: &mut Pc, tool: &str, call: &Call, browser: Option<&str>) -> Outcome {
         "set_brightness" => said(actions::set_brightness(Some(call.number("percent").unwrap_or(50.0)), 0)),
         "brightness" => said(actions::set_brightness(None, if text("direction") == "down" { -15 } else { 15 })),
         "lock_screen" => said(actions::lock_screen()),
-        "screenshot" => said(actions::screenshot()),
+        "screenshot" => {
+            // Murmur's own pill isn't in the picture.
+            crate::dictation::pill_hide(pc.app);
+            said(screen::screenshot(text("of") == "screen", &text("app"), &call.text("hide")))
+        }
+        "read_screen" => {
+            crate::dictation::pill_hide(pc.app);
+            said(screen::read_screen())
+        }
+        "click" => said(screen::click(&text("label"), call.number("number").map(|n| n as usize))),
+        "list_tabs" => said(screen::tabs()),
+        "switch_tab" => said(screen::switch_tab(&text("title"))),
+        "attach_file" => said(screen::attach(text("path").trim().trim_matches('"'), &text("button"), text("way") == "paste")),
         "write_in_app" => {
             let (result, written) = actions::write_in_app(&text("app"), call.text("text").trim(), call.flag("new_document") != Some(false));
             Outcome { result, finished: written }
         }
         "type_text" => {
             crate::dictation::pill_hide(pc.app);
-            said(actions::type_text(&call.text("text"), call.flag("submit") == Some(true)))
+            let words = call.text("text");
+            let submit = call.flag("submit") == Some(true);
+            // A mention is typed key by key up to its name, and stops there for the list it brings up.
+            if let Some((typed, rest)) = screen::mention_split(&words) {
+                screen::type_keys(&typed);
+                std::thread::sleep(Duration::from_millis(1200));
+                return said(screen::mention_note(&rest, submit));
+            }
+            said(actions::type_text(&words, submit))
         }
         "press_keys" => said(actions::press_keys(&text("keys"))),
         "read_clipboard" => said(match actions::clipboard_text() {
@@ -882,7 +925,7 @@ fn act(pc: &mut Pc, tool: &str, call: &Call, browser: Option<&str>) -> Outcome {
             said(format!("Waited {seconds} s."))
         }
         // What the Mac can do and Windows can't yet: said plainly, so the model tells you rather than tries.
-        "read_screen" | "click" | "browser_read" | "browser_click" | "browser_type" | "send_message" =>
+        "browser_read" | "browser_click" | "browser_type" | "send_message" =>
             said("That isn't available on Windows yet. Reply saying so, and what the user can do instead.".into()),
         other => said(format!("Unknown tool {other}.")),
     }

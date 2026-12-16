@@ -33,9 +33,15 @@ pub struct Episode {
     /// The answer shown or the last result, cut short.
     #[serde(default)]
     pub result: String,
-    /// The files opened (full paths), for "open it again".
+    /// The files opened or made (full paths: a screenshot saved), for "open it again", "attach it".
     #[serde(default)]
     pub files: Vec<String>,
+    /// How it ended when it didn't finish ("ran out of steps", "stopped: the user took over"); empty when it did.
+    #[serde(default)]
+    pub ending: String,
+    /// The steps that didn't work, in brief, so the next command doesn't repeat them the same way.
+    #[serde(default)]
+    pub failed: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -199,13 +205,28 @@ impl Memory {
     // MARK: Commands
 
     /// Keeps a command and what it did.
+    #[allow(dead_code)] // the tests' way in; commands record with how they ended
     pub fn record(&self, said: &str, app: &str, actions: &[Action], answer: Option<&str>) {
+        self.record_ending(said, app, actions, answer, None);
+    }
+
+    /// A command as it went, with how it ended when it didn't finish: the next command (a "continue", a "that didn't
+    /// work") is given what was done, what failed and what's left, as the Mac's session record.
+    pub fn record_ending(&self, said: &str, app: &str, actions: &[Action], answer: Option<&str>, ending: Option<&str>) {
         if actions.is_empty() && answer.is_none() {
             return;
         }
-        let files = actions.iter().filter(|a| a.tool == "open_file" && a.result.starts_with("Opened "))
+        let mut files: Vec<String> = actions.iter().filter(|a| a.tool == "open_file" && a.result.starts_with("Opened "))
             .filter_map(|a| a.arguments.get("opened").and_then(|v| v.as_str()).map(String::from)).collect();
+        files.extend(actions.iter().filter(|a| a.tool == "screenshot").filter_map(|a| saved_path(&a.result)));
+        let failed = actions.iter()
+            .filter(|a| super::improve::failed(&a.result) || a.result.contains("Nothing visible changed")
+                || a.result.contains("NOT covered") || a.result.starts_with("Nothing was attached"))
+            .map(|a| format!("{}: {}", a.tool.replace('_', " "), crate::ai::cut(a.result.lines().next().unwrap_or_default(), 120)))
+            .take(6).collect();
         let episode = Episode {
+            ending: ending.unwrap_or_default().to_string(),
+            failed,
             at: now(),
             app: app.to_string(),
             said: said.to_string(),
@@ -257,6 +278,15 @@ impl Memory {
             lines.push("Latest commands (oldest first):".to_string());
             for e in &recent {
                 lines.push(format!("{} in {}: \"{}\" → {}", ago(e.at), if e.app.is_empty() { "?" } else { &e.app }, e.said, e.summary));
+                if !e.files.is_empty() {
+                    lines.push(format!("  files: {}", e.files.join(", ")));
+                }
+                if !e.failed.is_empty() {
+                    lines.push(format!("  didn't work (don't repeat these the same way): {}", e.failed.join(" | ")));
+                }
+                if !e.ending.is_empty() {
+                    lines.push(format!("  NOT finished: {}. If the user says continue, or follows on, go on from there.", e.ending));
+                }
             }
         }
         lines.push("Older history: call recall.".into());
@@ -403,6 +433,13 @@ fn kind_of(actions: &[Action]) -> &'static str {
         };
     }
     "answer"
+}
+
+/// The file a screenshot was saved as ("Saved the screenshot of the window to C:\…\x.png and …").
+fn saved_path(result: &str) -> Option<String> {
+    let after = result.split(" to ").nth(1)?;
+    let end = after.find(".png").map(|i| i + 4)?;
+    Some(after[..end].to_string())
 }
 
 fn summarise(actions: &[Action], answer: Option<&str>) -> String {

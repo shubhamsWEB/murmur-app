@@ -132,7 +132,7 @@ public enum QuickCommands {
             let word = m[1].isEmpty ? m[2] : m[1]
             return Action(tool: "brightness", arguments: ["direction": word == "up" || word == "brighter" ? "up" : "down"]) }),
         (#"^lock (?:the |my )?(?:screen|mac|computer)$"#, { _ in Action(tool: "lock_screen", arguments: [:]) }),
-        (#"^(?:take a )?screenshot$|^take a screen shot$"#, { _ in Action(tool: "screenshot", arguments: [:]) }),
+        (#"^(?:take a )?screenshot$|^take a screen shot$"#, { _ in Action(tool: "screenshot", arguments: ["of": "screen"]) }),
         (#"^run (?:the |my )?shortcut (.+)$"#, { m in Action(tool: "run_shortcut", arguments: ["name": m[1]]) }),
     ]
 
@@ -293,6 +293,12 @@ public enum QuickCommands {
                     // "open notes and write a list": more than opening an app; the router does the whole thing.
                     if name.range(of: #"\b(and|then|to|with|about)\b"#, options: .regularExpression) != nil { return nil }
                     if action.tool == "open_app", AppCatalog.shared.resolve(name) == nil { return nil }
+                    // "close this TextEdit document", "close the tab": a window or document, not the app (16 Dec:
+                    // taken as quitting an app called "this textedit document"). The model closes it, and sees any
+                    // "Save changes?" that comes up.
+                    if action.tool == "quit_app",
+                       name.range(of: #"^(this|that|these|those|my|current)\b|\b(window|windows|tab|tabs|document|documents|doc|file|files|dialog|popup|page|sheet)$"#,
+                                  options: [.regularExpression, .caseInsensitive]) != nil { return nil }
                     if name.split(separator: " ").count > 4 { return nil }
                 }
                 return action

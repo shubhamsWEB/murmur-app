@@ -96,7 +96,36 @@ public final class SelfImprovement: @unchecked Sendable {
         if let file, let data = try? Data(contentsOf: file),
            let saved = try? JSONDecoder.memory.decode([Problem].self, from: data) {
             store = saved
+            if retireOutdated() > 0 { save() }
         }
+    }
+
+    /// Rules the agent's own tools now do better than a learned workaround: a rule that tells the model to work a
+    /// file chooser by hand (Cmd+Shift+G and typing the path) fights attach_file, which does it with the keys
+    /// sent where the chooser hears them, and checks it worked (16 Dec). Retired with the reason, never deleted.
+    static let outdated: [(pattern: String, why: String)] = [
+        (#"(cmd|command|⌘)\s*\+?\s*(shift|⇧)\s*\+?\s*g|go to folder|type (the |its )?(full )?(file )?path"#,
+         "attach_file now works the file chooser itself"),
+        (#"(screencapture|cmd\s*\+?\s*shift\s*\+?\s*[345])"#,
+         "the screenshot tool now takes and saves the picture itself"),
+    ]
+
+    /// Retires the current rules that an outdated pattern matches; returns how many.
+    @discardableResult
+    func retireOutdated() -> Int {
+        var count = 0
+        for i in store.indices {
+            for j in store[i].attempts.indices where store[i].attempts[j].retired == nil {
+                let rule = store[i].attempts[j].rule
+                if let hit = Self.outdated.first(where: {
+                    rule.range(of: $0.pattern, options: [.regularExpression, .caseInsensitive]) != nil
+                }) {
+                    store[i].attempts[j].retired = "outdated: " + hit.why
+                    count += 1
+                }
+            }
+        }
+        return count
     }
 
     static var defaultFile: URL? {
@@ -252,6 +281,12 @@ public final class SelfImprovement: @unchecked Sendable {
             let rule = proposal.rule.trimmingCharacters(in: .whitespacesAndNewlines)
             let cause = proposal.rootCause.trimmingCharacters(in: .whitespacesAndNewlines)
             guard proposal.add, !rule.isEmpty, !cause.isEmpty else { return }
+            if let hit = Self.outdated.first(where: {
+                rule.range(of: $0.pattern, options: [.regularExpression, .caseInsensitive]) != nil
+            }) {
+                changes.append("not learned (\(hit.why)): \(rule)")
+                return
+            }
             let key = Self.key(cause)
             let round = (store.flatMap(\.attempts).map(\.round).max() ?? 0) + 1
             let attempt = Attempt(id: "a\(round)-\(Int(at.timeIntervalSince1970) % 100_000)", rule: rule,

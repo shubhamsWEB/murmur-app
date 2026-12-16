@@ -239,7 +239,7 @@ public final class CommandAgent {
         "browser_click", "browser_type", "click_at", "click_on", "drag", "send_message", "run_applescript", "run_shortcut",
         "use_app", "open_file", "media_control", "set_volume", "change_volume", "mute", "brightness", "set_brightness",
         "set_bluetooth", "set_wifi", "lock_screen", "quit_app", "hide_app", "copy_text", "build_with_agent",
-        "coding_followup", "ask_claude", "ask_codex",
+        "coding_followup", "ask_claude", "ask_codex", "screenshot", "attach_file",
     ]
 
     /// Murmur's own keyboard shortcut (search): pressed from a command, it would start Murmur again instead of doing
@@ -323,6 +323,9 @@ public final class CommandAgent {
 
     /// Page and screen dumps are thousands of characters each and slow every later step (a slow step is a timed-out
     /// one): keep the latest two in full and cut older ones down.
+    /// How much of a long task a cloud model is sent before the oldest steps are summarised.
+    nonisolated static let cloudWindow = 60_000
+
     nonisolated static func compacted(_ turns: [RouterTurn]) -> [RouterTurn] {
         var keep = 2
         var out = turns
@@ -338,7 +341,7 @@ public final class CommandAgent {
     private static let screenChangingTools: Set<String> = [
         "open_app", "open_url", "web_search", "site_search", "open_settings", "open_folder", "click", "press_keys",
         "type_text", "write_in_app", "browser_click", "browser_type", "browser_scroll", "browser_switch_tab",
-        "browser_back", "scroll", "click_at", "click_on", "scroll_at", "drag",
+        "browser_back", "scroll", "click_at", "click_on", "scroll_at", "drag", "attach_file",
     ]
     /// Tools whose results carry text from the screen, a page or a document (`sawScreenText`).
     private static let readingTools: Set<String> = [
@@ -376,6 +379,9 @@ public final class CommandAgent {
     /// `editable`: the selection is in a text field, so an edit of it can replace it.
     /// A command is running (`run` hasn't returned).
     public private(set) var isRunning = false
+    /// A run of the standing test (scripts/agent-tasks): it learns no rules from what happens and leaves the command
+    /// history alone, so test pages don't end up in your memory.
+    public var standingTest = false
     /// Set by `stop()`: the running command ends before its next step or tool.
     private var stopRequested = false
 
@@ -399,7 +405,16 @@ public final class CommandAgent {
                     editable: Bool = false) async {
         isRunning = true
         stopRequested = false
-        defer { isRunning = false }
+        // The user's own click or key press while it runs stops it: their input comes first.
+        let takeover = ActionCheck.Takeover { [weak self] in
+            guard let self, self.isRunning, !self.stopRequested else { return }
+            self.host.log("command: the user clicked or typed; they've taken over")
+            self.stop()
+        }
+        defer {
+            takeover.end()
+            isRunning = false
+        }
         let started = Date()
         // In Finder what's selected is files (⌘C copies their names, which looked like selected text): they reach
         // the model as Finder's selection instead.
@@ -462,10 +477,12 @@ public final class CommandAgent {
             host.showAnswer(all ? "Done. My memory is empty now." : "Forgotten.")
             return
         }
-        defer { CommandMemory.record(said: utterance, app: app, window: window, actions: did, answer: shown.answer) }
+        defer {
+            if !standingTest { CommandMemory.record(said: utterance, app: app, window: window, actions: did, answer: shown.answer) }
+        }
         // You correcting the last command straight after ("no, I meant the other one"): a mistake to learn from.
         // Not "no" to a question it asked you.
-        if let previous = lastRun, Date().timeIntervalSince(previous.at) < 120, SelfImprovement.isOn,
+        if let previous = lastRun, Date().timeIntervalSince(previous.at) < 120, SelfImprovement.isOn, !standingTest,
            SelfImprovement.isCorrection(utterance),
            !(previous.run.answer?.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?") ?? false) {
             var corrected = previous.run
@@ -485,6 +502,24 @@ public final class CommandAgent {
                 RecentWork.record(.init(request: self.utterance, window: "\(app ?? "") — \(window ?? "")",
                                         answer: shown.answer, workedOut: workedOut + notes.suffix(2),
                                         acted: finish.changedTheScreen))
+                // And the whole of it for the session's thread: the next command, in any window, carries on from
+                // what this one did, made and failed at (SessionThread).
+                let steps = did.compactMap { action in
+                    SessionThread.step(tool: action.tool, args: action.args.mapValues { BrainModel.redact($0) },
+                                       result: BrainModel.redact(action.result))
+                }
+                let listed = plan.map { TaskResume.Step(text: $0.text, done: $0.done) }
+                let episode = SessionThread.Episode(
+                    request: self.utterance, app: app ?? "", window: window ?? "", steps: steps, plan: listed,
+                    notes: notes.suffix(3).map { BrainModel.redact($0) }, files: SessionThread.files(in: did.map(\.result)),
+                    workedOut: workedOut.suffix(2).map { BrainModel.redact(String($0.prefix(900))) },
+                    answer: shown.answer.map { BrainModel.redact(String($0.prefix(700))) },
+                    ending: SessionThread.ending(stoppedByUser: stopRequested, ranOut: stoppedEarly && !stopRequested,
+                                                 answer: shown.answer, plan: listed,
+                                                 lastActionFailed: steps.last?.failed ?? false))
+                SessionThread.record(episode)
+                host.log("command: session: kept this command (\(steps.count) steps, \(steps.filter(\.failed).count) failed, "
+                    + "\(episode.files.count) files, \(episode.openSteps.count) open; \(episode.ending.rawValue))")
             }
         }
         prefs = CommandMemory.preferences()
@@ -506,7 +541,14 @@ public final class CommandAgent {
             return
         }
         // The answer to the question the last command stopped on: the same task goes on with it.
-        if !TaskResume.isResume(utterance), let pending = TaskResume.takeAwaitingAnswer() {
+        var awaiting = TaskResume.isResume(utterance) ? nil : TaskResume.takeAwaitingAnswer()
+        if let pending = awaiting, TaskResume.isNewRequest(utterance, question: pending.question ?? pending.answer ?? "") {
+            // A request of its own, not an answer (16 Dec: "click the Refresh totals button on this page" was taken as
+            // the answer to "keep clicking OK, or stop?" and the old task was carried on too). The question is dropped.
+            host.log("command: a new request, not an answer to “\((pending.question ?? "").prefix(60))”")
+            awaiting = nil
+        }
+        if let pending = awaiting {
             plan = pending.steps.map { PlanStep(text: $0.text, done: $0.done) }
             notes = pending.notes
             let answer = utterance
@@ -553,7 +595,16 @@ public final class CommandAgent {
             return
         }
         // A request about someone or something in memory ("open Mom's photos") goes to the model, which sees it all.
-        let quick = prefs.touches(utterance) ? nil : QuickCommands.parseAll(utterance)
+        // So does what follows on from a command a moment ago: "the screenshot did not hide the amount" was taken
+        // for a file search for screenshots (16 Dec, 01:09). Only a plain command of its own goes the quick way then.
+        let lastEpisode = SessionThread.recent().last
+        let followsOn = lastEpisode.map { Date().timeIntervalSince($0.at) < 300 && $0.ending != .finished } ?? false
+        let ownCommand = utterance.range(of: #"(?i)^\s*(please\s+)?(open|close|quit|launch|play|pause|resume|mute|unmute|lock|set|turn|volume|brightness|next|previous|skip)\b"#,
+                                         options: .regularExpression) != nil
+            && utterance.range(of: #"(?i)\b(did ?n[o'’]?t|not|isn[’']?t|wasn[’']?t|still|again|instead|wrong|it|that|this)\b"#,
+                               options: .regularExpression) == nil
+        let quick = prefs.touches(utterance) || (followsOn && !ownCommand) ? nil : QuickCommands.parseAll(utterance)
+        if quick == nil, followsOn, !ownCommand { host.log("command: follows on from the last command; the model handles it") }
         if quick == nil, prefs.touches(utterance) { host.log("command: mentions something in memory; the model handles it") }
         if let actions = quick {
             var results: [String] = []
@@ -917,7 +968,7 @@ public final class CommandAgent {
     /// After a command the model ran: whether each learned rule it was given helped (the evidence that keeps or
     /// retires it), and, when the command went wrong, a reflection that diagnoses why and proposes a rule.
     private func selfImprove(app: String?, window: String?) {
-        guard SelfImprovement.isOn, routing, !learnModel.isEmpty else { return }
+        guard SelfImprovement.isOn, !standingTest, routing, !learnModel.isEmpty else { return }
         var sentBack: [String] = []
         if finish.nothingDoneChecks > 0 { sentBack.append("said it was done without having changed anything on the screen") }
         if finish.unfinishedChecks > 0 { sentBack.append("said it was done while its own reply showed work left") }
@@ -993,7 +1044,13 @@ public final class CommandAgent {
         // The last commands in this same window and what they worked out: a follow-up builds on them.
         let here = "\(ScreenControl.workingApp()?.localizedName ?? frontApp ?? "") — \(ScreenControl.frontWindowTitle() ?? "")"
         let earlierHere = RecentWork.recent(in: here)
-        if let earlier = RecentWork.context(earlierHere) {
+        // The session's thread: every command of the last while, wherever it was said, with what was done, made
+        // and failed. A small local model gets a shorter one. (Before it, only this window's last answers.)
+        let thread = SessionThread.recent()
+        if let session = SessionThread.context(thread, limit: currentRouter() is OllamaRouter ? 2600 : 7000) {
+            context += "\n" + session
+            host.log("command: session: \(thread.count) earlier command\(thread.count == 1 ? "" : "s") given (\(session.count) characters)")
+        } else if let earlier = RecentWork.context(earlierHere) {
             context += "\n" + earlier
         }
         // A request to change something on the screen (fill in, enter, solve, tick, "do it" after one) isn't done
@@ -1385,9 +1442,33 @@ public final class CommandAgent {
                 let expectsChange = Self.pageChangingTools.contains(call.name)
                     || (call.name == "browser_type" && call.arguments["submit"]?.description == "true")
                 let before = expectsChange ? await pageMark() : nil
+                // Any other action on the screen: what's there before it, to say plainly when it did nothing.
+                let keys = call.arguments["keys"]?.description ?? ""
+                let screenBefore = before == nil && ActionCheck.checked.contains(call.name)
+                    && !(call.name == "press_keys" && ActionCheck.quietKeys(keys)) ? ActionCheck.mark() : nil
                 var outcome = await execute(call.name, call.arguments)
                 if outcome.shown { unshownReply = "" }
                 var unchanged = false
+                if let screenBefore, !outcome.finished, !TaskHealth.isFailure(outcome.result),
+                   !outcome.result.contains("nothing where the keyboard focus is") {
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                    if ActionCheck.same(ActionCheck.mark(), screenBefore) {
+                        unchanged = true
+                        host.log("command:   ↳ nothing visible changed after \(call.name)")
+                        outcome = Outcome(result: outcome.result + ActionCheck.unchangedNote(call.name),
+                                          finished: outcome.finished, shown: outcome.shown)
+                    }
+                }
+                // A dialog, alert or system prompt that now waits for an answer, said with its words and buttons right
+                // after the action (or the look) that shows it: before, only the end of a step looked, and a step
+                // that read the screen straight after its key press never heard of the "Keep this document?" sheet.
+                if !outcome.finished, Self.actingTools.contains(call.name) || Self.readingTools.contains(call.name),
+                   let dialog = ActionCheck.blockingDialog() {
+                    host.log("command: a \(dialog.system ? "system prompt" : "dialog") is open in \(dialog.app): "
+                        + dialog.buttons.joined(separator: ", "))
+                    outcome = Outcome(result: outcome.result + ActionCheck.dialogNote(dialog), finished: outcome.finished,
+                                      shown: outcome.shown)
+                }
                 if let before, !outcome.finished, await pageUnchanged(since: before) {
                     unchanged = true
                     host.log("command:   ↳ nothing changed on the page")
@@ -1607,7 +1688,17 @@ public final class CommandAgent {
     private func request(_ system: String, _ turns: [RouterTurn], tools: [ToolSpec],
                          router: Router) -> (system: String, turns: [RouterTurn]) {
         var compact = Self.compacted(turns)
-        guard let local = router as? OllamaRouter else { return (system + skillState + progressState, compact) }
+        guard let local = router as? OllamaRouter else {
+            // A cloud model has a large window, but a long task still grows past what it reads well (and pays for):
+            // past about 60k tokens the oldest steps become a short account of what they did and what failed.
+            let full = system + skillState + progressState
+            let fitted = ContextBudget.fit(compact, fixed: ContextBudget.tokens(full) + ContextBudget.tokens(tools),
+                                           window: Self.cloudWindow)
+            if fitted.count < compact.count {
+                host.log("command: summarised \(compact.count - fitted.count) old turns of a long task")
+            }
+            return (full, fitted)
+        }
         var instructions = system + skillState
         // Murmur's own model (v2 on): the short instructions, the user's own skills, and the context with the request.
         if LocalModels.usesShortPrompt(local.model) {
@@ -1937,7 +2028,37 @@ public final class CommandAgent {
         case "set_wifi":
             host.progress("Switching Wi-Fi…")
             return Outcome(result: await MacActions.setWiFi(text("on") != "false"))
-        case "screenshot": return Outcome(result: MacActions.screenshot())
+        case "screenshot":
+            // A real picture, saved: of the window the user is on (or the whole screen), with what's private covered.
+            if let refusal = screenRefusal() { return Outcome(result: refusal) }
+            // What to capture, by name ("the Gmail tab", "Notes"): brought to the front first. (15 Dec: asked to
+            // retake the email's screenshot while on LinkedIn, it captured the LinkedIn feed, three times.)
+            var broughtForward = ""
+            if !text("window").isEmpty {
+                broughtForward = await bringForward(text("window"))
+                if broughtForward.hasPrefix("Couldn't") { return Outcome(result: broughtForward + " Nothing was captured.") }
+            }
+            let target = ScreenCapture.Target(text("of"))
+            if target != .choose { host.progress("Taking a screenshot…") }
+            let saved = await ScreenCapture.save(target, hide: CoverText.list(text("hide")), log: host.log)
+            return Outcome(result: broughtForward.isEmpty ? saved : broughtForward + " " + saved)
+        case "attach_file":
+            var path = text("path").trimmingCharacters(in: .whitespacesAndNewlines)
+            if path.hasPrefix("file://"), let url = URL(string: path) { path = url.path }
+            // "Attach it", just after a screenshot: that one.
+            if path.isEmpty, let latest = ScreenCapture.latest { path = latest.path }
+            guard !path.isEmpty else {
+                return Outcome(result: "Say which file: its full path (screenshot gives one; search_files finds others).")
+            }
+            let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
+            let place = ScreenControl.workingApp()?.localizedName ?? "the app in front"
+            // A file leaving for a page or an app: asked, and always once text from the screen is in play (a page
+            // can't talk Murmur into uploading a file of its choosing).
+            guard await allow(.clicks, "Attach \(file.lastPathComponent) in \(place)?", file.path, strict: true) else {
+                return Outcome(result: "You chose not to attach it.", finished: true)
+            }
+            host.progress("Attaching \(file.lastPathComponent)…")
+            return Outcome(result: await ScreenCapture.attach(file, way: text("way"), button: text("button"), log: host.log))
         case "list_shortcuts": return Outcome(result: await MacActions.listShortcuts())
         case "run_shortcut":
             let name = text("name")
@@ -2063,19 +2184,38 @@ public final class CommandAgent {
                 return Outcome(result: "No browser is in front (the user is in \(ScreenControl.workingApp()?.localizedName ?? "another app")): use read_screen and click, or open_url first.")
             }
             if let refusal = screenRefusal() { return Outcome(result: refusal) }
-            if await canScript(browser) { return Outcome(result: BrainModel.redact(await BrowserControl.tabs(in: browser))) }
-            return Outcome(result: "Can't list \(browser.name)'s tabs right now. press_keys cmd+1 … cmd+9 switches to a tab by position.")
+            // Listing and switching tabs asks the browser itself (Apple Events), which works with page access
+            // ("Allow JavaScript from Apple Events") off: that switch is only for working inside a page. When
+            // the browser won't answer, the tab strip is read through Accessibility.
+            let listed = await BrowserControl.tabs(in: browser)
+            if listed.hasPrefix("Tabs in") { return Outcome(result: BrainModel.redact(listed)) }
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).first {
+                let tabs = ScreenControl.tabButtons(of: app)
+                if !tabs.isEmpty {
+                    host.log("command: \(browser.name) didn't list its tabs (\(listed.prefix(80))); read its tab strip")
+                    let lines = tabs.enumerated().map { "\($0.offset + 1). \($0.element.title)" }.joined(separator: "\n")
+                    return Outcome(result: BrainModel.redact("Tabs in \(browser.name):\n\(lines)\nbrowser_switch_tab takes a number or words from a title."))
+                }
+            }
+            return Outcome(result: "Can't list \(browser.name)'s tabs right now (\(listed.prefix(120))). press_keys cmd+1 … cmd+9 switches to a tab by position.")
         case "browser_switch_tab":
             guard let browser = browserHere() else {
                 return Outcome(result: "No browser is in front (the user is in \(ScreenControl.workingApp()?.localizedName ?? "another app")): use read_screen and click, or open_url first.")
             }
-            if await canScript(browser) { return Outcome(result: await BrowserControl.switchTab(text("tab"), in: browser)) }
+            let switched = await BrowserControl.switchTab(text("tab"), in: browser)
+            if switched.hasPrefix("Switched to") || switched.hasPrefix("No tab matches") { return Outcome(result: switched) }
+            let running = NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).first
+            if let running, let title = ScreenControl.pressTab(text("tab"), of: running) {
+                host.log("command: \(browser.name) didn't switch by Apple Events (\(switched.prefix(80))); pressed the tab in its tab strip")
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                return Outcome(result: "Switched to \(title).")
+            }
             if let number = Int(text("tab")), (1...9).contains(number) {
-                NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID).first?.activate()
+                running?.activate()
                 try? await Task.sleep(nanoseconds: 250_000_000)
                 return Outcome(result: ScreenControl.press("cmd+\(number)"))
             }
-            return Outcome(result: "Can't find tabs by name right now. press_keys cmd+1 … cmd+9 switches by position.")
+            return Outcome(result: "Couldn't switch to a tab called “\(text("tab"))” (\(switched.prefix(120))). open_url with the site's address switches to its tab when it's already open.")
         case "run_applescript":
             let script = args["script"]?.description ?? ""
             guard !script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -2311,14 +2451,34 @@ public final class CommandAgent {
                 }
                 return Outcome(result: "Typed \(words.count) characters as key presses\(submitted) (the focus isn't a text field).")
             }
-            host.pasteHere(words)
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            // Pasted and nothing where the focus is changed: said so, rather than "Typed", so the model doesn't
-            // go on as if it were there.
-            let focusAfter = ScreenControl.focusSignature()
+            // A mention ("@Sarvam") only brings up a site's list of people and pages when its letters are typed
+            // one by one; pasted, it stays plain text (16 Dec, 01:15). Typed as characters, in any layout.
+            let mentions = words.range(of: #"(^|\s)@\p{L}"#, options: .regularExpression) != nil && words.count <= 400
+            // Typed up to the end of the first mention's name, then stopped: the list it brings up is answered
+            // before the rest goes in (typing on, or pressing Return, leaves it plain text or picks the wrong one).
+            var rest = ""
+            if mentions, let at = words.range(of: #"(^|\s)@[\p{L}\p{N}_.\-]+"#, options: .regularExpression) {
+                let typed = String(words[..<at.upperBound])
+                rest = String(words[at.upperBound...])
+                host.log("command: typing \(typed.count) characters key by key, to the mention; \(rest.count) left")
+                MacActions.typeCharacters(typed)
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+            } else {
+                host.pasteHere(words)
+                try? await Task.sleep(nanoseconds: 350_000_000)
+            }
+            // Pasted and nothing where the focus is changed: typed instead, key by key, once; still nothing, said
+            // so, rather than "Typed", so the model doesn't go on as if it were there.
+            var focusAfter = ScreenControl.focusSignature()
+            if !mentions, !focusBefore.isEmpty, focusBefore == focusAfter, words.count <= 500 {
+                host.log("command:   ↳ the paste didn't take; typing it key by key")
+                MacActions.typeCharacters(words)
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                focusAfter = ScreenControl.focusSignature()
+            }
             let unseen = !focusBefore.isEmpty && focusBefore == focusAfter
             if unseen { host.log("command:   ↳ pasted, and nothing at the focus changed (\(focusBefore.prefix(80)))") }
-            if !submitted.isEmpty {
+            if !submitted.isEmpty, !mentions {
                 _ = ScreenControl.press("return")
                 try? await Task.sleep(nanoseconds: 600_000_000)
             }
@@ -2326,6 +2486,14 @@ public final class CommandAgent {
                 return Outcome(result: "Pasted \(words.count) characters\(submitted), but nothing where the keyboard focus "
                     + "is (\(focusBefore.prefix(80))) changed. If the text isn't there, this place takes key presses, not "
                     + "pasted text: use press_keys (a sequence: \"4 tab 9\").")
+            }
+            if mentions {
+                let left = rest.trimmingCharacters(in: .whitespaces).isEmpty ? ""
+                    : " Then type_text the rest (it isn't typed yet): «\(rest)»"
+                    + (submitted.isEmpty ? "" : ", with submit, as asked") + "."
+                return Outcome(result: "Typed the text up to the mention, key by key, and stopped there (not submitted). "
+                    + "A mention brings up a list of people and pages under it: read_screen and click the right one in "
+                    + "it, or the mention stays plain text." + left)
             }
             return Outcome(result: "Typed \(words.count) characters\(submitted).")
         case "press_keys":
@@ -2339,6 +2507,13 @@ public final class CommandAgent {
                     + "or read_screen and click.")
             }
             var pressed: [String] = []
+            let titleBefore = ScreenControl.frontWindowTitle()
+            // In a file chooser, keys only arrive as a keyboard's (MacActions.keysFromKeyboard).
+            if let app = ScreenControl.workingApp(), ScreenControl.fileChooserIsOpen(in: app) {
+                ScreenControl.focusFileChooser(in: app)
+                MacActions.keysFromKeyboard = true
+            }
+            defer { MacActions.keysFromKeyboard = false }
             for key in keys {
                 if stopRequested || Task.isCancelled { break }
                 guard await mayPressReturn(key) else {
@@ -2354,8 +2529,14 @@ public final class CommandAgent {
                 if keys.count > 1 { try? await Task.sleep(nanoseconds: 60_000_000) }
             }
             try? await Task.sleep(nanoseconds: 300_000_000)
-            return Outcome(result: keys.count == 1 ? "Pressed \(keys[0])."
-                : "Pressed \(pressed.count) keys in order: \(pressed.joined(separator: " ")).")
+            // What came to the front, when the keys changed it (cmd+2 to another tab, cmd+w, cmd+`): pressing tab
+            // after tab without knowing which one is showing took six steps to find one page.
+            var nowInFront = ""
+            if let title = ScreenControl.frontWindowTitle(), !title.isEmpty, title != titleBefore {
+                nowInFront = " Now in front: “\(BrainModel.redact(String(title.prefix(90))))”."
+            }
+            return Outcome(result: (keys.count == 1 ? "Pressed \(keys[0])."
+                : "Pressed \(pressed.count) keys in order: \(pressed.joined(separator: " ")).") + nowInFront)
         case "wait":
             let seconds = min(max(args["seconds"]?.number ?? 1, 0.2), 6)
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
@@ -2613,7 +2794,8 @@ public final class CommandAgent {
     }
 
     private static let pageStateScript = """
-        (function(){var a=document.activeElement;var d=a?(a.tagName+'|'+(a.getAttribute('aria-label')||a.id||'')+'|'+\
+        (function(){var a=document.activeElement;if(a&&(/^(BODY|BUTTON|A|HTML)$/.test(a.tagName)||\
+        a.getAttribute('role')==='button'||a.getAttribute('role')==='link'))a=null;var d=a?(a.tagName+'|'+(a.getAttribute('aria-label')||a.id||'')+'|'+\
         (a.value||'')+'|'+(a.getAttribute('aria-checked')||a.getAttribute('aria-pressed')||'')):'';\
         var c=document.querySelectorAll('input:checked,[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]').length;\
         return (document.body?document.body.innerText.length:0)+'#'+c+'#'+d;})()
@@ -2628,16 +2810,34 @@ public final class CommandAgent {
             text = sign
         } else if let page = await ScreenControl.readPage(limit: 4000) {
             // Read through Accessibility, which now carries each named control's state ("Notes (switch, off)").
-            text = String(page.hashValue)
+            // Where the keyboard is isn't the page: a clicked button takes the focus whether or not it did anything.
+            text = String(page.split(separator: "\n").filter { !$0.hasPrefix("Keyboard focus") }.joined(separator: "\n").hashValue)
         }
         return PageMark(url: tab.url, title: tab.title, text: text, state: ScreenControl.focusSignature())
     }
 
     /// The page is just as it was (looked at twice, a second apart, in case it was still loading).
     private func pageUnchanged(since before: PageMark) async -> Bool {
-        guard await pageMark() == before else { return false }
+        guard let now = await pageMark() else {
+            host.log("command:   ↳ page check: couldn't read the page afterwards")
+            return false
+        }
+        guard Self.samePage(now, before) else {
+            let what = [now.url != before.url ? "address" : nil, now.title != before.title ? "title" : nil,
+                        now.text != before.text ? "text" : nil, now.state != before.state ? "focus (\(before.state.prefix(40)) → \(now.state.prefix(40)))" : nil]
+            host.log("command:   ↳ page check: changed " + what.compactMap { $0 }.joined(separator: ", "))
+            return false
+        }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
-        return await pageMark() == before
+        guard let again = await pageMark() else { return false }
+        return Self.samePage(again, before)
+    }
+
+    /// The same page: the same address, title and content. The focus counts too, unless all that changed is that the
+    /// clicked button or link now has it (16 Dec: a button that did nothing "changed" the page by taking the focus).
+    nonisolated static func samePage(_ a: PageMark, _ b: PageMark) -> Bool {
+        guard a.url == b.url, a.title == b.title, a.text == b.text else { return false }
+        return a.state == b.state || [a.state, b.state].contains { $0.hasPrefix("button") || $0.hasPrefix("link") }
     }
 
     /// The page read to the very end, for the model: whole when it fits, else read in parts with notes taken on each
@@ -2882,6 +3082,31 @@ public final class CommandAgent {
 
     /// The browser the page tools act in: the one in front, or the one this command opened a page in. Not the
     /// browser you used last: with another app in front, its old page isn't what you mean.
+    /// The window or tab with these words brought to the front: an app by its name, else a browser tab by its title
+    /// or address. Says what it did, or starts "Couldn't" when there's no such window.
+    private func bringForward(_ words: String) async -> String {
+        let want = words.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            .replacingOccurrences(of: #"^(the|my)\s+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+(tab|window|app)$"#, with: "", options: .regularExpression)
+        guard !want.isEmpty else { return "" }
+        if let title = ScreenControl.frontWindowTitle(), title.lowercased().contains(want) { return "" }
+        if browserHere() != nil {
+            let switched = await perform("browser_switch_tab", ["tab": .string(want)])
+            if switched.result.hasPrefix("Switched to") {
+                try? await Task.sleep(nanoseconds: 800_000_000)
+                return switched.result
+            }
+        }
+        if let app = NSWorkspace.shared.runningApplications.first(where: {
+            $0.activationPolicy == .regular && ($0.localizedName ?? "").lowercased() == want
+        }) {
+            app.activate()
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            return "Brought \(app.localizedName ?? want) to the front."
+        }
+        return "Couldn't find a window or tab called “\(words)” to capture: browser_tabs lists the tabs."
+    }
+
     private func browserHere() -> BrowserControl.Browser? {
         if let front = BrowserControl.inFront() { return front }
         if openedPage || lastBrowser != nil { return BrowserControl.running(browserInUse) }
@@ -3195,9 +3420,25 @@ public final class CommandAgent {
     private func screenAfterChange(_ tool: String) async -> String {
         let web: Set<String> = ["open_url", "web_search", "site_search"]
         try? await Task.sleep(nanoseconds: web.contains(tool) ? 2_000_000_000 : 700_000_000)
+        // A file chooser came up (the page's Attach or Upload button was clicked): said plainly, with the one tool
+        // that handles it, before anything else is tried on it. Its files aren't for clicking by sight.
+        if tool != "attach_file", let app = ScreenControl.workingApp(), ScreenControl.fileChooserIsOpen(in: app) {
+            host.log("command: a file chooser is open in \(app.localizedName ?? "the app")")
+            return "\n\nA file chooser is open in \(app.localizedName ?? "the app") now. attach_file with the file's "
+                + "full path chooses the file in it (don't click in it or type a path yourself); press_keys escape "
+                + "closes it without choosing."
+        }
+        // A dialog, alert or system prompt now waits for an answer: said first, with its words and buttons (after an
+        // action it's already been said with the action's result).
+        var dialogNote = ""
+        if tool.isEmpty, let dialog = ActionCheck.blockingDialog() {
+            host.log("command: a \(dialog.system ? "system prompt" : "dialog") is open in \(dialog.app): \(dialog.buttons.joined(separator: ", "))")
+            dialogNote = ActionCheck.dialogNote(dialog)
+        }
+        if !dialogNote.isEmpty, !usingVision { return dialogNote + "\n\nThe screen now:\n" + (await ScreenControl.read()) }
         // Finding its way by screenshots: the next one, so it sees what the click or scroll did.
         if usingVision, ["click_at", "click_on", "scroll_at", "press_keys", "type_text", "hover", "drag"].contains(tool) {
-            return "\n\nThe screen now:\n" + (await see(question: ""))
+            return dialogNote + "\n\nThe screen now:\n" + (await see(question: ""))
         }
         if let refusal = screenRefusal() { return "\n\nThe screen now: \(refusal)" }
         if let browser = BrowserControl.inFront(), await canScript(browser),
@@ -3271,8 +3512,20 @@ public final class CommandAgent {
                 + "open_url for a site."),
             (.apps, "- Mac settings and updates: open_settings (\"check for updates\" → software update); then read_screen "
                 + "and click if the user asked for a specific switch."),
-            (.system, "- System: set_volume, change_volume, mute, brightness, lock_screen, screenshot, media_control (pause or resume a playing video or song, next, previous), set_brightness, set_bluetooth, set_wifi "
+            (.system, "- System: set_volume, change_volume, mute, brightness, lock_screen, media_control (pause or resume a playing video or song, next, previous), set_brightness, set_bluetooth, set_wifi "
                 + "(switch these directly; don't open Settings for them)."),
+            (nil, "- A screenshot of something, to keep or to share: screenshot with window set to words from its tab's "
+                + "or app's title (it's brought to the front first), and hide for what's private on it: one thing per "
+                + "line, in the words it shows (amounts and numbers are matched by their figures), or email addresses, "
+                + "phone numbers, amounts to cover every one of those. A correction (\"you left the amount showing\") "
+                + "means a new screenshot of the SAME window with everything hidden before plus the new items. It saves a picture file and gives "
+                + "its path. Never use run_command screencapture or the screenshot toolbar for this. To put that file "
+                + "(or any file) in a post, message, mail or form: go to where it belongs, read_screen (or browser_read) "
+                + "to find its Attach / Upload / Photo / Media button, then attach_file with the path and button set "
+                + "to that button's words (don't click the button yourself, and never by sight: attach_file presses "
+                + "it and picks the file). Then check the file shows (read_screen or look) before going on. Never type a path into a file chooser, click its files by "
+                + "sight, or press its keys yourself: attach_file does all of that. A result that says a file "
+                + "chooser is open means: attach_file now, or press_keys escape to close it."),
             (.system, "- Shortcuts: list_shortcuts, run_shortcut."),
             (.coding, "- Building or changing software (an app, website, script, API, project; \"create a React app…\"): call "
                 + "build_with_agent with the user's full request. It starts Claude Code or Codex in Terminal to build "
@@ -3328,7 +3581,9 @@ public final class CommandAgent {
                 + "are faster and surer than read_screen. browser_read gives the page's address, full text, fields and "
                 + "links/buttons; browser_click clicks a link or button by its words (\"the first video\": click its "
                 + "title words); browser_type types into a field by its name (submit true to search or send the form); "
-                + "browser_scroll (down, up, top, bottom) for more of the page; browser_tabs and browser_switch_tab; "
+                + "browser_scroll (down, up, top, bottom) for more of the page; browser_tabs lists the open tabs and "
+                + "browser_switch_tab goes to one by words in its title or address (never press cmd+1, cmd+2… to "
+                + "hunt for a tab: list them, then switch by name); "
                 + "media_control pauses or plays the page's video. To summarise a page or answer about all of it: "
                 + "read_whole_page (it reads to the very end for you), then reply from all of it. If a browser tool "
                 + "says it can't work in pages, use read_screen and click."),
@@ -3563,7 +3818,23 @@ public final class CommandAgent {
             tool("set_brightness", "Set the screen brightness to a percentage", ["percent": ("number", "0 to 100")]),
             tool("set_bluetooth", "Turn Bluetooth on or off", ["on": ("boolean", "true for on, false for off")]),
             tool("set_wifi", "Turn Wi-Fi on or off", ["on": ("boolean", "true for on, false for off")]),
-            tool("screenshot", "Open the screenshot toolbar"),
+            tool("screenshot", "Take a screenshot and save it as a picture file: of the window the user is on (bring "
+                 + "the right window or tab to the front first), or of the whole screen. Says where it saved it",
+                 ["of": ("string", "window (the default), screen, or select (macOS's toolbar: the user picks an area)"),
+                  "window": ("string", "optional: the tab or app to capture, by words in its title (\"Gmail\", \"Sarvam\", "
+                             + "\"Notes\"): brought to the front first. Give it whenever what to capture isn't in front"),
+                  "hide": ("string", "optional: what to cover on it because it's private, one whole item per line as "
+                           + "shown (a name, an address, an amount with its figure: ₹1,50,000), never a lone sign or a "
+                           + "single common word (\"₹\", \"credits\"); or: email addresses, phone numbers, amounts")],
+                 required: []),
+            tool("attach_file", "Put a file (a screenshot, a picture, a document) into what's in front: a post, a "
+                 + "message, a mail, a form. Give button, the words on the place's own Attach / Upload / Photo / "
+                 + "Media button: it presses that, and chooses the file in the file chooser that opens. With a file "
+                 + "chooser already open it chooses the file there. With neither, it pastes the file where the "
+                 + "keyboard is (click the post or message box first). Says plainly when nothing was attached",
+                 ["path": ("string", "the file's full path (empty: the screenshot just taken)"),
+                  "button": ("string", "optional: the upload button's words as read_screen or browser_read shows them (Media, Attach files, Add photo)"),
+                  "way": ("string", "optional: chooser or paste, to say which; empty finds out")], required: []),
             tool("list_shortcuts", "List the user's Shortcuts"),
             tool("run_shortcut", "Run one of the user's Shortcuts (asks first)",
                  ["name": ("string", "shortcut name"), "input": ("string", "optional text input")], required: ["name"]),
@@ -3650,7 +3921,9 @@ public final class CommandAgent {
                  ["from": ("string", "top (default) or here (from where it's scrolled to now, e.g. in a chat)")],
                  required: []),
             tool("type_text", "Type text into the front app (optionally into field [n] first; submit presses Return). "
-                 + "Into a text field it's pasted; where the focus isn't one (a grid cell, a game), short text is pressed as keys",
+                 + "Into a text field it's pasted; where the focus isn't one (a grid cell, a game), short text is pressed as keys. "
+                 + "A mention (@Name) is typed key by key and it stops there, so you pick the person or page from the list "
+                 + "that comes up, then type the rest",
                  ["text": ("string", "what to type"), "into": ("number", "field number from read_screen, optional"),
                   "submit": ("boolean", "press Return afterwards")], required: ["text"]),
             tool("press_keys", "Press a key or shortcut in the front app, or several in order (separated by spaces) to "

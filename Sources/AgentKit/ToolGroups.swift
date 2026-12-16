@@ -25,6 +25,8 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
         "open_app", "open_file", "search_files", "open_url", "web_search", "read_screen", "click", "type_text",
         "scroll", "read_everything", "read_document", "look", "click_on", "click_at", "scroll_at", "hover", "drag",
         "press_keys", "wait", "run_command", "reply", "plan", "note", "done", "more_tools",
+        // A picture of what's on screen as a file, and a file put into a post, message or form: one step each.
+        "screenshot", "attach_file",
         // The helpers for hard reasoning, when the user turned them on: a small model's way out of its depth.
         "ask_claude", "ask_codex",
     ]
@@ -34,7 +36,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
         case .apps: return ["quit_app", "hide_app", "find_apps", "list_running_apps", "open_folder", "open_settings"]
         case .system:
             return ["set_volume", "change_volume", "mute", "brightness", "set_brightness", "lock_screen", "media_control",
-                    "set_bluetooth", "set_wifi", "screenshot", "list_shortcuts", "run_shortcut"]
+                    "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut"]
         case .browser:
             return ["site_search", "browser_read", "read_whole_page", "browser_click", "browser_type", "browser_scroll",
                     "browser_tabs", "browser_switch_tab", "browser_back"]
@@ -53,7 +55,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
     public var purpose: String {
         switch self {
         case .apps: return "quit, hide and list apps, open folders, open System Settings"
-        case .system: return "volume, brightness, Wi-Fi, Bluetooth, lock, screenshot, play/pause media, Shortcuts"
+        case .system: return "volume, brightness, Wi-Fi, Bluetooth, lock, play/pause media, Shortcuts"
         case .browser: return "read, click, type and scroll inside web pages, browser tabs, search a site"
         case .text: return "write in an app, paste where the user was typing, the clipboard, replace the selection"
         case .appData: return "calendar, reminders, AppleScript for Mail, Notes, Messages and other apps"

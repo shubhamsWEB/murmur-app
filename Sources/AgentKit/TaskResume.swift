@@ -148,6 +148,30 @@ public enum TaskResume {
 
     /// "Continue", "carry on", "keep going", "finish it", "go on", "read the rest", "aage badho", "jaari rakho",
     /// "aage batao".
+    /// What's said after a question is a request of its own, not its answer: a command of five words or more that
+    /// starts with a doing word and is mostly about things the question didn't mention ("click the Refresh totals
+    /// button on this page" after "Keep clicking OK, or stop here?"). Short replies ("yes", "click OK", "the latest
+    /// one") and ones about what was asked stay answers.
+    public static func isNewRequest(_ utterance: String, question: String) -> Bool {
+        let text = QuickCommands.clean(utterance)
+        let said = text.split(separator: " ").map(String.init)
+        guard said.count >= 5, let first = said.first, !["yes", "no", "ok", "okay", "haan", "nahi", "sure", "please"]
+            .contains(first) else { return false }
+        let verbs: Set<String> = ["open", "click", "take", "search", "find", "close", "go", "switch", "write", "type",
+                                  "send", "play", "show", "read", "copy", "paste", "create", "make", "start", "quit",
+                                  "scroll", "attach", "upload", "download", "set", "turn", "add", "delete", "remove",
+                                  "check", "tell", "what", "who", "when", "where", "how", "summarise", "summarize",
+                                  "translate", "reply", "draft", "book", "call", "schedule", "remind", "save", "post"]
+        guard verbs.contains(first) else { return false }
+        let common: Set<String> = ["this", "that", "the", "on", "in", "to", "for", "and", "with", "page", "button",
+                                   "please", "from", "into", "it", "my", "a", "an", "of", "tab", "window", "app", "now"]
+        let content = said.dropFirst().filter { $0.count >= 3 && !common.contains($0) }
+        guard !content.isEmpty else { return false }
+        let asked = QuickCommands.clean(question)
+        let shared = content.filter { asked.contains($0) }
+        return shared.count * 2 < content.count
+    }
+
     public static func isResume(_ utterance: String) -> Bool {
         let text = QuickCommands.clean(utterance)
         guard text.split(separator: " ").count <= 5 else { return false }   // "continue the story about…" is dictation

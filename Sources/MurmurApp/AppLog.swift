@@ -20,8 +20,23 @@ nonisolated final class AppLog: @unchecked Sendable {
 
     func write(_ message: String) {
         let data = Data("\(Self.timestamp()) \(message)\n".utf8)
-        lock.withLock { file?.write(data) }
+        lock.withLock {
+            file?.write(data)
+            captured?.append(message)
+        }
         FileHandle.standardError.write(data)
+    }
+
+    /// The lines written while a standing-test task runs (StandingTest), kept to check.
+    private var captured: [String]?
+
+    func startCapture() { lock.withLock { captured = [] } }
+
+    func endCapture() -> [String] {
+        lock.withLock {
+            defer { captured = nil }
+            return captured ?? []
+        }
     }
 
     /// Local wall-clock time with milliseconds, e.g. "03:41:07.218".
