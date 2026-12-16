@@ -618,9 +618,18 @@ public enum BrowserControl {
         function run(argv) {
           const app = Application(argv[0]), safari = argv[1] === "safari";
           if (app.windows.length === 0) return "No window open.";
-          const w = app.windows[0];
+          const name = t => safari ? t.name() : t.title();
+          const wins = app.windows();
+          const w = wins[0];
           const current = safari ? w.currentTab.index() : w.activeTabIndex();
-          return w.tabs().map((t, i) => (i + 1) + ". " + (safari ? t.name() : t.title()) + " — " + t.url() + (i + 1 === current ? "  (current)" : "")).join("\n");
+          let out = w.tabs().map((t, i) => (i + 1) + ". " + name(t) + " — " + t.url() + (i + 1 === current ? "  (current)" : "")).join("\n");
+          // Other windows' tabs too, unnumbered: browser_switch_tab finds them by their words.
+          for (let wi = 1; wi < wins.length; wi++) {
+            let tabs = [];
+            try { tabs = wins[wi].tabs(); } catch (e) { continue; }
+            if (tabs.length) out += "\nIn another window:\n" + tabs.map(t => "- " + name(t) + " — " + t.url()).join("\n");
+          }
+          return out;
         }
         """#
         switch await jxa(script, [browser.bundleID, browser.safari ? "safari" : "chromium"]) {
@@ -635,13 +644,26 @@ public enum BrowserControl {
         function run(argv) {
           const app = Application(argv[0]), safari = argv[1] === "safari", want = argv[2].toLowerCase();
           if (app.windows.length === 0) return "No window open.";
-          const w = app.windows[0], tabs = w.tabs();
-          let i = parseInt(want, 10) - 1;
-          if (isNaN(i)) i = tabs.findIndex(t => ((safari ? t.name() : t.title()) + " " + t.url()).toLowerCase().includes(want));
-          if (i < 0 || i >= tabs.length) return "NOT_FOUND";
-          if (safari) w.currentTab = tabs[i]; else w.activeTabIndex = i + 1;
-          app.activate();
-          return "Switched to " + (safari ? tabs[i].name() : tabs[i].title()) + ".";
+          const name = t => safari ? t.name() : t.title();
+          const wins = app.windows();
+          const number = /^\d+$/.test(want.trim()) ? parseInt(want, 10) - 1 : -1;
+          // A number is a tab of the front window; words are looked for in every window's tabs, the front one's
+          // first, every word of them in the title or the address ("linkedin feed" finds "Feed | LinkedIn").
+          const words = want.split(/\s+/).filter(x => x);
+          for (let wi = 0; wi < (number >= 0 ? 1 : wins.length); wi++) {
+            let tabs = [];
+            try { tabs = wins[wi].tabs(); } catch (e) { continue; }
+            const i = number >= 0 ? number : tabs.findIndex(t => {
+              const hay = (name(t) + " " + t.url()).toLowerCase();
+              return hay.includes(want) || words.every(x => hay.includes(x));
+            });
+            if (i < 0 || i >= tabs.length) continue;
+            if (safari) wins[wi].currentTab = tabs[i]; else wins[wi].activeTabIndex = i + 1;
+            if (wi > 0) wins[wi].index = 1;
+            app.activate();
+            return "Switched to " + name(tabs[i]) + ".";
+          }
+          return "NOT_FOUND";
         }
         """#
         switch await jxa(script, [browser.bundleID, browser.safari ? "safari" : "chromium", which]) {

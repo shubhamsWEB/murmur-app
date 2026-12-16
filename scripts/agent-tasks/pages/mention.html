@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Comment</title>
+<body style="font:20px sans-serif;margin:40px">
+<h1>Leave a comment</h1>
+<textarea id="c" aria-label="Comment" rows="4" cols="50"></textarea>
+<ul id="list" style="display:none;border:1px solid #999;width:240px"><li><button onclick="pick()">Priya Raman</button></li></ul>
+<script>
+// Like LinkedIn: the list of people comes up only when the letters after @ are typed, key by key.
+const c = document.getElementById('c'), list = document.getElementById('list');
+c.addEventListener('keyup', () => {
+  if (/(^|\s)@\w+$/.test(c.value)) { list.style.display = 'block'; document.title = 'Comment: mention list shown'; }
+});
+function pick() { c.value = c.value.replace(/@\w+$/, 'Priya Raman'); list.style.display = 'none'; document.title = 'Comment: Priya Raman tagged'; c.focus(); }
+</script>
+</body>

@@ -48,6 +48,19 @@ pub enum Press {
 /// Marks the keys Murmur sends itself (SendInput's `dwExtraInfo`), so the key watcher passes over them and only them.
 pub const OWN_INPUT: usize = 0x4D52_4D52; // "MRMR"
 
+/// Counts the keys the user presses themselves (not Murmur's own, not Escape, which stops a command where it's heard):
+/// a running command sees a change and hands over, as the user's own input comes first (commands/screen.rs).
+static USER_KEYS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn last_user_key() -> u64 {
+    USER_KEYS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[allow(dead_code)]
+fn user_pressed() {
+    USER_KEYS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Combo {
     CtrlWin,
@@ -460,6 +473,9 @@ mod hook {
                 let own = info.dwExtraInfo == OWN_INPUT;
                 if pressed && info.vkCode == ESCAPE && !own {
                     (hooked.on)(Press::Escape);
+                }
+                if pressed && info.vkCode != ESCAPE && !own {
+                    super::user_pressed();
                 }
                 if (pressed || released) && !own {
                     // Kept short: Windows drops a hook that takes too long. `on` only hands the press on.

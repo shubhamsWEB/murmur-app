@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Upload test</title>
+<body style="font:20px sans-serif;margin:40px">
+<h1>Share a file</h1>
+<label>Attach <input id="f" type="file" aria-label="Attach"></label>
+<div id="drop" contenteditable="true" aria-label="Message" style="border:1px solid #999;min-height:80px;margin-top:20px;padding:8px">Write a message</div>
+<script>
+const named = n => { document.title = 'Attached: ' + n; };
+document.getElementById('f').addEventListener('change', e => { if (e.target.files[0]) named(e.target.files[0].name); });
+document.getElementById('drop').addEventListener('paste', e => {
+  const f = e.clipboardData && e.clipboardData.files[0];
+  if (f) { e.preventDefault(); named(f.name); }
+});
+</script>
+</body>

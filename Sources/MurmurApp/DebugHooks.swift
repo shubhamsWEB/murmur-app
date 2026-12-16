@@ -36,6 +36,8 @@ import VoiceKit
 ///                             /Applications; macOS shows a notification)
 ///     -debugQuit YES          quit after that
 ///     -debugWrite BUNDLE      bring that app forward and write in its focused box, as a tap of the key does
+///     -debugTasks FILE        the standing test: every task in FILE through the agent, checked against the real
+///                             apps (StandingTest; scripts/agent-tasks). -debugTasksOnly id,id runs just those
 ///     -debugPauseAfter S / -debugResumeAfter S   press Pause / Resume S seconds after launch
 ///     -debugFolders a:b -debugFoldersAfter S     choose these folders S seconds after launch (as Settings would)
 ///     -debugCodeFolders a:b|off -debugCodeFoldersAfter S   the same for code search's folders ("off" turns it off)
@@ -75,7 +77,7 @@ enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
             || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
     }
@@ -91,6 +93,9 @@ enum DebugHooks {
         }
         if let bundle = defaults.string(forKey: "debugWrite") {
             return write(in: bundle, app)
+        }
+        if let file = defaults.string(forKey: "debugTasks") {
+            return StandingTest.run(file: file, app)
         }
         if let folder = defaults.string(forKey: "debugDictateFiles") {
             return dictateFiles(in: folder, app)

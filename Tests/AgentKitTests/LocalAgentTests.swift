@@ -173,6 +173,21 @@ struct ContextBudgetTests {
         guard case .toolResult(_, _, let last) = out[out.count - 1] else { Issue.record("latest lost"); return }
         #expect(last.hasPrefix("page 30"))
     }
+    /// Left-out steps leave an account: what failed (first) and what was done, with the files they named.
+    @Test func leftOutStepsAreSummarised() {
+        var turns: [RouterTurn] = [.user("post the screenshot")]
+        for n in 1...30 {
+            let failed = n == 4
+            turns += [.assistant(text: "", calls: [RouterCall(id: "c\(n)", name: failed ? "attach_file" : "click", arguments: ["label": .string("Button \(n)")])]),
+                      .toolResult(callID: "c\(n)", name: "", content: failed ? "Couldn't attach: the chooser stayed open" : "Clicked. Saved ~/Desktop/shot\(n).png " + String(repeating: "w", count: 300))]
+        }
+        let out = ContextBudget.fit(turns, fixed: 2000, window: 6000)
+        #expect(ContextBudget.tokens(out) <= 6000 - 2000 - 1500)
+        guard case .user(let first) = out[0] else { Issue.record("request lost"); return }
+        #expect(first.contains("Didn't work"))
+        #expect(first.contains("attach_file(Button 4)"))
+        #expect(first.contains("Done:") && first.contains("~/Desktop/shot"))
+    }
     @Test func hugeLatestPageIsCut() {
         let turns: [RouterTurn] = [.user("summarise this page")] + step(1, page: 60_000)
         let out = ContextBudget.fit(turns, fixed: 3000, window: 8192)

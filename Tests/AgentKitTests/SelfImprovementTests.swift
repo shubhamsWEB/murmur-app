@@ -25,6 +25,23 @@ struct SelfImprovementTests {
         #expect(SelfImprovement.prompt(sim.lessons(for: "reply", app: nil, model: "m")) != nil)
     }
 
+    /// A rule to work the file chooser by hand (Cmd+Shift+G, type the path) fights attach_file: it's never learned,
+    /// and one already saved is retired when the memory loads.
+    @Test func outdatedRulesRetire() throws {
+        let file = temp()
+        let sim = SelfImprovement(file: file)
+        let skipped = sim.learn(proposal("Attach fails", "In the Open dialog press Cmd+Shift+G and type the full path."), request: "attach it", app: "Chrome", model: "m")
+        #expect(skipped.first?.hasPrefix("not learned") == true)
+        #expect(sim.problems.isEmpty)
+        sim.learn(proposal("Attach fails", "Use the upload button first.", words: ["attach"]), request: "attach it", app: nil, model: "m")
+        let saved = try String(contentsOf: file, encoding: .utf8)
+            .replacingOccurrences(of: "Use the upload button first.", with: "Press cmd+shift+g, then type the path and Return.")
+        try saved.write(to: file, atomically: true, encoding: .utf8)
+        let again = SelfImprovement(file: file)
+        #expect(again.lessons(for: "attach the file", app: nil, model: "m").isEmpty)
+        #expect(again.problems[0].attempts[0].retired?.hasPrefix("outdated") == true)
+    }
+
     @Test func testMergeReviseKeepsHistory() {
         let sim = SelfImprovement(file: nil)
         sim.learn(proposal("Finishes before typing the reply", "Rule one."), request: "a", app: nil, model: "m")

@@ -83,6 +83,9 @@ public final class DictationController: ObservableObject {
     }
     private let answerPanel = AnswerPanel()
     private lazy var agent = CommandAgent(host: makeHost())
+    /// The standing test (`-debugTasks`): how its approvals are answered (nil outside it), and the answer shown.
+    private var testApproval: Bool?
+    private var testAnswer: String?
     /// Murmur's log file (set by the app), for "Open Log".
     public var logFile: URL?
     /// Opens Murmur's file search with a query (set by the app).
@@ -1773,11 +1776,26 @@ public final class DictationController: ObservableObject {
 }
 
 extension DictationController {
+    /// The standing test (`-debugTasks FILE`): a command run as if spoken with the command key held, in the app in
+    /// front, its approvals answered as the task says (never a panel). The answer shown, if any, and what it did.
+    public func runTestCommand(_ text: String, approve: Bool) async -> (answer: String?, trace: TaskTrace) {
+        testApproval = approve
+        testAnswer = nil
+        defer { testApproval = nil }
+        lastCommand = text
+        log("command: \"\(text)\" (standing test)")
+        await agent.run(text, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,
+                        explicit: true, editable: false)
+        if hud.isWorking { hud.hide() }
+        return (testAnswer, agent.trace)
+    }
+
     private func makeHost() -> CommandHost {
         var host = CommandHost(
             confirm: { [weak self] title, detail in self?.confirm(title, detail) ?? false },
             showAnswer: { [weak self] text in
                 guard let self else { return }
+                testAnswer = text
                 hud.hide()
                 answerPanel.onPaste = { [weak self] text in self?.pasteIntoPreviousApp(text) }
                 answerPanel.show(text, asked: lastCommand, trace: agent.trace)
@@ -1953,6 +1971,10 @@ extension DictationController {
 
     /// A Murmur dialog for actions that change something. It floats above every window.
     private func confirm(_ title: String, _ detail: String) -> Bool {
+        if let answer = testApproval {
+            log("command: \(title) → \(answer ? "yes" : "no") (standing test)")
+            return answer
+        }
         hud.hide()
         let action = title.hasPrefix("Build") ? "Start Building" : title.hasPrefix("Quit") ? "Quit"
             : title.hasPrefix("Click") ? "Click" : "Go Ahead"
@@ -1964,6 +1986,10 @@ extension DictationController {
 
     /// "Go ahead?" with the choice to allow it for the rest of the task, or always for this kind of action.
     private func approve(_ kind: Permission?, _ title: String, _ detail: String) -> Approval {
+        if let answer = testApproval {
+            log("command: \(title) → \(answer ? "once" : "no") (standing test)")
+            return answer ? .once : .no
+        }
         hud.hide()
         let action = title.hasPrefix("Build") ? "Start Building" : title.hasPrefix("Quit") ? "Quit"
             : title.hasPrefix("Click") ? "Click" : title.hasPrefix("Send") ? "Send" : "Go Ahead"

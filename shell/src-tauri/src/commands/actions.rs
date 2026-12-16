@@ -151,7 +151,7 @@ pub struct Window {
     pub program: String,
 }
 
-fn title_of(hwnd: HWND) -> String {
+pub(crate) fn title_of(hwnd: HWND) -> String {
     unsafe {
         let length = GetWindowTextLengthW(hwnd);
         if length <= 0 {
@@ -163,7 +163,7 @@ fn title_of(hwnd: HWND) -> String {
     }
 }
 
-fn program_of(hwnd: HWND) -> String {
+pub(crate) fn program_of(hwnd: HWND) -> String {
     unsafe {
         let mut pid = 0u32;
         GetWindowThreadProcessId(hwnd, &mut pid);
@@ -226,7 +226,7 @@ pub fn app_name(window: &Window) -> String {
 }
 
 /// The windows of an app asked for by name.
-fn windows_of(name: &str) -> Vec<Window> {
+pub(crate) fn windows_of(name: &str) -> Vec<Window> {
     let asked = name.trim().to_lowercase();
     let asked = asked.trim_start_matches("the ").trim_end_matches(" app");
     let program = places::browser_program(asked).map(|p| p.trim_end_matches(".exe").to_string());
@@ -394,7 +394,7 @@ pub fn open_path(path: &str) -> Result<(), String> {
 
 // MARK: Keys
 
-fn key_event(code: u16, up: bool) -> INPUT {
+pub(crate) fn key_event(code: u16, up: bool) -> INPUT {
     // The keys that sit apart from the number pad say so, or Windows takes them for the pad's.
     let extended = matches!(code, 0x21..=0x28 | 0x2D | 0x2E | 0x5B | 0x5C | 0xA3 | 0xA5);
     let mut flags = if up { KEYEVENTF_KEYUP } else { 0 };
@@ -405,12 +405,12 @@ fn key_event(code: u16, up: bool) -> INPUT {
         dwExtraInfo: crate::dictation::keys::OWN_INPUT } } }
 }
 
-fn send(inputs: &[INPUT]) {
+pub(crate) fn send(inputs: &[INPUT]) {
     unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
 }
 
 /// Presses keys together: each down in order, then up in reverse.
-fn chord(codes: &[u16]) {
+pub(crate) fn chord(codes: &[u16]) {
     let mut inputs: Vec<INPUT> = codes.iter().map(|c| key_event(*c, false)).collect();
     inputs.extend(codes.iter().rev().map(|c| key_event(*c, true)));
     send(&inputs);
@@ -534,15 +534,6 @@ pub fn lock_screen() -> String {
     if ok { "Locked the PC.".into() } else { "Couldn't lock the PC.".into() }
 }
 
-pub fn screenshot() -> String {
-    match shell_open("ms-screenclip:", None) {
-        Ok(()) => "Opened the screenshot tool: choose what to capture.".into(),
-        Err(_) => {
-            chord(&[0x5B, 0x10, b'S' as u16]);
-            "Opened the screenshot tool (Windows + Shift + S).".into()
-        }
-    }
-}
 
 // MARK: The clipboard
 

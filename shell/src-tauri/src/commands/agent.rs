@@ -10,8 +10,10 @@ use serde_json::{Map, Value};
 use std::time::{Duration, Instant};
 
 /// Steps a command may take, and how long it may run.
-const MAX_STEPS: usize = 16;
-const TIME_CAP: Duration = Duration::from_secs(240);
+const MAX_STEPS: usize = 30;
+const TIME_CAP: Duration = Duration::from_secs(360);
+/// The latest steps a long task keeps whole; older ones become a short account of what they did and what failed.
+const KEEP_STEPS: usize = 12;
 
 /// A model that can call tools, asked one step at a time from this (plain) thread.
 pub trait Model {
@@ -99,6 +101,19 @@ pub trait Host {
     /// The PC's own tools (apps, places, the web, sound, the screen, keys, the clipboard). `browser`: the one to use
     /// for web pages, if one was named or chosen.
     fn act(&mut self, tool: &str, call: &Call, browser: Option<&str>) -> Outcome;
+    /// What's on screen, in brief (the same before and after an action: it changed nothing). None where it can't tell.
+    fn screen_mark(&mut self) -> Option<String> {
+        None
+    }
+    /// A dialog in front that waits for an answer, in words for the model.
+    fn dialog_note(&mut self) -> Option<String> {
+        None
+    }
+    /// Whether the user has clicked or typed themselves since the command started: then it stops (their input
+    /// always comes first, as OpenAI's Skydive does).
+    fn user_took_over(&self) -> bool {
+        false
+    }
 }
 
 struct HostApps<'a>(&'a dyn Host);
@@ -146,13 +161,15 @@ pub struct Agent<'a> {
     steps: Vec<(String, String, bool)>,
     sent_back: Vec<String>,
     used_model: bool,
+    /// How it ended when it didn't finish (stopped, ran out of steps or time), for the next command to go on from.
+    ending: Option<String>,
 }
 
 impl<'a> Agent<'a> {
     pub fn new(host: &'a mut dyn Host, memory: &'a Memory, model: &'a dyn Model, local: &'a dyn Model) -> Agent<'a> {
         Agent { host, memory, model, local, utterance: String::new(), prefs: Preferences::default(), did: Vec::new(),
                 answer: None, offered: Vec::new(), awaiting_pick: false, browser: None, stopped: false, lessons: None,
-                steps: Vec::new(), sent_back: Vec::new(), used_model: false }
+                steps: Vec::new(), sent_back: Vec::new(), used_model: false, ending: None }
     }
 
     /// Rules learned from earlier mistakes, given to the model with its instructions.
@@ -184,6 +201,12 @@ impl<'a> Agent<'a> {
         if !self.stopped && self.host.stopped() {
             self.stopped = true;
             self.host.log(&format!("command: stopped {at}"));
+        }
+        if !self.stopped && self.host.user_took_over() {
+            self.stopped = true;
+            self.ending = Some("stopped: the user took over".into());
+            self.host.log(&format!("command: the user clicked or typed; they've taken over ({at})"));
+            self.host.progress("You took over, so I stopped.");
         }
         self.stopped
     }
@@ -282,7 +305,10 @@ impl<'a> Agent<'a> {
 
     fn finish(&mut self, app: &str) {
         let did = std::mem::take(&mut self.did);
-        self.memory.record(&self.utterance, app, &did, self.answer.as_deref());
+        if self.stopped && self.ending.is_none() {
+            self.ending = Some("stopped by the user".into());
+        }
+        self.memory.record_ending(&self.utterance, app, &did, self.answer.as_deref(), self.ending.as_deref());
     }
 
     fn browser_opened(&self) -> bool {
@@ -375,6 +401,7 @@ impl<'a> Agent<'a> {
             }
             if began.elapsed() > TIME_CAP {
                 self.sent_back.push("ran out of time before finishing".into());
+                self.ending = Some("ran out of time before finishing".into());
                 self.host.log(&format!("command: stopped at step {} ({} s)", step + 1, began.elapsed().as_secs()));
                 self.wrap_up(model, &system, &turns, &tools);
                 return;
@@ -499,7 +526,27 @@ impl<'a> Agent<'a> {
                 if !tools::OPENING_TOOLS.contains(&call.name.as_str()) {
                     did_more_than_open = true;
                 }
-                let outcome = self.execute(call, true);
+                // Any action on the screen: what's there before it, to say plainly when it did nothing.
+                let checked = super::screen::CHECKED.contains(&call.name.as_str())
+                    && !(call.name == "press_keys" && super::screen::quiet_keys(&call.text("keys")));
+                let before = if checked { self.host.screen_mark() } else { None };
+                let mut outcome = self.execute(call, true);
+                if !outcome.finished && !super::improve::failed(&outcome.result) {
+                    if let Some(before) = before {
+                        std::thread::sleep(Duration::from_millis(450));
+                        if self.host.screen_mark().as_deref() == Some(before.as_str()) {
+                            self.host.log(&format!("command:   ↳ nothing visible changed after {}", call.name));
+                            outcome.result += &super::screen::unchanged_note(&call.name);
+                        }
+                    }
+                }
+                // A dialog that now waits for an answer: said with its words and buttons.
+                if !outcome.finished && super::screen::ACTING.contains(&call.name.as_str()) {
+                    if let Some(note) = self.host.dialog_note() {
+                        self.host.log("command:   ↳ a dialog is open and waits for an answer");
+                        outcome.result += &note;
+                    }
+                }
                 if outcome.finished {
                     // "my PAN card and my resume": one opened, another part may still wait.
                     let more = reply.calls[index + 1..].iter().any(|c| c.name != "done" && c.name != "reply");
@@ -532,6 +579,7 @@ impl<'a> Agent<'a> {
             last_signature = signature;
             if repeats >= 2 {
                 self.sent_back.push("went round in circles (the same step three times)".into());
+                self.ending = Some("got stuck repeating a step".into());
                 self.host.log("command: the same step three times; stopping");
                 self.wrap_up(model, &system, &turns, &tools);
                 return;
@@ -543,6 +591,7 @@ impl<'a> Agent<'a> {
             self.host.progress(&format!("Working… (step {})", step + 2));
         }
         self.sent_back.push(format!("ran out of steps ({MAX_STEPS})"));
+        self.ending = Some(format!("ran out of steps ({MAX_STEPS}) before finishing"));
         self.host.log(&format!("command: stopped after {MAX_STEPS} steps"));
         self.wrap_up(model, &system, &turns, &tools);
     }
@@ -702,6 +751,23 @@ impl<'a> Agent<'a> {
                 }
                 outcome
             }
+            "click" => {
+                // A click that sends, deletes, pays or posts asks first, unless the user said to do just that.
+                let label = text("label");
+                if risky(&label) && !says_to_send(&self.utterance) && !self.host.confirm(&format!("Click “{}”?", ai::cut(&label, 60)),
+                    &format!("Murmur is about to click “{label}” for: {}", ai::cut(&self.utterance, 200))) {
+                    return (Outcome::ended(format!("The user chose not to click “{label}”.")), None);
+                }
+                self.host.act("click", call, None)
+            }
+            "attach_file" => {
+                let path = text("path");
+                if !self.host.confirm("Attach this file?", &format!("{path}\n\nfor: {}", ai::cut(&self.utterance, 200))) {
+                    return (Outcome::ended("The user chose not to attach it."), None);
+                }
+                self.host.progress("Attaching the file…");
+                self.host.act("attach_file", call, None)
+            }
             "done" => Outcome::ended("ok"),
             _ => {
                 let browser = self.browser.clone();
@@ -788,14 +854,35 @@ pub fn question_in(reply: &str) -> Option<&str> {
     asking.is_match(&opening.trim().to_lowercase()).then_some(text)
 }
 
+/// Words on a button that send, delete, pay or post: clicking one asks you first.
+pub fn risky(label: &str) -> bool {
+    let words = ["send", "delete", "remove", "buy", "purchase", "pay", "place order", "checkout", "check out", "post",
+                 "publish", "submit", "transfer", "unsubscribe", "sign out", "log out", "confirm", "book", "reply all",
+                 "share", "tweet", "trash", "discard", "allow", "authorize", "authorise", "approve", "accept", "connect",
+                 "upload", "merge", "install", "uninstall", "yes"];
+    let label = format!(" {} ", label.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
+        .collect::<Vec<_>>().join(" "));
+    words.iter().any(|w| label.contains(&format!(" {w} ")))
+}
+
+/// The user's own words said to send or post what's written ("… and send it", "post this"): then the button that does
+/// it doesn't ask again.
+pub fn says_to_send(utterance: &str) -> bool {
+    let said = utterance.to_lowercase();
+    ["post it", "post this", "post that", "and post", "then post", "send it", "send this", "send that", "and send",
+     "then send", "submit", "publish", "tweet it", "hit send", "press send"].iter().any(|w| said.contains(w))
+}
+
 fn result(call: &Call, content: &str) -> Turn {
     Turn::ToolResult { id: call.id.clone(), name: call.name.clone(), content: content.to_string() }
 }
 
 /// Long results (a clipboard, recalled history) slow every later step: keep the latest two in full, cut older ones.
+/// A long task keeps its request and latest steps whole, and the steps before as a short account: what was done, what
+/// didn't work, and the files (Anthropic's compaction keeps decisions and unresolved problems; Manus keeps failures).
 pub fn compacted(turns: &[Turn]) -> Vec<Turn> {
     let mut keep = 2;
-    let mut out = turns.to_vec();
+    let mut out = summarised(turns);
     for turn in out.iter_mut().rev() {
         if let Turn::ToolResult { content, .. } = turn {
             if content.chars().count() > 1200 {
@@ -807,6 +894,72 @@ pub fn compacted(turns: &[Turn]) -> Vec<Turn> {
             }
         }
     }
+    out
+}
+
+fn summarised(turns: &[Turn]) -> Vec<Turn> {
+    let starts: Vec<usize> = turns.iter().enumerate().filter(|(_, t)| matches!(t, Turn::Assistant { .. })).map(|(i, _)| i).collect();
+    if starts.len() <= KEEP_STEPS + 2 {
+        return turns.to_vec();
+    }
+    let cut = starts[starts.len() - KEEP_STEPS];
+    let head: Vec<Turn> = turns[..starts[0]].to_vec();
+    let mut tools: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let (mut done, mut failed, mut files) = (Vec::new(), Vec::new(), Vec::new());
+    for turn in &turns[starts[0]..cut] {
+        match turn {
+            Turn::Assistant { calls, .. } => {
+                for call in calls {
+                    let main = ["label", "text", "title", "url", "query", "name", "path", "app", "keys"].iter()
+                        .map(|k| call.text(k)).find(|v| !v.trim().is_empty()).unwrap_or_default();
+                    tools.insert(call.id.clone(), if main.is_empty() { call.name.clone() } else {
+                        format!("{}({})", call.name, ai::cut(main.trim(), 60)) });
+                }
+            }
+            Turn::ToolResult { id, name, content } => {
+                let what = tools.get(id).cloned().unwrap_or_else(|| name.clone());
+                let first = content.lines().next().unwrap_or_default();
+                let line = format!("{what} → {}", ai::cut(first, 110));
+                if super::improve::failed(content) || content.contains("Nothing visible changed") || content.contains("NOT covered") {
+                    failed.push(line);
+                } else {
+                    done.push(line);
+                }
+                for word in content.split_whitespace() {
+                    let word = word.trim_matches(|c: char| ",.\"'()".contains(c));
+                    if (word.contains(":\\") || word.starts_with("http")) && !files.contains(&word.to_string()) {
+                        files.push(word.to_string());
+                    }
+                }
+            }
+            Turn::User(_) => {}
+        }
+    }
+    let mut lines = vec!["(Earlier steps, left out to keep this short. What they did:".to_string()];
+    if !failed.is_empty() {
+        lines.push("Didn't work (don't repeat these the same way):".into());
+        lines.extend(failed.iter().rev().take(8).rev().map(|l| format!("- {l}")));
+    }
+    if !done.is_empty() {
+        lines.push("Done:".into());
+        if done.len() > 12 {
+            lines.push(format!("- … {} earlier", done.len() - 12));
+        }
+        lines.extend(done.iter().skip(done.len().saturating_sub(12)).map(|l| format!("- {l}")));
+    }
+    if !files.is_empty() {
+        lines.push(format!("Files and pages: {}", files.iter().rev().take(6).rev().cloned().collect::<Vec<_>>().join(", ")));
+    }
+    lines.push("Go on from the latest steps below.)".into());
+    let mut out = head;
+    match out.last_mut() {
+        Some(Turn::User(text)) => {
+            text.push_str("\n\n");
+            text.push_str(&lines.join("\n"));
+        }
+        _ => out.push(Turn::User(lines.join("\n"))),
+    }
+    out.extend_from_slice(&turns[cut..]);
     out
 }
 
@@ -1061,6 +1214,35 @@ mod tests {
         assert!(host.did[0].starts_with("open_app"));
         assert!(model.seen.borrow().is_empty());
         assert_eq!(memory.recent(5)[0].said, "open spotify");
+    }
+
+    #[test]
+    fn long_tasks_keep_an_account_of_earlier_steps() {
+        let mut turns = vec![Turn::User("post the screenshot on linkedin".into())];
+        for n in 0..20 {
+            let call = Call { id: format!("c{n}"), name: if n == 3 { "attach_file".into() } else { "click".into() },
+                              arguments: json!({"label": format!("Button {n}"), "path": "C:\\Users\\me\\shot.png"}).as_object().unwrap().clone() };
+            turns.push(Turn::Assistant { text: String::new(), calls: vec![call] });
+            let content = if n == 3 { "Nothing was attached: no file chooser opened.".to_string() } else { format!("Clicked button \"Button {n}\".") };
+            turns.push(Turn::ToolResult { id: format!("c{n}"), name: "click".into(), content });
+        }
+        let out = compacted(&turns);
+        assert_eq!(out.iter().filter(|t| matches!(t, Turn::Assistant { .. })).count(), KEEP_STEPS);
+        let Turn::User(first) = &out[0] else { panic!("the request first") };
+        assert!(first.starts_with("post the screenshot"));
+        assert!(first.contains("Didn't work") && first.contains("attach_file(Button 3)"));
+        assert!(matches!(out[1], Turn::Assistant { .. }));
+        assert_eq!(compacted(&turns[..9]).len(), 9);
+    }
+
+    #[test]
+    fn risky_clicks_ask_first() {
+        assert!(risky("Send"));
+        assert!(risky("Post now"));
+        assert!(!risky("Sender details"));
+        assert!(!risky("Add media"));
+        assert!(says_to_send("write hello to Priya and send it"));
+        assert!(!says_to_send("open this post"));
     }
 
     #[test]

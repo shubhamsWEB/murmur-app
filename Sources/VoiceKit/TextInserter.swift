@@ -82,6 +82,9 @@ public enum TextInserter {
         let up = CGEvent(keyboardEventSource: source, virtualKey: v, keyDown: false)
         down?.flags = .maskCommand
         up?.flags = .maskCommand
+        // Murmur's own mark (AgentKit's Pointer.eventMark): its paste isn't the user taking over a running command.
+        down?.setIntegerValueField(.eventSourceUserData, value: 0x4D55_524D)
+        up?.setIntegerValueField(.eventSourceUserData, value: 0x4D55_524D)
         down?.post(tap: .cgAnnotatedSessionEventTap)
         up?.post(tap: .cgAnnotatedSessionEventTap)
     }
