@@ -297,7 +297,7 @@ public enum QuickCommands {
                     // taken as quitting an app called "this textedit document"). The model closes it, and sees any
                     // "Save changes?" that comes up.
                     if action.tool == "quit_app",
-                       name.range(of: #"^(this|that|these|those|my|current)|(window|windows|tab|tabs|document|documents|doc|file|files|dialog|popup|page|sheet)$"#,
+                       name.range(of: #"^(this|that|these|those|my|current)\b|\b(window|windows|tab|tabs|document|documents|doc|file|files|dialog|popup|page|sheet)$"#,
                                   options: [.regularExpression, .caseInsensitive]) != nil { return nil }
                     if name.split(separator: " ").count > 4 { return nil }
                 }
