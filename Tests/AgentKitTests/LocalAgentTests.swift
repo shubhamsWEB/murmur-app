@@ -407,6 +407,9 @@ struct PDFTextTests {
         #expect(QuickCommands.parseAll("find the cheapest airpods pro on amazon and flipkart and tell me the difference") == nil)
         #expect(QuickCommands.parseAll("find three good open source alternatives to wispr flow, compare them in a table and save it in notes") == nil)
         #expect(QuickCommands.parseAll("search my files for the lease and then summarise it") == nil)
+        // A window or document to close isn't an app to quit.
+        #expect(QuickCommands.parseAll("close this TextEdit document") == nil)
+        #expect(QuickCommands.parseAll("close the tab") == nil)
         // Any verb, not only the listed ones.
         #expect(QuickCommands.parseAll("find the invoice and pass it to rohan") == nil)
         #expect(QuickCommands.parseAll("find my resume and also attach it to the email") == nil)

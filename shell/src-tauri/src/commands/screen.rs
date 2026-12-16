@@ -49,6 +49,15 @@ pub fn dialog_note(dialog: &Dialog) -> String {
             dialog.buttons.iter().map(|b| format!("[{b}]")).collect::<Vec<_>>().join(" "))
 }
 
+/// Nothing visible changed between two marks: the same window and controls, and the same focus, unless all that
+/// changed is that the clicked button or link now has it (it takes the focus whether or not it did anything).
+pub fn same_mark(before: &str, after: &str) -> bool {
+    let (Some((window_a, focus_a)), Some((window_b, focus_b))) = (before.split_once('\t'), after.split_once('\t')) else {
+        return before == after;
+    };
+    window_a == window_b && (focus_a == focus_b || focus_b.starts_with("pressable") || focus_a.starts_with("pressable"))
+}
+
 /// "Thrilled to join @Sarvam AI's program": a mention brings up a list of people and pages only when its letters are
 /// typed one by one (pasted, it stays plain text, 16 Dec). The text up to the end of the first mention's name, and
 /// what's left after it.
@@ -472,34 +481,38 @@ mod win {
 
     // MARK: Did anything change
 
-    /// What's on screen, briefly: the window in front, what has the keyboard (and its text), and the controls of the
-    /// window, hashed. The same before and after an action: nothing visible changed.
+    /// What's on screen, briefly: the window in front and its controls, hashed, then (after a tab) what has the
+    /// keyboard, with its text, and whether that's a button or link. Compared with `same_mark`.
     pub fn mark() -> Option<String> {
         let automation = automation()?;
         let hwnd = front_hwnd();
-        let mut hasher = DefaultHasher::new();
-        let focus = unsafe { automation.GetFocusedElement() }.ok();
-        if let Some(focus) = &focus {
+        let mut window = DefaultHasher::new();
+        if let Some(root) = element_of(&automation, hwnd) {
+            for node in nodes(&automation, &root, 1500) {
+                node.name.hash(&mut window);
+                node.kind.0.hash(&mut window);
+                node.offscreen.hash(&mut window);
+            }
+        }
+        let mut focused = DefaultHasher::new();
+        let mut pressable = false;
+        if let Ok(focus) = unsafe { automation.GetFocusedElement() } {
             unsafe {
-                focus.CurrentName().map(|n| n.to_string()).unwrap_or_default().hash(&mut hasher);
+                let kind = focus.CurrentControlType().unwrap_or_default();
+                pressable = kind == UIA_ButtonControlTypeId || kind == UIA_HyperlinkControlTypeId;
+                focus.CurrentName().map(|n| n.to_string()).unwrap_or_default().hash(&mut focused);
                 if let Ok(pattern) = focus.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId) {
-                    pattern.CurrentValue().map(|v| v.to_string()).unwrap_or_default().hash(&mut hasher);
+                    pattern.CurrentValue().map(|v| v.to_string()).unwrap_or_default().hash(&mut focused);
                 }
                 if let Ok(pattern) = focus.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) {
                     if let Ok(range) = pattern.DocumentRange() {
-                        range.GetText(4000).map(|t| t.to_string()).unwrap_or_default().hash(&mut hasher);
+                        range.GetText(4000).map(|t| t.to_string()).unwrap_or_default().hash(&mut focused);
                     }
                 }
             }
         }
-        if let Some(root) = element_of(&automation, hwnd) {
-            for node in nodes(&automation, &root, 1500) {
-                node.name.hash(&mut hasher);
-                node.kind.0.hash(&mut hasher);
-                node.offscreen.hash(&mut hasher);
-            }
-        }
-        Some(format!("{:?}|{}|{}", hwnd, actions::title_of(hwnd), hasher.finish()))
+        Some(format!("{:?}|{}|{}\t{}|{}", hwnd, actions::title_of(hwnd), window.finish(),
+                     if pressable { "pressable" } else { "other" }, focused.finish()))
     }
 
     // MARK: Dialogs
@@ -982,6 +995,14 @@ mod tests {
         assert!(tab_matches("Sarvam Dashboard - Google Chrome", "the sarvam tab"));
         assert!(!tab_matches("Gmail - Inbox", "the sarvam tab"));
         assert!(!tab_matches("Anything", "the tab"));
+    }
+
+    #[test]
+    fn a_button_taking_the_focus_is_no_change() {
+        assert!(same_mark("w|t|1\tother|5", "w|t|1\tpressable|9"));
+        assert!(same_mark("w|t|1\tother|5", "w|t|1\tother|5"));
+        assert!(!same_mark("w|t|1\tother|5", "w|t|1\tother|6"));
+        assert!(!same_mark("w|t|1\tother|5", "w|t|2\tpressable|9"));
     }
 
     #[test]

@@ -285,6 +285,16 @@ pub fn parse(utterance: &str, apps: &dyn Apps) -> Option<Action> {
             if found.tool == "open_app" && !apps.resolves(&name) {
                 return None;
             }
+            // "close this Notepad document", "close the tab": a window or document, not an app to quit; the model
+            // closes it and sees any "Save changes?" that comes up.
+            let lower = name.to_lowercase();
+            let first = lower.split_whitespace().next().unwrap_or_default();
+            let last = lower.split_whitespace().last().unwrap_or_default();
+            if found.tool == "quit_app" && (["this", "that", "these", "those", "my", "current"].contains(&first)
+                || ["window", "windows", "tab", "tabs", "document", "documents", "doc", "file", "files", "dialog", "popup",
+                    "page", "sheet"].contains(&last)) {
+                return None;
+            }
             if name.split_whitespace().count() > 4 {
                 return None;
             }
@@ -335,6 +345,8 @@ mod tests {
         assert_eq!(tool("open spotify"), Some("open_app".into()), "the app, when it's installed");
         assert_eq!(arg("go to github dot com", "url"), "github.com");
         assert_eq!(one("quit spotify"), Some(("quit_app".into(), vec![("name".into(), "spotify".into())])));
+        assert_eq!(one("close this notepad document"), None);
+        assert_eq!(one("close the tab"), None);
         assert_eq!(tool("minimise chrome"), Some("hide_app".into()));
     }
 

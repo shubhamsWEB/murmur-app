@@ -293,6 +293,12 @@ public enum QuickCommands {
                     // "open notes and write a list": more than opening an app; the router does the whole thing.
                     if name.range(of: #"\b(and|then|to|with|about)\b"#, options: .regularExpression) != nil { return nil }
                     if action.tool == "open_app", AppCatalog.shared.resolve(name) == nil { return nil }
+                    // "close this TextEdit document", "close the tab": a window or document, not the app (16 Dec:
+                    // taken as quitting an app called "this textedit document"). The model closes it, and sees any
+                    // "Save changes?" that comes up.
+                    if action.tool == "quit_app",
+                       name.range(of: #"^(this|that|these|those|my|current)|(window|windows|tab|tabs|document|documents|doc|file|files|dialog|popup|page|sheet)$"#,
+                                  options: [.regularExpression, .caseInsensitive]) != nil { return nil }
                     if name.split(separator: " ").count > 4 { return nil }
                 }
                 return action

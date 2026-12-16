@@ -1440,7 +1440,7 @@ public final class CommandAgent {
                 if let screenBefore, !outcome.finished, !TaskHealth.isFailure(outcome.result),
                    !outcome.result.contains("nothing where the keyboard focus is") {
                     try? await Task.sleep(nanoseconds: 450_000_000)
-                    if ActionCheck.mark() == screenBefore {
+                    if ActionCheck.same(ActionCheck.mark(), screenBefore) {
                         unchanged = true
                         host.log("command:   ↳ nothing visible changed after \(call.name)")
                         outcome = Outcome(result: outcome.result + ActionCheck.unchangedNote(call.name),
@@ -2772,7 +2772,8 @@ public final class CommandAgent {
     }
 
     private static let pageStateScript = """
-        (function(){var a=document.activeElement;var d=a?(a.tagName+'|'+(a.getAttribute('aria-label')||a.id||'')+'|'+\
+        (function(){var a=document.activeElement;if(a&&(/^(BODY|BUTTON|A|HTML)$/.test(a.tagName)||\
+        a.getAttribute('role')==='button'||a.getAttribute('role')==='link'))a=null;var d=a?(a.tagName+'|'+(a.getAttribute('aria-label')||a.id||'')+'|'+\
         (a.value||'')+'|'+(a.getAttribute('aria-checked')||a.getAttribute('aria-pressed')||'')):'';\
         var c=document.querySelectorAll('input:checked,[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"]').length;\
         return (document.body?document.body.innerText.length:0)+'#'+c+'#'+d;})()
@@ -2787,16 +2788,25 @@ public final class CommandAgent {
             text = sign
         } else if let page = await ScreenControl.readPage(limit: 4000) {
             // Read through Accessibility, which now carries each named control's state ("Notes (switch, off)").
-            text = String(page.hashValue)
+            // Where the keyboard is isn't the page: a clicked button takes the focus whether or not it did anything.
+            text = String(page.split(separator: "\n").filter { !$0.hasPrefix("Keyboard focus") }.joined(separator: "\n").hashValue)
         }
         return PageMark(url: tab.url, title: tab.title, text: text, state: ScreenControl.focusSignature())
     }
 
     /// The page is just as it was (looked at twice, a second apart, in case it was still loading).
     private func pageUnchanged(since before: PageMark) async -> Bool {
-        guard await pageMark() == before else { return false }
+        guard let now = await pageMark(), Self.samePage(now, before) else { return false }
         try? await Task.sleep(nanoseconds: 1_000_000_000)
-        return await pageMark() == before
+        guard let again = await pageMark() else { return false }
+        return Self.samePage(again, before)
+    }
+
+    /// The same page: the same address, title and content. The focus counts too, unless all that changed is that the
+    /// clicked button or link now has it (16 Dec: a button that did nothing "changed" the page by taking the focus).
+    nonisolated static func samePage(_ a: PageMark, _ b: PageMark) -> Bool {
+        guard a.url == b.url, a.title == b.title, a.text == b.text else { return false }
+        return a.state == b.state || [a.state, b.state].contains { $0.hasPrefix("button") || $0.hasPrefix("link") }
     }
 
     /// The page read to the very end, for the model: whole when it fits, else read in parts with notes taken on each

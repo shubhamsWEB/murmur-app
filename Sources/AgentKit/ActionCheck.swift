@@ -44,6 +44,14 @@ public enum ActionCheck {
             windows: windows.count, content: hasher.finalize())
     }
 
+    /// Nothing visible changed between two marks. The focus counts too, unless all that changed is that the clicked
+    /// button or link now has it (a button that did nothing still takes the focus).
+    static func same(_ a: Mark?, _ b: Mark?) -> Bool {
+        guard let a, let b else { return false }
+        guard a.app == b.app, a.window == b.window, a.windows == b.windows, a.content == b.content else { return false }
+        return a.focus == b.focus || [a.focus, b.focus].contains { $0.hasPrefix("button") || $0.hasPrefix("link") }
+    }
+
     /// The actions on the screen whose effect is checked. (Pages are checked by their own address and title.)
     static let checked: Set<String> = ["click", "click_at", "click_on", "press_keys", "type_text", "drag", "scroll_at"]
 
@@ -92,17 +100,40 @@ public enum ActionCheck {
         let root = AXUIElementCreateApplication(app.processIdentifier)
         var windows = (ScreenControl.value(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
         if let focused = ScreenControl.focusedWindow(of: app) { windows.insert(focused, at: 0) }
+        let name = app.localizedName ?? "the app"
         for window in windows.prefix(5) {
             if let sheet = ScreenControl.children(window).first(where: { ScreenControl.string($0, kAXRoleAttribute) == "AXSheet" }) {
-                return describe(sheet, app: app.localizedName ?? "the app", system: false)
+                return describe(sheet, app: name, system: false)
             }
             let subrole = ScreenControl.string(window, kAXSubroleAttribute) ?? ""
-            if ["AXDialog", "AXSystemDialog"].contains(subrole) {
-                return describe(window, app: app.localizedName ?? "the app", system: false)
+            if dialogRoles.contains(subrole) {
+                return describe(window, app: name, system: false)
+            }
+        }
+        // A dialog drawn inside the window: Chrome's "Continue to the next step?" from a page's confirm() is a group
+        // in its window, not a sheet (16 Dec: clicked OK on it unawares). Pages' own popups, inside the web area,
+        // aren't looked for: sites call all sorts of things dialogs.
+        if let window = windows.first {
+            var queue: [(AXUIElement, Int)] = [(window, 0)]
+            var seen = 0
+            while !queue.isEmpty, seen < 500 {
+                let (node, depth) = queue.removeFirst()
+                seen += 1
+                let role = ScreenControl.string(node, kAXRoleAttribute) ?? ""
+                if role == "AXWebArea" { continue }
+                let subrole = ScreenControl.string(node, kAXSubroleAttribute) ?? ""
+                let modal = (ScreenControl.value(node, "AXModal") as? Bool) == true
+                if depth > 0, role == "AXSheet" || dialogRoles.contains(subrole) || modal,
+                   let dialog = describe(node, app: name, system: false) {
+                    return dialog
+                }
+                if depth < 10 { queue += ScreenControl.children(node).map { ($0, depth + 1) } }
             }
         }
         return nil
     }
+
+    static let dialogRoles: Set<String> = ["AXDialog", "AXSystemDialog", "AXApplicationDialog", "AXApplicationAlertDialog"]
 
     private static func describe(_ panel: AXUIElement, app: String, system: Bool) -> Dialog? {
         var texts: [String] = []

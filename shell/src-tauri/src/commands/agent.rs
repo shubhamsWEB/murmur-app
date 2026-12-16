@@ -534,7 +534,7 @@ impl<'a> Agent<'a> {
                 if !outcome.finished && !super::improve::failed(&outcome.result) {
                     if let Some(before) = before {
                         std::thread::sleep(Duration::from_millis(450));
-                        if self.host.screen_mark().as_deref() == Some(before.as_str()) {
+                        if self.host.screen_mark().is_some_and(|after| super::screen::same_mark(&before, &after)) {
                             self.host.log(&format!("command:   ↳ nothing visible changed after {}", call.name));
                             outcome.result += &super::screen::unchanged_note(&call.name);
                         }
