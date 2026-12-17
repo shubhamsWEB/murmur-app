@@ -6,20 +6,17 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.9.11</title>
-      <pubDate>Wed, 16 Dec 2026 08:01:58 +0000</pubDate>
-      <sparkle:version>37</sparkle:version>
-      <sparkle:shortVersionString>1.9.11</sparkle:shortVersionString>
+      <title>Murmur 1.10.1</title>
+      <pubDate>Thu, 17 Dec 2026 20:45:54 +0000</pubDate>
+      <sparkle:version>39</sparkle:version>
+      <sparkle:shortVersionString>1.10.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Commands that check their own work, on Mac and Windows</h3>
-<p><b>Screenshots you can share.</b> Ask Murmur to take a screenshot of a window or the whole screen and it saves a file, as macOS and Windows do. Name what to keep private, like an amount, an email address or a phone number, and Murmur covers it before saving. Then it reads the picture again and tells you if anything it was asked to hide can still be read. Ask it to attach the screenshot, or any file, and Murmur uses the page's own attach button and file chooser.</p>
-<p><b>It says when something didn't work.</b> After every click, key press or typed text, Murmur looks at the screen again. If nothing changed, the model is told so and tries another way, instead of reporting a step done that never happened.</p>
-<p><b>Dialogs are read, not guessed at.</b> When a "Save changes?" box, an alert or a permission prompt comes up, Murmur reads its words and buttons. It answers one only as your request clearly means, and asks you before anything that grants access, deletes, sends or pays.</p>
-<p><b>Your click or key press comes first.</b> Move in while a command is working, by clicking or typing, and it stops and hands the screen back to you. Esc still stops it too.</p>
-<p><b>Mentions that tag people.</b> Writing "@Priya" in a LinkedIn post or a comment now types the name key by key, so the site's list of people comes up and the right person gets tagged.</p>
-<p><b>Long tasks keep their thread.</b> When a task runs many steps, the early ones become a short record of what was done, what failed and which files were used, so the model doesn't repeat a step that already failed. The next command also knows how the last one ended, so "continue" and "that didn't work" pick up where it stopped.</p>
-<p><b>On Windows, Murmur can now see and click.</b> It reads the window in front, clicks buttons, links and tabs by their words, switches browser tabs by name, and works with screenshots and attachments the same way as on the Mac.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.9.11/Murmur-1.9.11.dmg" type="application/octet-stream" sparkle:edSignature="t6YFt56mmZfFkNxIs6nFQflI89yvOncihnhKtuEK0bjZFf2oNHmmIZ1A1XETX5OWQ3kCt0DzQnnAWjwpkjC6Aw==" length="21537874"/>
+      <description><![CDATA[<h3>Murmur Cloud's free allowance, made fair</h3>
+<p><b>One free allowance per computer.</b> Murmur Cloud's free monthly allowance now belongs to your computer as well as your account. Signing in with another email, or reinstalling Murmur, on the same computer shares what that computer has left instead of starting a new one. A computer can use two Murmur Cloud accounts a month. To tell computers apart, Murmur sends a one-way code made from your computer's own id; the id itself never leaves your computer, and the code can't be turned back into it or matched with any other app.</p>
+<p><b>Live mode on Murmur Cloud.</b> Live can be on in two windows at once at most. A session whose connection stalls is closed after a minute, one still listens for up to 30 minutes as before, and Live stops as soon as the month's allowance runs out.</p>
+<p><b>Fairer counting.</b> Dictation is counted by the audio actually sent, and a command's cost is set aside before it starts, so the allowance can't be overspent by many requests at once. Sign-in codes get five tries in all.</p>
+<p>Nothing changes if you don't use Murmur Cloud. Your own Sarvam, Claude or OpenAI keys, and everything that runs on your computer, work as before.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.10.1/Murmur-1.10.1.dmg" type="application/octet-stream" sparkle:edSignature="Aeih+oBdb1oDwtjoVdZFp92y58tTJ9zEtzHJZ9klrGSEAP6+V2KpN0JJvFqKEPJ9sikpo7DvZ8HbVh0A+ouHBQ==" length="25736275"/>
     </item>
   </channel>
 </rss>
