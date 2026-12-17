@@ -47,6 +47,9 @@ pub struct Choices {
     pub detect: bool,
     /// Learn from mistakes (improve.rs; on by default).
     pub learn: bool,
+    /// "Use the new agent brain" (on by default): every command goes to the ported planner (screen_agent.rs) instead
+    /// of agent.rs. Dictation is unchanged either way.
+    pub new_brain: bool,
 }
 
 /// What a command needs from the rest of Murmur.
@@ -85,6 +88,88 @@ pub struct Assistant {
     pub improve: std::sync::Arc<improve::Improvement>,
     last_run: Mutex<Option<(improve::Run, Instant)>>,
     reflecting: std::sync::Arc<AtomicBool>,
+    /// Final transcripts of commands started early on a partial one, by run.
+    finals: Finals,
+    /// The last run id handed out (`new_run`).
+    runs: AtomicU64,
+    /// A run stopped by id (`stop_run`), maybe before it began.
+    stopped_run: AtomicU64,
+}
+
+/// The new agent brain's confirm dialog's title (also how a question out of time finds its dialog to close it).
+pub(crate) const CONFIRM_TITLE: &str = "Go ahead?";
+
+/// Closes Murmur's own dialog titled `title` (a confirm question whose time ran out, or that the task no longer waits
+/// for): WM_CLOSE answers it as Cancel, which nobody waits for any more. Windows only; on Linux the dialog stays until
+/// it is dismissed, and its answer is ignored.
+pub(crate) fn close_dialog(title: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
+        use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            EnumWindows, GetWindowTextW, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
+        };
+        struct Look {
+            title: Vec<u16>,
+            process: u32,
+            found: Vec<HWND>,
+        }
+        unsafe extern "system" fn each(hwnd: HWND, look: isize) -> i32 {
+            let look = &mut *(look as *mut Look);
+            let mut process = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut process);
+            if process == look.process {
+                let mut text = [0u16; 128];
+                let n = GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32);
+                if n > 0 && text[..n as usize] == look.title[..] {
+                    look.found.push(hwnd);
+                }
+            }
+            1
+        }
+        let mut look = Look { title: title.encode_utf16().collect(), process: unsafe { GetCurrentProcessId() }, found: vec![] };
+        unsafe { EnumWindows(Some(each), &mut look as *mut Look as isize) };
+        for hwnd in look.found {
+            unsafe { PostMessageW(hwnd, WM_CLOSE, 0 as WPARAM, 0 as LPARAM) };
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = title;
+}
+
+/// `stop_run`'s half of the race with `run_as`: the run is marked stopped (a run that hasn't checked yet skips) and
+/// the generation always moves on (a run that already checked, busy or not yet, sees itself stopped at its next step).
+pub fn stop_run_on(generation: &AtomicU64, stopped_run: &AtomicU64, run: RunId) {
+    stopped_run.store(run.0, Ordering::SeqCst);
+    generation.fetch_add(1, Ordering::SeqCst);
+}
+
+/// `run_as`'s check: `run` was stopped before it began.
+pub fn run_stopped(stopped_run: &AtomicU64, run: RunId) -> bool {
+    stopped_run.load(Ordering::SeqCst) == run.0
+}
+
+/// One command's id, reserved before it runs (`Assistant::new_run`), so its final transcript pairs with it whatever
+/// order the two arrive in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RunId(pub(crate) u64);
+
+/// The latest final transcript and the run it belongs to. One given before its run has started waits for it; one for
+/// another run is not taken.
+#[derive(Default)]
+pub struct Finals(Mutex<Option<(RunId, String)>>);
+
+impl Finals {
+    pub fn give(&self, run: RunId, text: &str) {
+        *self.0.lock().unwrap_or_else(|p| p.into_inner()) = Some((run, text.to_string()));
+    }
+
+    /// The final transcript for `run`, once.
+    pub fn take(&self, run: RunId) -> Option<String> {
+        let mut slot = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        if slot.as_ref().is_some_and(|(of, _)| *of == run) { slot.take().map(|(_, text)| text) } else { None }
+    }
 }
 
 /// A question a command ended on.
@@ -135,6 +220,10 @@ impl Assistant {
     pub fn new(app: &AppHandle, memory_file: Option<PathBuf>, choices: Choices, hooks: Hooks) -> Assistant {
         #[cfg(windows)]
         actions::warm();
+        // The new agent brain keeps its tasks and notes in Murmur's own app data folder.
+        if let Ok(folder) = app.path().app_data_dir() {
+            crate::screen_agent::set_data_dir(&folder);
+        }
         let improve_file = memory_file.as_ref().and_then(|f| f.parent()).map(|folder| folder.join("self-improvement.json"));
         let assistant = Assistant {
             app: app.clone(),
@@ -152,6 +241,9 @@ impl Assistant {
             improve: std::sync::Arc::new(improve::Improvement::open(improve_file)),
             last_run: Mutex::new(None),
             reflecting: std::sync::Arc::new(AtomicBool::new(false)),
+            finals: Finals::default(),
+            runs: AtomicU64::new(0),
+            stopped_run: AtomicU64::new(0),
         };
         assistant.warm_up_ahead();
         assistant
@@ -420,6 +512,17 @@ impl Assistant {
     /// Carries out a command (on dictation's thread; one at a time). `target`: the window you were in when you spoke,
     /// for typing back into it.
     pub fn run(&self, text: &str, spot: &Spot, front: Option<(isize, String, String)>, explicit: bool, log: &(dyn Fn(&str) + Sync)) {
+        self.run_as(self.new_run(), text, spot, front, explicit, log);
+    }
+
+    /// An id for a command about to run: give it to `run_as`, and to `final_transcript` for its final transcript.
+    pub fn new_run(&self) -> RunId {
+        RunId(self.runs.fetch_add(1, Ordering::SeqCst) + 1)
+    }
+
+    /// `run` with the id `new_run` gave.
+    pub fn run_as(&self, run: RunId, text: &str, spot: &Spot, front: Option<(isize, String, String)>, explicit: bool,
+                  log: &(dyn Fn(&str) + Sync)) {
         // A new command stops the one before it (after the step it's on), so two never run at once.
         let me = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         if self.busy.load(Ordering::SeqCst) {
@@ -428,6 +531,10 @@ impl Assistant {
         let _one = self.running.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if self.generation.load(Ordering::SeqCst) != me {
             log("command: another came in while this one waited; skipped");
+            return;
+        }
+        if run_stopped(&self.stopped_run, run) {
+            log("command: stopped (Esc) before it began; skipped");
             return;
         }
         self.busy.store(true, Ordering::SeqCst);
@@ -448,6 +555,11 @@ impl Assistant {
         crate::dictation::pill_show(&self.app, "working", &format!("“{}”", ai::cut(text, 60)));
         let choices = self.choices();
         let model = ai::current(&choices.ai);
+        if choices.new_brain {
+            self.run_on_new_brain(text, &choices, me, run, log);
+            self.busy.store(false, Ordering::SeqCst);
+            return;
+        }
         let local = ai::local(&choices.ai);
         // You correcting the last command straight after ("no, I meant the other one"): a mistake to learn from. Not
         // "no" to a question it asked you.
@@ -465,13 +577,18 @@ impl Assistant {
         }
         // Rules learned from earlier mistakes on commands like this one, unless they didn't help with this model.
         let model_id = model.model().to_string();
-        let lessons = if choices.learn { self.improve.lessons(text, front_app.as_deref(), &model_id, 6) } else { vec![] };
+        // Rules learned from your earlier commands are kept on this PC: commands on Murmur Cloud don't get them.
+        let lessons = if choices.learn && !matches!(model, ai::Router::Cloud { .. }) {
+            self.improve.lessons(text, front_app.as_deref(), &model_id, 6)
+        } else {
+            vec![]
+        };
         if !lessons.is_empty() {
             log(&format!("command: learned rules given: {}", lessons.iter().map(|l| format!("[{}] {}", l.attempt, l.rule)).collect::<Vec<_>>().join(" | ")));
         }
         let mut host = Pc { app: &self.app, hooks: &self.hooks, log, target, editable: context.editable, answered: false,
                             takeover: screen::Takeover::start(),
-                            generation: &self.generation, me };
+                            generation: &self.generation, me, quiet: false, also_stops: None };
         let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
         agent.set_lessons(improve::Improvement::prompt(&lessons));
         let request = match &question {
@@ -520,11 +637,133 @@ impl Assistant {
         }
     }
 
+    /// A command on the new agent brain: the ported planner looks at the screen and acts, a status line per step in
+    /// the pill, its answer in the answer card, Murmur's memory (what you told it) going with it.
+    /// `MURMUR_NEW_BRAIN_DRY_RUN=1`: plan and gate every step, post no input.
+    fn run_on_new_brain(&self, text: &str, choices: &Choices, me: u64, run: RunId, log: &(dyn Fn(&str) + Sync)) {
+        // The brain plans from screenshots, and Murmur Cloud never gets screen pictures: with Murmur Cloud chosen for
+        // commands it uses the model on this PC, as meetings and memory do.
+        let model = match ai::current(&choices.ai) {
+            ai::Router::Cloud { .. } => ai::local(&choices.ai),
+            chosen => chosen,
+        };
+        let spec = match &model {
+            ai::Router::Ollama { model } => format!("ollama:{model}"),
+            ai::Router::Anthropic { model, .. } => format!("anthropic:{model}"),
+            ai::Router::OpenAI { model } => format!("openai:{model}"),
+            ai::Router::Sarvam { model } => format!("sarvam:{model}"),
+            ai::Router::Cloud { .. } | ai::Router::BuiltIn => {
+                // Murmur Agent talks to Murmur's engine over its own pipe, not a chat API the brain can call.
+                crate::dictation::pill_hide(&self.app);
+                answer::show(&self.app, "The new agent brain can't use Murmur Agent yet. Choose an Ollama model, \
+                                         Claude, OpenAI or Sarvam for commands, or turn the new agent brain off.");
+                return;
+            }
+        };
+        let brain = crate::screen_agent::BrainModel {
+            spec,
+            sarvam_base: ai::SARVAM.trim_end_matches("/chat/completions").to_string(),
+        };
+        let keys: crate::screen_agent::KeyLookup = std::sync::Arc::new(|vendor: &str| match vendor {
+            "anthropic" | "openai" | "sarvam" => ai::keys::get(vendor).filter(|k| !k.trim().is_empty()),
+            _ => None,
+        });
+        // Never Murmur Cloud here (above), so memory may go with the request.
+        let facts: Vec<String> = self.memory.facts().iter().map(|f| format!("- {}: {}", f.subject, f.text)).collect();
+        let memory = (!facts.is_empty()).then(|| facts.join("\n"));
+        let dry_run = std::env::var_os("MURMUR_NEW_BRAIN_DRY_RUN").is_some_and(|v| v == "1");
+        log(&format!("command: on the new agent brain ({}{})", brain.spec, if dry_run { ", dry run" } else { "" }));
+        let app = self.app.clone();
+        let progress = move |line: &str| {
+            if !line.trim().is_empty() {
+                crate::dictation::pill_show(&app, "working", &ai::cut(line.trim(), 90));
+            }
+        };
+        let stopped = || self.generation.load(Ordering::SeqCst) != me;
+        let final_request = || self.finals.take(run);
+        // `murmur "<request>"`: agent.rs carries out what the brain has no line for (files, memory, quick commands,
+        // system actions, browser tools, messages, coding helpers). Its log lines are written once the task ends.
+        let delegated: std::sync::Arc<Mutex<Vec<String>>> = Default::default();
+        let delegate: Option<crate::screen_agent::MurmurDelegate> =
+            self.app.try_state::<std::sync::Arc<Assistant>>().map(|state| {
+                let this = state.inner().clone();
+                let lines = delegated.clone();
+                std::sync::Arc::new(move |request: &str, should_stop: &dyn Fn() -> bool| {
+                    let log = |line: &str| lines.lock().unwrap().push(line.to_string());
+                    this.run_for_brain(request, me, should_stop, &log)
+                }) as crate::screen_agent::MurmurDelegate
+            });
+        // The safety gate's questions, `murmur` lines included: the same Yes / Cancel dialog agent.rs asks with. It
+        // doesn't block (the task's loop keeps watching Esc); no answer within its wait is a no.
+        let dialog = self.app.clone();
+        let confirm: crate::screen_agent::ConfirmUi =
+            std::sync::Arc::new(move |summary: &str, answer: Box<dyn FnOnce(bool) + Send>| {
+                use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+                dialog.dialog().message(summary).title(CONFIRM_TITLE).kind(MessageDialogKind::Warning)
+                    .buttons(MessageDialogButtons::OkCancelCustom("Yes".into(), "Cancel".into()))
+                    .show(move |ok| answer(ok));
+                Box::new(|| close_dialog(CONFIRM_TITLE)) as crate::screen_agent::DialogCloser
+            });
+        let shown = crate::screen_agent::run(text, &brain, keys, memory.as_deref(), dry_run, &stopped, &final_request,
+                                             delegate, Some(confirm), &progress, log);
+        for line in delegated.lock().unwrap().drain(..) {
+            log(&line);
+        }
+        crate::dictation::pill_hide(&self.app);
+        if stopped() {
+            crate::dictation::pill_flash(&self.app, "Stopped", "info", 1.5);
+            return;
+        }
+        answer::show(&self.app, &shown);
+    }
+
+    /// `murmur "<request>"` from the new agent brain: agent.rs carries the request out with the commands' AI and all its
+    /// tools (and its own confirmations), as the command `me`: Esc and Stop Command end it, and so does the brain's own
+    /// stop (`should_stop`: its kill switch, a takeover). Its answer goes back to the brain, not to the answer card.
+    fn run_for_brain(&self, request: &str, me: u64, should_stop: &dyn Fn() -> bool, log: &(dyn Fn(&str) + Sync))
+        -> Result<String, String> {
+        let choices = self.choices();
+        // Never Murmur Cloud: the request was written by an agent that looked at the screen, and agent.rs would add
+        // memory to it. With Murmur Cloud chosen for commands, the model on this PC does it.
+        let model = match ai::current(&choices.ai) {
+            ai::Router::Cloud { .. } => ai::local(&choices.ai),
+            chosen => chosen,
+        };
+        let local = ai::local(&choices.ai);
+        log(&format!("command: the new agent brain asked Murmur: \"{}\"", ai::cut(request, 120)));
+        crate::dictation::pill_show(&self.app, "working", &format!("Murmur: {}", ai::cut(request, 60)));
+        let context = agent::Context {
+            now: now_text(),
+            front_app: None,
+            window_title: None,
+            selection: None,
+            editable: false,
+            explicit: true,
+        };
+        let mut host = Pc { app: &self.app, hooks: &self.hooks, log, target: None, editable: false, answered: false,
+                            takeover: screen::Takeover::start(), generation: &self.generation, me, quiet: true,
+                            also_stops: Some(should_stop) };
+        let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
+        // The request comes from an agent that read the screen: what could carry it off the PC asks first.
+        agent.set_screen_text(true);
+        agent.run(request, &context);
+        if agent.was_stopped() {
+            return Err("stopped by the user".into());
+        }
+        Ok(agent.answer().map(String::from).unwrap_or_else(|| "Done.".into()))
+    }
+
     /// The paper's proposer: the commands' AI reads the run and the whole self-improvement memory, and names the root
     /// cause and a rule (or nothing). In the background, with a cloud model only (`MURMUR_LEARN_LOCAL=1` for the local
     /// one too: a small model's diagnoses are rarely worth keeping). What it learns goes to improve.log.
     fn reflect(&self, run: improve::Run, log: &(dyn Fn(&str) + Sync)) {
         let router = self.router();
+        // Reflecting sends the run with everything learned so far: not to Murmur Cloud, which gets dictation and
+        // commands only.
+        if matches!(router, ai::Router::Cloud { .. }) {
+            log(&format!("self-improvement: \"{}\" went wrong; not reflecting on Murmur Cloud", ai::cut(&run.request, 60)));
+            return;
+        }
         if router.is_local() && std::env::var_os("MURMUR_LEARN_LOCAL").is_none() {
             log(&format!("self-improvement: \"{}\" went wrong; not reflecting with a local model", ai::cut(&run.request, 60)));
             return;
@@ -560,6 +799,21 @@ impl Assistant {
             }
             reflecting.store(false, Ordering::SeqCst);
         });
+    }
+
+    /// The final transcript of command `run`, started early on a partial one (the voice pipeline's final result). It
+    /// may come before that command has begun: it waits for it. On the new agent brain the task goes on, starts again
+    /// with these words, or goes on unchanged, as `screen_agent::Correction` says (the log names which). agent.rs
+    /// doesn't take it: it was given the partial words.
+    pub fn final_transcript(&self, run: RunId, text: &str) {
+        self.finals.give(run, text);
+    }
+
+    /// Stops command `run`, whether it has begun or not yet (Esc while the key is still held, after the first words
+    /// already started it): a run that hasn't begun never does.
+    pub fn stop_run(&self, run: RunId) {
+        stop_run_on(&self.generation, &self.stopped_run, run);
+        crate::dictation::pill_show(&self.app, "working", "Stopping…");
     }
 
     /// Stops the command that's running, after the step it's on (Esc, or Stop Command in the tray). False when none
@@ -607,6 +861,7 @@ impl Assistant {
                          "sarvam": ai::DEFAULT_SARVAM_MODEL},
             "keys": {"anthropic": key(ai::Provider::Anthropic), "openai": key(ai::Provider::OpenAI),
                      "sarvam": key(ai::Provider::Sarvam)},
+            "cloud": {"signedIn": ai::cloud::signed_in(), "email": ai::cloud::email()},
             "cleanup": choices.cleanup,
             "grammar": choices.grammar,
             "cleanupModel": if choices.own_cleanup { "murmur" } else { "commands" },
@@ -624,6 +879,7 @@ impl Assistant {
             "commands": self.memory.recent(400).len(),
             "learn": choices.learn,
             "learned": self.learned(),
+            "newBrain": choices.new_brain,
         })
     }
 
@@ -713,6 +969,10 @@ struct Pc<'a> {
     me: u64,
     /// The user's own clicks and keys while it runs: they take over.
     takeover: screen::Takeover,
+    /// Run for the new agent brain (`murmur "<request>"`): the answer goes back to the brain, not to the answer card.
+    quiet: bool,
+    /// Run for the new agent brain: its stop ends this run too.
+    also_stops: Option<&'a dyn Fn() -> bool>,
 }
 
 impl Pc<'_> {
@@ -734,7 +994,7 @@ impl agent::Host for Pc<'_> {
     }
 
     fn stopped(&self) -> bool {
-        self.generation.load(Ordering::SeqCst) != self.me
+        self.generation.load(Ordering::SeqCst) != self.me || self.also_stops.is_some_and(|stop| stop())
     }
 
     fn progress(&mut self, text: &str) {
@@ -745,6 +1005,9 @@ impl agent::Host for Pc<'_> {
 
     fn show_answer(&mut self, text: &str) {
         self.answered = true;
+        if self.quiet {
+            return; // the agent keeps it as its answer, for the brain
+        }
         crate::dictation::pill_hide(self.app);
         answer::show(self.app, text);
     }

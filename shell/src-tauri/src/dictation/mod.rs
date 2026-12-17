@@ -23,6 +23,7 @@ pub mod paste;
 mod pill;
 pub mod speech;
 pub mod worker;
+pub mod voice;
 
 /// The pill, for commands: what they're doing, a word for a moment, or closed.
 pub fn pill_show(app: &AppHandle, mode: &str, text: &str) {
@@ -66,6 +67,12 @@ pub struct Config {
     pub keep_recordings: bool,
     /// How Sarvam writes and which language it expects (with the Sarvam model).
     pub sarvam: cloud::Sarvam,
+    /// Live mode (off by default): the dictation key with Alt starts it with `live_model`; any press of the key, or
+    /// Esc twice, ends it.
+    pub live_mode: bool,
+    pub live_model: crate::screen_agent::LiveModel,
+    /// Live mode asks for the model's voice.
+    pub live_speaks: bool,
 }
 
 /// Hold the key to talk; a press shorter than this is a tap, not a dictation (as on the Mac).
@@ -94,6 +101,12 @@ struct Inner {
     /// A helper launch for these arguments (the shell's: its program, environment and log folder).
     launch: Box<dyn Fn(Vec<String>, &str) -> Launch + Send + Sync>,
     recording: Mutex<Option<audio::Recording>>,
+    /// A command spoken to the new agent brain: its pipeline, listening to the recording (voice.rs).
+    voice: Mutex<Option<voice::VoiceCommand>>,
+    /// The spoken command's run, reserved when its first words start it, so its final transcript pairs with it.
+    voice_run: Mutex<Option<crate::commands::RunId>>,
+    /// A Live mode session running: set to stop it.
+    live: Mutex<Option<Arc<AtomicBool>>>,
     /// Hands-free: started by a double tap, finished by the next tap.
     hands_free: AtomicBool,
     /// When the key last went down, and when a tap last ended (for the double tap): the key watcher's times, not
@@ -156,6 +169,9 @@ impl Dictation {
             rerun: AtomicBool::new(false),
             launch: Box::new(launch),
             recording: Mutex::new(None),
+            voice: Mutex::new(None),
+            voice_run: Mutex::new(None),
+            live: Mutex::new(None),
             hands_free: AtomicBool::new(false),
             pressed_at: Mutex::new(None),
             last_tap: Mutex::new(None),
@@ -491,11 +507,18 @@ impl Inner {
             "sarvamLanguage": if config.sarvam.language.is_empty() { "unknown" } else { config.sarvam.language.as_str() },
             "sarvamOutputs": cloud::Output::ALL.iter().map(|o| json!({"id": o.name(), "title": o.title()})).collect::<Vec<_>>(),
             "sarvamLanguages": cloud::LANGUAGES.iter().map(|(id, title)| json!({"id": id, "title": title})).collect::<Vec<_>>(),
-            "sarvamKey": cloud::has_key("sarvam"),
+            "sarvamKey": cloud::sarvam_usable(true),
             "history": if config.keep_history { json!(self.history.counts()) } else { json!([]) },
             "recordingsFolder": history::recordings_folder().map(|folder| folder.display().to_string()),
             "phase": *self.phase.lock().unwrap(),
             "handsFree": self.hands_free.load(Ordering::SeqCst),
+            "liveMode": config.live_mode,
+            "liveModel": config.live_model.name(),
+            "liveSpeaks": config.live_speaks,
+            "liveRunning": self.live.lock().unwrap().is_some(),
+            "liveModels": crate::screen_agent::LiveModel::ALL.iter().map(|m| json!({
+                "id": m.name(), "title": m.display(), "hasKey": crate::ai::keys::get(m.key_vendor()).is_some(),
+            })).collect::<Vec<_>>(),
         });
         if microphones {
             state["microphones"] = json!(audio::microphones());
@@ -517,6 +540,11 @@ impl Inner {
     /// The key went down: a tap during hands-free dictation finishes it; otherwise dictation starts, hands-free when
     /// this follows a tap closely enough.
     fn key_down(self: &Arc<Self>, at: Instant) {
+        // Live mode is on: any press of the key ends it.
+        if self.stop_live() {
+            self.note("live: ended with the key");
+            return;
+        }
         let recording = self.recording.lock().unwrap().is_some();
         if recording {
             if self.hands_free.load(Ordering::SeqCst) {
@@ -554,14 +582,175 @@ impl Inner {
     }
 
     /// Alt (`command`) or Shift with the key, held from the start or added while talking: a command, or typing only.
-    fn mode_key(&self, command: bool) {
+    fn mode_key(self: &Arc<Self>, command: bool) {
         if self.recording.lock().unwrap().is_none() {
+            return;
+        }
+        if command && self.config().live_mode {
+            // Live mode listens itself: this recording is dropped and the session starts.
+            self.cancel();
+            self.start_live();
             return;
         }
         let flag = if command { &self.command } else { &self.typing };
         if !flag.swap(true, Ordering::SeqCst) {
             self.note(if command { "Alt held: a command" } else { "Shift held: typed as said" });
             pill::show(&self.app, "listening", if command { "Listening for a command" } else { "Listening · typing only" });
+            if command {
+                self.start_voice();
+            }
+        }
+    }
+
+    /// Alt with the key and the new agent brain on: the brain's voice pipeline listens from here (with what was said
+    /// before Alt), and the command starts as soon as the words make a complete request. Plain dictation never comes
+    /// here.
+    fn start_voice(self: &Arc<Self>) {
+        let Some(assistant) = self.app.try_state::<Arc<Assistant>>().map(|a| a.inner().clone()) else { return };
+        let choices = assistant.choices();
+        if !choices.new_brain || self.typing.load(Ordering::SeqCst) || self.voice.lock().unwrap().is_some() {
+            return;
+        }
+        let Some(engine) = self.recognizer.lock().unwrap().clone() else { return };
+        let config = self.config();
+        // `MURMUR_COMMAND_STT=openai`: OpenAI's transcription (your OpenAI key) for spoken commands; otherwise
+        // dictation's own engine.
+        let (stt, online): (Arc<dyn starling_brain::audio::stt::STT>, bool) =
+            if std::env::var("MURMUR_COMMAND_STT").is_ok_and(|v| v == "openai") {
+                (Arc::new(voice::OpenAiStt), true)
+            } else {
+                let own = voice::EngineStt::new(engine, config.model, config.quiet_voice);
+                let online = !own.is_local();
+                (Arc::new(own), online)
+            };
+        let decider = Arc::new(voice::command_decider(&choices));
+        let mic = voice::LiveMic::new();
+        let heard: Arc<dyn Fn(voice::Heard) + Send + Sync> = {
+            let inner = self.clone();
+            Arc::new(move |heard| inner.voice_heard(heard))
+        };
+        let log: Arc<dyn Fn(&str) + Send + Sync> = {
+            let inner = self.clone();
+            Arc::new(move |line: &str| inner.note(line))
+        };
+        let recording = self.recording.lock().unwrap();
+        let Some(recording) = recording.as_ref() else { return };
+        let hears = mic.clone();
+        recording.listen(Some(Box::new(move |mono: &[f32]| hears.push(mono))));
+        let command = voice::VoiceCommand::start(mic, recording.sample_rate, stt, online, decider, heard, log);
+        *self.voice_run.lock().unwrap() = None; // this press hasn't started a command yet
+        *self.voice.lock().unwrap() = Some(command);
+        self.note(&format!("voice: the new agent brain listens as you speak ({})",
+                           if online { "partials every 2 s, online" } else { "partials every second, on this PC" }));
+    }
+
+    /// The spoken command's request so far: the first starts the command (on a thread: the pipeline goes on
+    /// listening), later ones correct it (`Assistant::final_transcript`).
+    fn voice_heard(self: &Arc<Self>, heard: voice::Heard) {
+        let Some(assistant) = self.app.try_state::<Arc<Assistant>>().map(|a| a.inner().clone()) else { return };
+        match heard {
+            voice::Heard::Start(text) => {
+                // The run's id is taken here, before its thread starts, so a final transcript that comes first still
+                // finds it.
+                let run = assistant.new_run();
+                *self.voice_run.lock().unwrap() = Some(run);
+                let inner = self.clone();
+                std::thread::spawn(move || {
+                    let place = inner.place();
+                    if inner.config().keep_history {
+                        inner.history.add(&text, None, "command");
+                        inner.changed();
+                    }
+                    let log = |line: &str| inner.note(line);
+                    assistant.run_as(run, &text, &place.spot, place.front.clone(), true, &log);
+                });
+            }
+            voice::Heard::Update(text) => {
+                if let Some(run) = *self.voice_run.lock().unwrap() {
+                    assistant.final_transcript(run, &text);
+                }
+            }
+        }
+    }
+
+    /// Live mode (screen_agent::run_live) with the chosen model: the microphone streams to it and it acts while you
+    /// talk, until the key is pressed again, Esc twice, or the model hangs up. Murmur Cloud is never used for it.
+    fn start_live(self: &Arc<Self>) {
+        let config = self.config();
+        if !config.live_mode {
+            return;
+        }
+        let model = config.live_model;
+        if self.live.lock().unwrap().is_some() {
+            return;
+        }
+        if crate::ai::keys::get(model.key_vendor()).is_none() {
+            self.note(&format!("live: no {} key", model.display()));
+            pill::flash(&self.app, &format!("Live mode needs a {} key · Settings → Commands & AI", model.display()),
+                        "problem", 4.0);
+            return;
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        *self.live.lock().unwrap() = Some(stop.clone());
+        self.note(&format!("live: starting {}", model.display()));
+        pill::show(&self.app, "working", &format!("Live: starting {}… · Esc twice stops", model.display()));
+        let inner = self.clone();
+        std::thread::spawn(move || {
+            let vendor = model.key_vendor();
+            let keys: crate::screen_agent::KeyLookup =
+                Arc::new(move |v: &str| if v == vendor { crate::ai::keys::get(v) } else { None });
+            let microphone = config.microphone.clone();
+            let mic: crate::screen_agent::LiveMic = Box::new(move |sink: Box<dyn Fn(Vec<u8>) + Send>| {
+                let recording = audio::Recording::start(&microphone, |_| {})?;
+                recording.stop_keeping();
+                let rate = recording.sample_rate;
+                recording.listen(Some(Box::new(move |mono: &[f32]| {
+                    let pcm = crate::screen_agent::to_pcm24k(mono, rate);
+                    if !pcm.is_empty() {
+                        sink(pcm);
+                    }
+                })));
+                Ok(Box::new(recording) as Box<dyn Send>)
+            });
+            // The safety gate's questions: the Yes / Cancel dialog the commands use. A question out of time is a no,
+            // and its dialog is closed (as are any still up when Live ends).
+            let dialog = inner.app.clone();
+            let confirm: crate::screen_agent::ConfirmUi =
+                Arc::new(move |summary: &str, answer: Box<dyn FnOnce(bool) + Send>| {
+                    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+                    let title = crate::commands::CONFIRM_TITLE;
+                    dialog.dialog().message(summary).title(title).kind(MessageDialogKind::Warning)
+                        .buttons(MessageDialogButtons::OkCancelCustom("Yes".into(), "Cancel".into()))
+                        .show(answer);
+                    Box::new(move || crate::commands::close_dialog(title)) as crate::screen_agent::DialogCloser
+                });
+            let progress = |line: &str| pill::show(&inner.app, "working", line);
+            let log = |line: &str| inner.note(line);
+            let stopped = || stop.load(Ordering::SeqCst);
+            let shown = crate::screen_agent::run_live(model, keys, mic, Some(confirm), config.live_speaks, &stopped,
+                                                      &progress, &log);
+            *inner.live.lock().unwrap() = None;
+            match shown {
+                Some(text) => {
+                    inner.note(&format!("live: ended: {text}"));
+                    pill::flash(&inner.app, &text, "problem", 5.0);
+                }
+                None => {
+                    inner.note("live: ended");
+                    pill::hide(&inner.app);
+                }
+            }
+        });
+    }
+
+    /// End the Live session that is running, if one is. True when one was.
+    fn stop_live(&self) -> bool {
+        match self.live.lock().unwrap().as_ref() {
+            Some(stop) => {
+                stop.store(true, Ordering::SeqCst);
+                true
+            }
+            None => false,
         }
     }
 
@@ -598,8 +787,8 @@ impl Inner {
         self.note(if hands_free { "key pressed: hands-free" } else { "key pressed" });
         if self.recognizer.lock().unwrap().is_none() {
             // Sarvam without its key: nothing to download, only the key to add.
-            if config.model == speech::Model::Sarvam && !cloud::has_key("sarvam") {
-                pill::flash(&self.app, "Sarvam needs its API key · add it in Settings → Commands & AI", "problem", 4.0);
+            if config.model == speech::Model::Sarvam && !cloud::sarvam_usable(true) {
+                pill::flash(&self.app, "Sarvam needs its API key or Murmur Cloud · Settings → Commands & AI", "problem", 4.0);
                 return;
             }
             let state = self.model.lock().unwrap().clone();
@@ -707,6 +896,17 @@ impl Inner {
 
     fn cancel(&self) {
         self.hands_free.store(false, Ordering::SeqCst);
+        if let Some(voice) = self.voice.lock().unwrap().take() {
+            voice.cancel();
+            // Esc with the key still held, after the first words already started the command: it stops too (or never
+            // begins, if its thread hasn't got there yet).
+            if let Some(run) = self.voice_run.lock().unwrap().take() {
+                if let Some(assistant) = self.app.try_state::<Arc<Assistant>>() {
+                    self.note("Esc while you spoke: stopping the command it had started");
+                    assistant.stop_run(run);
+                }
+            }
+        }
         if let Some(recording) = self.recording.lock().unwrap().take() {
             drop(recording.finish());
             pill::hide(&self.app);
@@ -720,7 +920,11 @@ impl Inner {
         let held = recording.started.elapsed();
         let (rate, device) = (recording.sample_rate, recording.device.clone());
         let samples = recording.finish();
+        let spoken = self.voice.lock().unwrap().take();
         if held < SHORTEST {
+            if let Some(voice) = spoken {
+                voice.cancel();
+            }
             pill::hide(&self.app);
             self.set_phase("idle");
             return;
@@ -734,6 +938,21 @@ impl Inner {
         let inner = self.clone();
         let quiet = self.config().quiet_voice;
         std::thread::spawn(move || {
+            // A command spoken to the new agent brain: handed on as you spoke, or now with the final words. When
+            // nothing was (no speech found, the transcription failed), the recording goes the usual way.
+            if let Some(voice) = spoken {
+                let ended = voice.finish();
+                if ended.started {
+                    inner.command.store(false, Ordering::SeqCst);
+                    inner.typing.store(false, Ordering::SeqCst);
+                    inner.set_phase("idle");
+                    return;
+                }
+                inner.note(&format!("voice: no request from the pipeline ({} events{}); transcribing the recording",
+                                    ended.events.len(),
+                                    if ended.stt_failures.is_empty() { String::new() }
+                                    else { format!(", failed: {}", ended.stt_failures.join(", ")) }));
+            }
             inner.transcribe_and_type(&recognizer, &samples, rate, &device, quiet);
             inner.set_phase("idle");
         });
@@ -752,10 +971,11 @@ impl Inner {
         }
         let text = match recognizer.words(&leveled.samples, rate) {
             Ok(text) => text,
-            // Sarvam refused or couldn't be reached: said, and the next dictation tries again.
+            // Sarvam or Murmur Cloud refused or couldn't be reached: said (in words that say what to do), and the
+            // next dictation tries again.
             Err(error) if !recognizer.is_local() => {
-                self.note(&format!("Sarvam: {error}"));
-                pill::flash(&self.app, &format!("Sarvam: {}", crate::ai::cut(&error, 120)), "problem", 5.0);
+                self.note(&format!("online speech: {error}"));
+                pill::flash(&self.app, &crate::ai::cut(&error, 120), "problem", 5.0);
                 return;
             }
             Err(error) => {
@@ -780,6 +1000,11 @@ impl Inner {
         if text.is_empty() {
             pill::flash(&self.app, "Didn't catch that", "info", 2.0);
             return;
+        }
+        // Murmur Cloud couldn't take it and this PC typed it: the pill says so.
+        if let Some(notice) = recognizer.take_notice() {
+            self.note(&notice);
+            pill::flash(&self.app, &notice, "info", 4.0);
         }
         let place = self.place();
         let (program, title) = match &place.front {

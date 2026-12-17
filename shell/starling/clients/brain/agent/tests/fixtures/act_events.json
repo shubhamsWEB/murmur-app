@@ -1,0 +1,6044 @@
+{
+"cases": [
+{
+"line": "click 100 100 right x2",
+"verb": "click",
+"args": {
+"x": 100,
+"y": 100,
+"button": "right",
+"count": 2
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 118.7,
+"y": 118.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(118.7,118.8)"
+},
+{
+"kind": "mouse_down",
+"x": 118.7,
+"y": 118.8,
+"button": "right",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(118.7,118.8) right"
+},
+{
+"kind": "mouse_up",
+"x": 118.7,
+"y": 118.8,
+"button": "right",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(118.7,118.8) right"
+},
+{
+"kind": "mouse_down",
+"x": 118.7,
+"y": 118.8,
+"button": "right",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(118.7,118.8) right n=2"
+},
+{
+"kind": "mouse_up",
+"x": 118.7,
+"y": 118.8,
+"button": "right",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(118.7,118.8) right n=2"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "click 100 100 right x2",
+"verb": "click",
+"args": {
+"x": 100,
+"y": 100,
+"button": "right",
+"count": 2
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "double 1 1",
+"verb": "double",
+"args": {
+"x": 1,
+"y": 1
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(1.8,1.8)"
+},
+{
+"kind": "mouse_down",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.8,1.8) left"
+},
+{
+"kind": "mouse_up",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.8,1.8) left"
+},
+{
+"kind": "mouse_down",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.8,1.8) left n=2"
+},
+{
+"kind": "mouse_up",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.8,1.8) left n=2"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "double 1 1",
+"verb": "double",
+"args": {
+"x": 1,
+"y": 1
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press cmd+shift+t",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"shift",
+"t"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(shift=0x38) flags=0x120000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 17,
+"key": "t",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(t=0x11) flags=0x120000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 17,
+"key": "t",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(t=0x11) flags=0x120000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press cmd+shift+t",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"shift",
+"t"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(shift=0x38) flags=0x120000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 17,
+"key": "t",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(t=0x11) flags=0x120000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 17,
+"key": "t",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(t=0x11) flags=0x120000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"held_describe": "cmd",
+"held_flags": 1048576
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"held_describe": "cmd",
+"held_flags": 1048576
+},
+{
+"line": "click 10 10",
+"verb": "click",
+"args": {
+"x": 10,
+"y": 10,
+"button": "left",
+"count": 1
+},
+"mapping": true,
+"held": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4) flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(12.4,12.4) left flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"held_describe": "cmd",
+"held_flags": 1048576
+},
+{
+"line": "click 10 10",
+"verb": "click",
+"args": {
+"x": 10,
+"y": 10,
+"button": "left",
+"count": 1
+},
+"mapping": false,
+"held": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"held_describe": "cmd",
+"held_flags": 1048576
+},
+{
+"line": "release cmd",
+"verb": "release",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release cmd",
+"verb": "release",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+"verb": "type",
+"args": {
+"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxxxxxxxxxxxxxxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxxxxxxxxxxxxxxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxx')"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+"verb": "type",
+"args": {
+"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxxxxxxxxxxxxxxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxxxxxxxxxxxxxxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxx')"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 0 400",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 0,
+"dy": 400
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": -10,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=0 dy=-10)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 0 400",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 0,
+"dy": 400
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 0 -5",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 0,
+"dy": -5
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 1,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=0 dy=1)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 0 -5",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 0,
+"dy": -5
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 19 20",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 19,
+"dy": 20
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": -1,
+"dy": -1,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=-1 dy=-1)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 19 20",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 19,
+"dy": 20
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 -20 -21",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": -20,
+"dy": -21
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 1,
+"dy": 1,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=1 dy=1)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 -20 -21",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": -20,
+"dy": -21
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 60 -60",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 60,
+"dy": -60
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": -2,
+"dy": 2,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=-2 dy=2)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 60 -60",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 60,
+"dy": -60
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 100 0",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 100,
+"dy": 0
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4)"
+},
+{
+"kind": "scroll",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": -2,
+"dy": 0,
+"ms": 0,
+"describe": "scroll(12.4,12.4 dx=-2 dy=0)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "scroll 10 10 100 0",
+"verb": "scroll",
+"args": {
+"x": 10,
+"y": 10,
+"dx": 100,
+"dy": 0
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "drag 0 0 100 100",
+"verb": "drag",
+"args": {
+"x1": 0,
+"y1": 0,
+"x2": 100,
+"y2": 100
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 0.6,
+"y": 0.6,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(0.6,0.6)"
+},
+{
+"kind": "mouse_down",
+"x": 0.6,
+"y": 0.6,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(0.6,0.6) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 50,
+"describe": "sleep(50ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 15.3625,
+"y": 15.375,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(15.4,15.4) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 30.125000000000004,
+"y": 30.150000000000002,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(30.1,30.2) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 44.8875,
+"y": 44.925000000000004,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(44.9,44.9) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 59.650000000000006,
+"y": 59.7,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(59.7,59.7) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 74.4125,
+"y": 74.475,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(74.4,74.5) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 89.175,
+"y": 89.25,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(89.2,89.2) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 103.9375,
+"y": 104.02499999999999,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(103.9,104.0) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 118.7,
+"y": 118.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(118.7,118.8) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_up",
+"x": 118.7,
+"y": 118.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(118.7,118.8) left"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "drag 0 0 100 100",
+"verb": "drag",
+"args": {
+"x1": 0,
+"y1": 0,
+"x2": 100,
+"y2": 100
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "drag 5 7 1279 830",
+"verb": "drag",
+"args": {
+"x1": 5,
+"y1": 7,
+"x2": 1279,
+"y2": 830
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 6.5,
+"y": 8.9,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(6.5,8.9)"
+},
+{
+"kind": "mouse_down",
+"x": 6.5,
+"y": 8.9,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(6.5,8.9) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 50,
+"describe": "sleep(50ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 194.6125,
+"y": 130.4625,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(194.6,130.5) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 382.725,
+"y": 252.025,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(382.7,252.0) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 570.8375000000001,
+"y": 373.5875,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(570.8,373.6) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 758.95,
+"y": 495.15,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(759.0,495.1) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 947.0625,
+"y": 616.7125,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(947.1,616.7) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 1135.1750000000002,
+"y": 738.275,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(1135.2,738.3) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 1323.2875000000001,
+"y": 859.8375,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(1323.3,859.8) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 1511.4,
+"y": 981.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(1511.4,981.4) left"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_up",
+"x": 1511.4,
+"y": 981.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1511.4,981.4) left"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "drag 5 7 1279 830",
+"verb": "drag",
+"args": {
+"x1": 5,
+"y1": 7,
+"x2": 1279,
+"y2": 830
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "move 640 415",
+"verb": "move",
+"args": {
+"x": 640,
+"y": 415
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 756.6,
+"y": 491.0,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(756.6,491.0)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "move 640 415",
+"verb": "move",
+"args": {
+"x": 640,
+"y": 415
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "hold mouse",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) left"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": "left"
+},
+"held_describe": "mouse:left",
+"held_flags": 0
+},
+{
+"line": "hold mouse",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": "left"
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": "left"
+},
+"held_describe": "mouse:left",
+"held_flags": 0
+},
+{
+"line": "move 700 400",
+"verb": "move",
+"args": {
+"x": 700,
+"y": 400
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": "left"
+},
+"out": {
+"events": [
+{
+"kind": "mouse_drag",
+"x": 827.5,
+"y": 473.3,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(827.5,473.3) left"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": "left"
+},
+"held_describe": "mouse:left",
+"held_flags": 0
+},
+{
+"line": "move 700 400",
+"verb": "move",
+"args": {
+"x": 700,
+"y": 400
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": "left"
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [],
+"button": "left"
+},
+"held_describe": "mouse:left",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": "left"
+},
+"out": {
+"events": [
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) left"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "hold mouse right",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "right",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_down",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) right"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": "right"
+},
+"held_describe": "mouse:right",
+"held_flags": 0
+},
+{
+"line": "hold mouse right",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "right",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": "right"
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": "right"
+},
+"held_describe": "mouse:right",
+"held_flags": 0
+},
+{
+"line": "hold mouse",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": "right"
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": "right"
+},
+"held_describe": "mouse:right",
+"held_flags": 0
+},
+{
+"line": "hold mouse",
+"verb": "hold",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": "right"
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": "right"
+},
+"held_describe": "mouse:right",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": "right"
+},
+"out": {
+"events": [
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) right"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release mouse",
+"verb": "release",
+"args": {
+"key": "mouse",
+"button": "left",
+"modifier": false
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "hold shift",
+"verb": "hold",
+"args": {
+"key": "shift",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(shift=0x38) flags=0x20000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift"
+],
+"button": null
+},
+"held_describe": "shift",
+"held_flags": 131072
+},
+{
+"line": "hold shift",
+"verb": "hold",
+"args": {
+"key": "shift",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"shift"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"shift"
+],
+"button": null
+},
+"held_describe": "shift",
+"held_flags": 131072
+},
+{
+"line": "hold option",
+"verb": "hold",
+"args": {
+"key": "option",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [
+"shift"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(option=0x3a) flags=0xa0000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "hold option",
+"verb": "hold",
+"args": {
+"key": "option",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "press a",
+"verb": "press",
+"args": {
+"keys": [
+"a"
+]
+},
+"mapping": true,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(a=0x00) flags=0xa0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(a=0x00) flags=0xa0000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "press a",
+"verb": "press",
+"args": {
+"keys": [
+"a"
+]
+},
+"mapping": false,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(a=0x00) flags=0xa0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(a=0x00) flags=0xa0000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "press cmd+a",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"a"
+]
+},
+"mapping": true,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x1a0000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(a=0x00) flags=0x1a0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(a=0x00) flags=0x1a0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37) flags=0xa0000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "press cmd+a",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"a"
+]
+},
+"mapping": false,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x1a0000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(a=0x00) flags=0x1a0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 1703936,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(a=0x00) flags=0x1a0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 655360,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37) flags=0xa0000"
+}
+]
+},
+"held_after": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"held_describe": "shift, option",
+"held_flags": 655360
+},
+{
+"line": "release all",
+"verb": "release",
+"args": {
+"key": "all"
+},
+"mapping": true,
+"held": {
+"keys": [
+"shift",
+"option"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(option=0x3a) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release all",
+"verb": "release",
+"args": {
+"key": "all"
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release shift",
+"verb": "release",
+"args": {
+"key": "shift",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release shift",
+"verb": "release",
+"args": {
+"key": "shift",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "wait 250",
+"verb": "wait",
+"args": {
+"ms": 250
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 250,
+"describe": "sleep(250ms)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "wait 250",
+"verb": "wait",
+"args": {
+"ms": 250
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 250,
+"describe": "sleep(250ms)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "say \"hi\"",
+"verb": "say",
+"args": {
+"text": "hi"
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "say \"hi\"",
+"verb": "say",
+"args": {
+"text": "hi"
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "done",
+"verb": "done",
+"args": {
+"text": ""
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "done",
+"verb": "done",
+"args": {
+"text": ""
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "note \"x\"",
+"verb": "note",
+"args": {
+"text": "x"
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "note \"x\"",
+"verb": "note",
+"args": {
+"text": "x"
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press escape",
+"verb": "press",
+"args": {
+"keys": [
+"escape"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 53,
+"key": "escape",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(escape=0x35)"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 53,
+"key": "escape",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(escape=0x35)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press escape",
+"verb": "press",
+"args": {
+"keys": [
+"escape"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 53,
+"key": "escape",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(escape=0x35)"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 53,
+"key": "escape",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(escape=0x35)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press f12",
+"verb": "press",
+"args": {
+"keys": [
+"f12"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 111,
+"key": "f12",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(f12=0x6f)"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 111,
+"key": "f12",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(f12=0x6f)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press f12",
+"verb": "press",
+"args": {
+"keys": [
+"f12"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 111,
+"key": "f12",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(f12=0x6f)"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 111,
+"key": "f12",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(f12=0x6f)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press cmd++",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"+"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "+",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(+=0x18) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "+",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(+=0x18) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press cmd++",
+"verb": "press",
+"args": {
+"keys": [
+"cmd",
+"+"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "+",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(+=0x18) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "+",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(+=0x18) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press shift+=",
+"verb": "press",
+"args": {
+"keys": [
+"shift",
+"="
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(shift=0x38) flags=0x20000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "=",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(==0x18) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "=",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(==0x18) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press shift+=",
+"verb": "press",
+"args": {
+"keys": [
+"shift",
+"="
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(shift=0x38) flags=0x20000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "=",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(==0x18) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 24,
+"key": "=",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(==0x18) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "hold rightcmd",
+"verb": "hold",
+"args": {
+"key": "rightcmd",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 54,
+"key": "rightcmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(rightcmd=0x36) flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "hold rightcmd",
+"verb": "hold",
+"args": {
+"key": "rightcmd",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "type \"😀é́日本語 with a long tail of text that runs past one chunk\"",
+"verb": "type",
+"args": {
+"text": "😀é́日本語 with a long tail of text that runs past one chunk"
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "😀é́日本語 with a long t",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('😀é́日本語 with a long t')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "ail of text that run",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('ail of text that run')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "s past one chunk",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('s past one chunk')"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "type \"😀é́日本語 with a long tail of text that runs past one chunk\"",
+"verb": "type",
+"args": {
+"text": "😀é́日本語 with a long tail of text that runs past one chunk"
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "😀é́日本語 with a long t",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('😀é́日本語 with a long t')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "ail of text that run",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('ail of text that run')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": "s past one chunk",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('s past one chunk')"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "click 0 0 middle",
+"verb": "click",
+"args": {
+"x": 0,
+"y": 0,
+"button": "middle",
+"count": 1
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 0.6,
+"y": 0.6,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(0.6,0.6) flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 0.6,
+"y": 0.6,
+"button": "middle",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(0.6,0.6) middle flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 0.6,
+"y": 0.6,
+"button": "middle",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(0.6,0.6) middle flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "click 0 0 middle",
+"verb": "click",
+"args": {
+"x": 0,
+"y": 0,
+"button": "middle",
+"count": 1
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "click 1 1 x3",
+"verb": "click",
+"args": {
+"x": 1,
+"y": 1,
+"button": "left",
+"count": 3
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(1.8,1.8) flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.8,1.8) left flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.8,1.8) left flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.8,1.8) left n=2 flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 2,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.8,1.8) left n=2 flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.8,1.8) left n=3 flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 1.8,
+"y": 1.8,
+"button": "left",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.8,1.8) left n=3 flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "click 1 1 x3",
+"verb": "click",
+"args": {
+"x": 1,
+"y": 1,
+"button": "left",
+"count": 3
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "move 0 0",
+"verb": "move",
+"args": {
+"x": 0,
+"y": 0
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 0.6,
+"y": 0.6,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(0.6,0.6) flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "move 0 0",
+"verb": "move",
+"args": {
+"x": 0,
+"y": 0
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"held_describe": "rightcmd",
+"held_flags": 1048576
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "hold cmd",
+"verb": "hold",
+"args": {
+"key": "cmd",
+"modifier": true
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "drag 10 10 10 10",
+"verb": "drag",
+"args": {
+"x1": 10,
+"y1": 10,
+"x2": 10,
+"y2": 10
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "mouse_move",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(12.4,12.4) flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 50,
+"describe": "sleep(50ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_drag",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(12.4,12.4) left flags=0x100000"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 12,
+"describe": "sleep(12ms)"
+},
+{
+"kind": "mouse_up",
+"x": 12.4,
+"y": 12.4,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(12.4,12.4) left flags=0x100000"
+}
+]
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "drag 10 10 10 10",
+"verb": "drag",
+"args": {
+"x1": 10,
+"y1": 10,
+"x2": 10,
+"y2": 10
+},
+"mapping": false,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"error": "pointer command without a frame mapping"
+},
+"held_after": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"held_describe": "rightcmd, cmd",
+"held_flags": 1048576
+},
+{
+"line": "release all",
+"verb": "release",
+"args": {
+"key": "all"
+},
+"mapping": true,
+"held": {
+"keys": [
+"rightcmd",
+"cmd"
+],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 54,
+"key": "rightcmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(rightcmd=0x36)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "release all",
+"verb": "release",
+"args": {
+"key": "all"
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": []
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press ctrl+alt+del",
+"verb": "press",
+"args": {
+"keys": [
+"control",
+"option",
+"forwarddelete"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 59,
+"key": "control",
+"flags": 262144,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(control=0x3b) flags=0x40000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(option=0x3a) flags=0xc0000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 117,
+"key": "forwarddelete",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(forwarddelete=0x75) flags=0xc0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 117,
+"key": "forwarddelete",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(forwarddelete=0x75) flags=0xc0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 262144,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(option=0x3a) flags=0x40000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 59,
+"key": "control",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(control=0x3b)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press ctrl+alt+del",
+"verb": "press",
+"args": {
+"keys": [
+"control",
+"option",
+"forwarddelete"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 59,
+"key": "control",
+"flags": 262144,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(control=0x3b) flags=0x40000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(option=0x3a) flags=0xc0000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 117,
+"key": "forwarddelete",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(forwarddelete=0x75) flags=0xc0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 117,
+"key": "forwarddelete",
+"flags": 786432,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(forwarddelete=0x75) flags=0xc0000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 58,
+"key": "option",
+"flags": 262144,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(option=0x3a) flags=0x40000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 59,
+"key": "control",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(control=0x3b)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press fn+left",
+"verb": "press",
+"args": {
+"keys": [
+"fn",
+"left"
+]
+},
+"mapping": true,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 63,
+"key": "fn",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(fn=0x3f) flags=0x800000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 123,
+"key": "left",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(left=0x7b) flags=0x800000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 123,
+"key": "left",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(left=0x7b) flags=0x800000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 63,
+"key": "fn",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(fn=0x3f)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+},
+{
+"line": "press fn+left",
+"verb": "press",
+"args": {
+"keys": [
+"fn",
+"left"
+]
+},
+"mapping": false,
+"held": {
+"keys": [],
+"button": null
+},
+"out": {
+"events": [
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 63,
+"key": "fn",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(fn=0x3f) flags=0x800000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 123,
+"key": "left",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(left=0x7b) flags=0x800000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 123,
+"key": "left",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(left=0x7b) flags=0x800000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 63,
+"key": "fn",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(fn=0x3f)"
+}
+]
+},
+"held_after": {
+"keys": [],
+"button": null
+},
+"held_describe": "none",
+"held_flags": 0
+}
+],
+"release_all": [
+{
+"held": {
+"keys": [],
+"button": null
+},
+"out": [],
+"held_after": {
+"keys": [],
+"button": null
+}
+},
+{
+"held": {
+"keys": [
+"cmd"
+],
+"button": null
+},
+"out": [
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37)"
+}
+],
+"held_after": {
+"keys": [],
+"button": null
+}
+},
+{
+"held": {
+"keys": [
+"shift",
+"cmd",
+"a"
+],
+"button": "left"
+},
+"out": [
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) left"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 1179648,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(a=0x00) flags=0x120000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 131072,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(cmd=0x37) flags=0x20000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 56,
+"key": "shift",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(shift=0x38)"
+}
+],
+"held_after": {
+"keys": [],
+"button": null
+}
+},
+{
+"held": {
+"keys": [],
+"button": "right"
+},
+"out": [
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) right"
+}
+],
+"held_after": {
+"keys": [],
+"button": null
+}
+},
+{
+"held": {
+"keys": [
+"fn",
+"x"
+],
+"button": null
+},
+"out": [
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 7,
+"key": "x",
+"flags": 8388608,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(x=0x07) flags=0x800000"
+},
+{
+"kind": "key_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 63,
+"key": "fn",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_up(fn=0x3f)"
+}
+],
+"held_after": {
+"keys": [],
+"button": null
+}
+}
+],
+"describe": [
+{
+"kind": "mouse_move",
+"x": 1.25,
+"y": 2.35,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(1.2,2.4)"
+},
+{
+"kind": "mouse_move",
+"x": 1.25,
+"y": 2.35,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(1.2,2.4) flags=0x100000"
+},
+{
+"kind": "mouse_move",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(cursor)"
+},
+{
+"kind": "mouse_move",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(cursor) flags=0x100000"
+},
+{
+"kind": "mouse_move",
+"x": 3.0,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(cursor)"
+},
+{
+"kind": "mouse_move",
+"x": 3.0,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_move(cursor) flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 1.25,
+"y": 2.35,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.2,2.4) left"
+},
+{
+"kind": "mouse_down",
+"x": 1.25,
+"y": 2.35,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(1.2,2.4) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) left"
+},
+{
+"kind": "mouse_down",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_down",
+"x": 3.0,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) left"
+},
+{
+"kind": "mouse_down",
+"x": 3.0,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_down(cursor) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 1.25,
+"y": 2.35,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.2,2.4) left"
+},
+{
+"kind": "mouse_up",
+"x": 1.25,
+"y": 2.35,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(1.2,2.4) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) left"
+},
+{
+"kind": "mouse_up",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_up",
+"x": 3.0,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) left"
+},
+{
+"kind": "mouse_up",
+"x": 3.0,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_up(cursor) right n=3 flags=0x100000"
+},
+{
+"kind": "mouse_drag",
+"x": 1.25,
+"y": 2.35,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(1.2,2.4) left"
+},
+{
+"kind": "mouse_drag",
+"x": 1.25,
+"y": 2.35,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(1.2,2.4) right flags=0x100000"
+},
+{
+"kind": "mouse_drag",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(cursor) left"
+},
+{
+"kind": "mouse_drag",
+"x": null,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(cursor) right flags=0x100000"
+},
+{
+"kind": "mouse_drag",
+"x": 3.0,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(cursor) left"
+},
+{
+"kind": "mouse_drag",
+"x": 3.0,
+"y": null,
+"button": "right",
+"click_state": 3,
+"keycode": null,
+"key": null,
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "mouse_drag(cursor) right flags=0x100000"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "short",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('short')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy'...)"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "it's",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode(\"it's\")"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "a\nb",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('a\\nb')"
+},
+{
+"kind": "unicode",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": "ééééééééééééééééééééééééééééééééééééééééééééé",
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "unicode('éééééééééééééééééééééééééééééééééééééééé'...)"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 0,
+"key": "a",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(a=0x00)"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 55,
+"key": "cmd",
+"flags": 1048576,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(cmd=0x37) flags=0x100000"
+},
+{
+"kind": "key_down",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": 122,
+"key": "f1",
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "key_down(f1=0x7a)"
+},
+{
+"kind": "scroll",
+"x": 1.0,
+"y": 2.04,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": -1,
+"dy": 3,
+"ms": 0,
+"describe": "scroll(1.0,2.0 dx=-1 dy=3)"
+},
+{
+"kind": "sleep",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 50,
+"describe": "sleep(50ms)"
+},
+{
+"kind": "weird",
+"x": null,
+"y": null,
+"button": "left",
+"click_state": 1,
+"keycode": null,
+"key": null,
+"flags": 0,
+"text": null,
+"dx": 0,
+"dy": 0,
+"ms": 0,
+"describe": "weird"
+}
+]
+}

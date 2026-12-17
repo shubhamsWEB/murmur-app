@@ -54,6 +54,19 @@ public final class MicRecorder: @unchecked Sendable {
     /// Called on the audio thread with the loudness of each buffer, 0…1 (for the HUD's meter).
     public var onLevel: ((Float) -> Void)?
 
+    /// Hears the recording as it comes (a command spoken to the new agent brain): see `listen`.
+    private var listener: (([Float], Double) -> Void)?
+
+    /// `sink` hears this recording from now on: first everything recorded so far (with the moment before the key),
+    /// then each buffer as it comes, mono at the microphone's own rate, on the audio thread, in order and once each.
+    /// Call it once the microphone is on; nil, or the recording stopping, ends it.
+    public func listen(_ sink: (([Float], Double) -> Void)?) {
+        lock.withLock {
+            listener = recording ? sink : nil
+            if let sink, recording, !samples.isEmpty { sink(samples, sampleRate) }
+        }
+    }
+
     /// Starting the microphone can take a second or more (Bluetooth headsets, right after waking), so it happens
     /// here, off the main thread, and stopping waits for it in order.
     private let queue = DispatchQueue(label: "murmur.microphone", qos: .userInteractive)
@@ -403,6 +416,7 @@ public final class MicRecorder: @unchecked Sendable {
         let rate = sampleRate
         samples = []
         recording = false
+        listener = nil
         preRoll.clear()
         let ready = settings.readySeconds
         lock.unlock()
@@ -443,6 +457,7 @@ public final class MicRecorder: @unchecked Sendable {
         running = false
         lock.withLock {
             recording = false
+            listener = nil
             samples = []
             preRoll.clear()
             readyWith = nil
@@ -458,6 +473,7 @@ public final class MicRecorder: @unchecked Sendable {
         let collecting = recording
         // Ready between dictations: only the last half second is kept.
         if collecting { samples.append(contentsOf: mono) } else { preRoll.append(mono) }
+        if collecting, let listener { listener(mono, sampleRate) }
         lock.unlock()
         guard collecting else { return }
         var sum: Float = 0

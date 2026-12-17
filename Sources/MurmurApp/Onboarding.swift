@@ -64,8 +64,20 @@ final class OnboardingController: NSObject, NSWindowDelegate {
 @Observable
 final class OnboardingState {
     enum Step: Int, CaseIterable {
-        case welcome, voice, folders, code, shortcut, commands, ready
+        case welcome, cloud, voice, folders, code, shortcut, commands, ready
     }
+
+    /// How Murmur runs, chosen on the welcome step: Murmur Cloud (free, nothing to download for speech or commands)
+    /// or everything on this Mac (the models download).
+    enum RunsOn { case thisMac, cloud }
+    /// Everything on this Mac unless you pick Murmur Cloud: local is what Murmur is, the cloud an option.
+    var runsOn: RunsOn = .thisMac
+    /// Signed in on the Murmur Cloud step (Continue, or Skip for Now without it).
+    var cloudSignedIn = MurmurCloud.isSignedIn
+    /// Signed in, what Murmur Cloud is used for (both, as you chose Murmur Cloud; either can be turned off before
+    /// Continue, and changed later in Commands & AI).
+    var cloudForDictation = true
+    var cloudForCommands = true
 
     private(set) var step = Step.welcome
     /// The folders to search, with their estimates and subfolders; applied on Continue.
@@ -118,7 +130,7 @@ final class OnboardingState {
 
     /// The steps this Mac gets: code search's only when there's code to offer.
     var steps: [Step] {
-        Step.allCases.filter { $0 != .code || !codeFolders.rows.isEmpty }
+        Step.allCases.filter { ($0 != .code || !codeFolders.rows.isEmpty) && ($0 != .cloud || runsOn == .cloud) }
     }
 
     /// The folders it offers: the usual home folders that exist, or `-onboardingLocations a:b:c` (tests point it at
@@ -143,7 +155,26 @@ final class OnboardingState {
     func next() {
         switch step {
         case .welcome:
-            download.start()   // the go-ahead for the one download
+            // The file search model downloads either way: the search index is made, and stays, on this Mac.
+            download.start()
+            log("onboarding: runs on \(runsOn == .cloud ? "Murmur Cloud" : "this Mac")")
+            if runsOn == .thisMac {
+                // Back here after choosing Murmur Cloud: this Mac again (still signed in, for Settings later).
+                app.dictation.stopMurmurCloudForDictation()
+                MurmurCloudChoice.stopForCommands()
+            }
+            go(to: runsOn == .cloud ? .cloud : .voice)
+        case .cloud:
+            if MurmurCloud.isSignedIn {
+                if cloudForDictation { app.dictation.useMurmurCloudForDictation() } else { app.dictation.stopMurmurCloudForDictation() }
+                if cloudForCommands { MurmurCloudChoice.useForCommands() } else { MurmurCloudChoice.stopForCommands() }
+                log("onboarding: Murmur Cloud for \(cloudForDictation ? "dictation" : "")"
+                    + "\(cloudForDictation && cloudForCommands ? " and " : "")\(cloudForCommands ? "commands" : "")")
+            } else {
+                // Skipped: everything on this Mac (Murmur Cloud can be signed in to later in Commands & AI).
+                runsOn = .thisMac
+                log("onboarding: Murmur Cloud skipped; everything on this Mac")
+            }
             go(to: .voice)
         case .voice:
             go(to: .folders)
@@ -251,7 +282,8 @@ struct OnboardingView: View {
                 ScrollView {
                     Group {
                         switch state.step {
-                        case .welcome: WelcomeStep()
+                        case .welcome: WelcomeStep(state: state)
+                        case .cloud: CloudStep(state: state)
                         case .voice: VoiceStep(state: state)
                         case .folders: FoldersStep(state: state)
                         case .code: CodeStep(state: state)
@@ -308,6 +340,7 @@ struct OnboardingView: View {
     private var continueTitle: String {
         switch state.step {
         case .welcome: "Get Started"
+        case .cloud: state.cloudSignedIn ? "Continue" : "Skip for Now"
         case .voice: "Continue"
         case .folders: "Continue"
         case .code: "Continue"
@@ -340,6 +373,7 @@ private struct StepIndicator: View {
     private func name(_ step: OnboardingState.Step) -> String {
         switch step {
         case .welcome: "Welcome"
+        case .cloud: "Murmur Cloud"
         case .voice: "Voice"
         case .folders: "Folders"
         case .code: "Code"
@@ -408,6 +442,7 @@ private struct StepArt: View {
     private var caption: String {
         switch step {
         case .welcome: "Talk anywhere. Find anything. Get it done."
+        case .cloud: "Optional. Dictation and commands through Murmur Cloud; your files, memory and meetings stay on this Mac."
         case .voice: "This is what you'll see at the bottom of the screen while Murmur listens."
         case .folders: "Describe a file the way you remember it. Murmur reads photos, PDFs, documents and recordings."
         case .code: "Search your code by what it does, not just by name."
@@ -420,7 +455,7 @@ private struct StepArt: View {
     @ViewBuilder
     private var art: some View {
         switch step {
-        case .welcome:
+        case .welcome, .cloud:
             BrandTile(size: 88)
         case .voice, .ready:
             HStack(spacing: 12) {
@@ -537,12 +572,14 @@ struct DownloadStatus: View {
 }
 
 private struct WelcomeStep: View {
+    @Bindable var state: OnboardingState
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Welcome to Murmur")
                 .font(.system(size: 30, weight: .semibold))
                 .tracking(-0.5)
-            Text("Your voice, for everything on your Mac. Private by default.")
+            Text("Your voice, for everything on your Mac. Private by default: it runs on your Mac, with no account.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.ink2)
                 .padding(.top, 6)
@@ -553,27 +590,115 @@ private struct WelcomeStep: View {
                         example: "“Open Slack”, “check for updates”, “search YouTube for lofi and play it”.")
                 Feature(symbol: "doc.text.magnifyingglass", title: "Find any file by describing it",
                         example: "“That payment error screenshot”, “the clause about pets in the lease”.")
-                Feature(symbol: "chevron.left.forwardslash.chevron.right", title: "Build with Claude Code or Codex",
-                        example: "“Create a React app with a Hello World page.”")
             }
-            .padding(.top, 28)
-            // What gets downloaded and when, said up front: the footer's progress later is the first of these.
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Two downloads, once each").font(.system(size: 12.5, weight: .semibold))
-                DownloadLine(symbol: "doc.text.magnifyingglass", title: "File search model · 865 MB",
-                             detail: "Starts when you click Get Started. Its progress shows at the bottom of each step.")
-                DownloadLine(symbol: "waveform", title: "Speech model · about 500–600 MB",
-                             detail: "On the next step, for the language you choose. Nothing downloads until you say so.")
-                Text("Then speech and file search run on this Mac, offline. Commands use the model you choose.")
-                    .font(.system(size: 12)).foregroundStyle(Theme.ink2)
+            .padding(.top, 24)
+            Text("How do you want to run it?").font(.system(size: 13.5, weight: .semibold)).padding(.top, 24)
+            HStack(alignment: .top, spacing: 10) {
+                choice(.thisMac, title: "Everything on this Mac", tag: "Recommended · private · no sign-in",
+                       detail: "Speech runs on this Mac, offline: nothing you say leaves it. A one-time download of "
+                           + "about 600 MB. Commands use a model on this Mac or your own key.")
+                choice(.cloud, title: "Murmur Cloud", tag: "Optional · free · needs an email",
+                       detail: "No speech download: dictation and commands go to Sarvam in India through Murmur "
+                           + "Cloud, free each month. Your files, memory and meetings stay on this Mac.")
+            }
+            .frame(maxWidth: 560, alignment: .leading)
+            .padding(.top, 10)
+            // What leaves this Mac and what doesn't, said before anything is chosen.
+            VStack(alignment: .leading, spacing: 6) {
+                if state.runsOn == .cloud {
+                    Label(MurmurCloudWords.promise + " Murmur Cloud only turns your dictation into text and works out "
+                              + "your commands. You can skip signing in on the next step.", systemImage: "lock.shield")
+                } else {
+                    Label("Speech and file search run on this Mac, offline. Commands use the model you choose.",
+                          systemImage: "lock")
+                    Label("Your files, the search index, memory and meetings stay on this Mac.", systemImage: "lock.shield")
+                }
+                Label("Either way, the file search model (865 MB) downloads once, so search runs on this Mac.",
+                      systemImage: "arrow.down.circle")
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 560, alignment: .leading)
+            .padding(.top, 14)
+        }
+        .frame(maxWidth: 560, alignment: .leading)
+    }
+
+    private func choice(_ runsOn: OnboardingState.RunsOn, title: String, tag: String, detail: String) -> some View {
+        let chosen = state.runsOn == runsOn
+        return Button { state.runsOn = runsOn } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(title).font(.system(size: 13.5, weight: .semibold))
+                    Spacer(minLength: 0)
+                    if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
+                }
+                Text(tag).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.accentText)
+                Text(detail).font(.system(size: 11.5)).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.line))
-            .padding(.top, 26)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(chosen ? Theme.accentTint : Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(chosen ? Theme.accent : Theme.line, lineWidth: chosen ? 1.5 : 1))
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: 480, alignment: .leading)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// Murmur Cloud: sign in with an email code; dictation and commands switch to it on Continue.
+private struct CloudStep: View {
+    @Bindable var state: OnboardingState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            StepTitle(title: "Sign in to Murmur Cloud",
+                      subtitle: MurmurCloudWords.what)   // "We'll email you a code" sits under the field
+            // The promise first, then the sign-in.
+            MurmurCloudPrivacy()
+                .frame(maxWidth: 540, alignment: .leading)
+                .padding(.top, 20)
+            MurmurCloudSignIn(signedIn: { state.cloudSignedIn = true },
+                              signedOut: { state.cloudSignedIn = false }) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Use Murmur Cloud for").font(.system(size: 12.5, weight: .semibold))
+                    Toggle(isOn: $state.cloudForDictation) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Dictation").font(.system(size: 13))
+                            Text(MurmurCloudWords.dictation).font(.system(size: 11.5)).foregroundStyle(Theme.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Toggle(isOn: $state.cloudForCommands) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Commands").font(.system(size: 13))
+                            Text(MurmurCloudWords.commands).font(.system(size: 11.5)).foregroundStyle(Theme.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .toggleStyle(.checkbox)
+                .frame(maxWidth: 540, alignment: .leading)
+            }
+            .padding(.top, 18)
+            VStack(alignment: .leading, spacing: 8) {
+                Label(MurmurCloudWords.fallback + " The free allowance renews each month.",
+                      systemImage: "gauge.with.dots.needle.50percent")
+                if !state.cloudSignedIn {
+                    Label("Not now? Choose Skip for Now: everything runs on this Mac, and you can sign in later in "
+                          + "Commands & AI.", systemImage: "arrow.uturn.right")
+                }
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 540, alignment: .leading)
+            .padding(.top, 22)
+        }
     }
 }
 
@@ -781,9 +906,21 @@ private struct VoiceStep: View {
             VStack(alignment: .leading, spacing: 0) {
                 StepTitle(title: "Talk to your Mac",
                           subtitle: "Hold Fn, speak, and let go. Murmur types it wherever your cursor is.")
-                LanguageChoice(dictation: dictation, includeOnline: false)
-                    .frame(maxWidth: 520, alignment: .leading)
-                    .padding(.top, 20)
+                if dictation.usesMurmurCloud {
+                    // Murmur Cloud: Sarvam's speech-to-text, nothing to download (a model on this Mac can be
+                    // downloaded later in Settings → Dictation).
+                    Label("Speech: Murmur Cloud (Sarvam). Hindi, English and 20 more Indian languages, mixed as you "
+                          + "speak. Nothing to download.", systemImage: "network")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 520, alignment: .leading)
+                        .padding(.top, 20)
+                } else {
+                    LanguageChoice(dictation: dictation, includeOnline: false)
+                        .frame(maxWidth: 520, alignment: .leading)
+                        .padding(.top, 20)
+                }
                 VStack(alignment: .leading, spacing: 10) {
                     PermissionRow(ok: mic, title: "Microphone", detail: "So Murmur can hear you",
                                   button: "Allow…") { dictation.openMicrophoneSettings() }
@@ -914,9 +1051,11 @@ struct LanguageChoice: View {
         } else if chosen, case .failed = dictation.speechModelState {
             Text("Couldn't load. Pick it again to retry.").font(.system(size: 11)).foregroundStyle(Theme.danger)
         } else if model == .sarvam {
-            Label(RouterChoice.sarvam.hasKey ? "Online · key saved" : "Needs a Sarvam key",
-                  systemImage: RouterChoice.sarvam.hasKey ? "network" : "key")
-                .font(.system(size: 11)).foregroundStyle(RouterChoice.sarvam.hasKey ? Theme.good : Theme.ink3)
+            let ready = RouterChoice.sarvam.hasKey || MurmurCloud.isSignedIn
+            Label(RouterChoice.sarvam.hasKey ? "Online · key saved"
+                      : MurmurCloud.isSignedIn ? "Online · Murmur Cloud" : "Needs a Sarvam key or Murmur Cloud",
+                  systemImage: ready ? "network" : "key")
+                .font(.system(size: 11)).foregroundStyle(ready ? Theme.good : Theme.ink3)
         } else if model.isOnThisMac || (chosen && dictation.speechModelState == .ready) {
             Label("On this Mac", systemImage: "checkmark").font(.system(size: 11)).foregroundStyle(Theme.good)
         } else {
@@ -1160,6 +1299,16 @@ private struct CommandsStep: View {
                           + "longer requests (“summarise this”, “search YouTube and play the first video”) Murmur "
                           + "needs a model. Optional: you can set this later in Commands & AI.")
             VStack(alignment: .leading, spacing: 10) {
+                if MurmurCloud.isSignedIn {
+                    optionCard(title: "Murmur Cloud", detail: "Free each month: Sarvam 105B, no download. Your data "
+                                   + "stays on this Mac: only the command goes.",
+                               pill: RouterChoice.current == .cloud ? Pill(text: "In use", tone: .good) : nil) {
+                        if RouterChoice.current != .cloud {
+                            Button("Use Murmur Cloud") { MurmurCloudChoice.useForCommands(); revision += 1 }
+                                .buttonStyle(.murmurSecondaryCompact)
+                        }
+                    }
+                }
                 optionCard(title: "On this Mac",
                            detail: BuiltInAgent.serves(model)
                                ? "Free and private: Murmur's own model runs inside Murmur (\(BuiltInAgent.sizeText), "

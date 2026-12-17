@@ -1,0 +1,4210 @@
+{
+ "helpers": {
+  "split_lines": [
+   [
+    {
+     "lines": [
+      "press cmd+t",
+      " ",
+      3,
+      "a\nb",
+      "  wait 10  "
+     ]
+    },
+    [
+     "press cmd+t",
+     "a",
+     "b",
+     "wait 10"
+    ]
+   ],
+   [
+    {
+     "lines": "done \"x\""
+    },
+    [
+     "done \"x\""
+    ]
+   ],
+   [
+    {
+     "nope": 1
+    },
+    []
+   ],
+   [
+    null,
+    []
+   ],
+   [
+    {
+     "lines": [
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1",
+      "wait 1"
+     ]
+    },
+    [
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1",
+     "wait 1"
+    ]
+   ],
+   [
+    {
+     "lines": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   ],
+   [
+    [
+     "a\r\nb\rc"
+    ],
+    [
+     "a",
+     "b",
+     "c"
+    ]
+   ],
+   [
+    "single",
+    [
+     "single"
+    ]
+   ],
+   [
+    {
+     "lines": null
+    },
+    []
+   ],
+   [
+    {
+     "lines": [
+      [
+       "nested"
+      ]
+     ]
+    },
+    []
+   ]
+  ],
+  "build_input": [
+   {
+    "messages": [
+     [
+      "system",
+      "SYSTEM PROMPT"
+     ],
+     [
+      "user",
+      "Task: open a new Safari tab"
+     ]
+    ],
+    "images": 0,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+    "items": [
+     {
+      "type": "text",
+      "text": "Task: open a new Safari tab",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "system",
+      "SYSTEM PROMPT"
+     ],
+     [
+      "user",
+      "Task: open a new Safari tab"
+     ]
+    ],
+    "images": 1,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+    "items": [
+     {
+      "type": "image",
+      "url": "data:image/jpeg;base64,/9hqcGVn"
+     },
+     {
+      "type": "text",
+      "text": "Task: open a new Safari tab",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "system",
+      ""
+     ],
+     [
+      "system",
+      "B"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2"
+     ]
+    ],
+    "images": 0,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nA\n\nB",
+    "items": [
+     {
+      "type": "text",
+      "text": "[user]\nu1\n\n[assistant]\na1\n\n[user]\nu2",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "system",
+      ""
+     ],
+     [
+      "system",
+      "B"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2"
+     ]
+    ],
+    "images": 1,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nA\n\nB",
+    "items": [
+     {
+      "type": "image",
+      "url": "data:image/jpeg;base64,/9hqcGVn"
+     },
+     {
+      "type": "text",
+      "text": "[user]\nu1\n\n[assistant]\na1\n\n[user]\nu2",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "system",
+      "S"
+     ]
+    ],
+    "images": 0,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nS",
+    "items": [
+     {
+      "type": "text",
+      "text": "Look at the screen and choose the next commands.",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "system",
+      "S"
+     ]
+    ],
+    "images": 1,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nS",
+    "items": [
+     {
+      "type": "image",
+      "url": "data:image/jpeg;base64,/9hqcGVn"
+     },
+     {
+      "type": "text",
+      "text": "Look at the screen and choose the next commands.",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "user",
+      ""
+     ],
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 0,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\n",
+    "items": [
+     {
+      "type": "text",
+      "text": "only",
+      "text_elements": []
+     }
+    ]
+   },
+   {
+    "messages": [
+     [
+      "user",
+      ""
+     ],
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 1,
+    "instructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\n",
+    "items": [
+     {
+      "type": "image",
+      "url": "data:image/jpeg;base64,/9hqcGVn"
+     },
+     {
+      "type": "text",
+      "text": "only",
+      "text_elements": []
+     }
+    ]
+   }
+  ],
+  "frame_data_url": "data:image/jpeg;base64,/9hqcGVn",
+  "tool_spec": {
+   "type": "function",
+   "name": "starling_commands",
+   "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 24,
+      "description": "Command lines, in order, one command per string."
+     }
+    },
+    "required": [
+     "lines"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "preamble": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\n",
+  "thread_params": [
+   {
+    "model": "",
+    "workdir": null,
+    "name": "chatgpt:default",
+    "params": {
+     "baseInstructions": "INS",
+     "sandbox": "read-only",
+     "approvalPolicy": "never",
+     "ephemeral": true,
+     "dynamicTools": [
+      {
+       "type": "function",
+       "name": "starling_commands",
+       "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "lines": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "description": "Command lines, in order, one command per string."
+         }
+        },
+        "required": [
+         "lines"
+        ],
+        "additionalProperties": false
+       }
+      }
+     ],
+     "config": {
+      "web_search": "disabled"
+     },
+     "serviceName": "starling"
+    }
+   },
+   {
+    "model": "gpt-5",
+    "workdir": "/w",
+    "name": "chatgpt:gpt-5",
+    "params": {
+     "baseInstructions": "INS",
+     "sandbox": "read-only",
+     "approvalPolicy": "never",
+     "ephemeral": true,
+     "dynamicTools": [
+      {
+       "type": "function",
+       "name": "starling_commands",
+       "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "lines": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "description": "Command lines, in order, one command per string."
+         }
+        },
+        "required": [
+         "lines"
+        ],
+        "additionalProperties": false
+       }
+      }
+     ],
+     "config": {
+      "web_search": "disabled"
+     },
+     "serviceName": "starling",
+     "cwd": "/w",
+     "model": "gpt-5"
+    }
+   },
+   {
+    "model": "default",
+    "workdir": "/w",
+    "name": "chatgpt:default",
+    "params": {
+     "baseInstructions": "INS",
+     "sandbox": "read-only",
+     "approvalPolicy": "never",
+     "ephemeral": true,
+     "dynamicTools": [
+      {
+       "type": "function",
+       "name": "starling_commands",
+       "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "lines": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 24,
+          "description": "Command lines, in order, one command per string."
+         }
+        },
+        "required": [
+         "lines"
+        ],
+        "additionalProperties": false
+       }
+      }
+     ],
+     "config": {
+      "web_search": "disabled"
+     },
+     "serviceName": "starling",
+     "cwd": "/w"
+    }
+   }
+  ],
+  "login_status": [
+   [
+    0,
+    "Logged in using ChatGPT",
+    "",
+    "chatgpt"
+   ],
+   [
+    0,
+    "Logged in using an API key - sk-***",
+    "",
+    "api-key"
+   ],
+   [
+    1,
+    "Not logged in",
+    "",
+    "signed-out"
+   ],
+   [
+    0,
+    "something new",
+    "",
+    "unknown"
+   ],
+   [
+    0,
+    "",
+    "NOT LOGGED IN",
+    "signed-out"
+   ],
+   [
+    2,
+    "Logged in using ChatGPT",
+    "",
+    "signed-out"
+   ],
+   [
+    null,
+    null,
+    null,
+    "unknown"
+   ]
+  ],
+  "features": [
+   [
+    0,
+    "shell_tool stable true\nplugins beta false\n\n  apps  x\n",
+    [
+     "apps",
+     "plugins",
+     "shell_tool"
+    ]
+   ],
+   [
+    1,
+    "shell_tool",
+    []
+   ],
+   [
+    0,
+    "",
+    []
+   ]
+  ],
+  "mcp_names": [
+   [
+    "",
+    0,
+    null
+   ],
+   [
+    "{}",
+    0,
+    null
+   ],
+   [
+    "{\"name\": \"x\"}",
+    0,
+    null
+   ],
+   [
+    "[{\"enabled\": true}]",
+    0,
+    null
+   ],
+   [
+    "[{\"name\": 3}]",
+    0,
+    null
+   ],
+   [
+    "[\"x\"]",
+    0,
+    null
+   ],
+   [
+    null,
+    0,
+    null
+   ],
+   [
+    "[]",
+    2,
+    null
+   ],
+   [
+    "[]",
+    0,
+    []
+   ],
+   [
+    "[{\"name\": \"a\"}, {\"name\": \"b.c\"}]",
+    0,
+    [
+     "a",
+     "b.c"
+    ]
+   ],
+   [
+    "[{\"name\": \"\"}]",
+    0,
+    null
+   ],
+   [
+    "not json",
+    0,
+    null
+   ]
+  ],
+  "launch_argv": [
+   {
+    "features": "shell_tool stable true\nunified_exec stable true\napps stable true\nplugins stable true\nbrowser_use stable true\nbrowser_use_external stable true\ncomputer_use stable true\nin_app_browser stable true\nimage_generation stable true\nview_image stable true\nmulti_agent stable true\nmulti_agent_v2 stable true\nmemories stable true\nhooks stable true\ngoals stable true\nsleep_tool stable true\ntool_suggest stable true\nweb_search_request stable true\nweb_search_cached stable true\nstandalone_web_search stable true\nskill_mcp_dependency_install stable true\nrequest_permissions_tool stable true\nfast_mode stable true",
+    "mcp": "[{\"name\": \"demo-server\"}, {\"name\": \"already-off\", \"enabled\": false}]",
+    "argv": [
+     "/x/codex",
+     "app-server",
+     "--disable",
+     "shell_tool",
+     "--disable",
+     "unified_exec",
+     "--disable",
+     "apps",
+     "--disable",
+     "plugins",
+     "--disable",
+     "browser_use",
+     "--disable",
+     "browser_use_external",
+     "--disable",
+     "computer_use",
+     "--disable",
+     "in_app_browser",
+     "--disable",
+     "image_generation",
+     "--disable",
+     "view_image",
+     "--disable",
+     "multi_agent",
+     "--disable",
+     "multi_agent_v2",
+     "--disable",
+     "memories",
+     "--disable",
+     "hooks",
+     "--disable",
+     "goals",
+     "--disable",
+     "sleep_tool",
+     "--disable",
+     "tool_suggest",
+     "--disable",
+     "web_search_request",
+     "--disable",
+     "web_search_cached",
+     "--disable",
+     "standalone_web_search",
+     "--disable",
+     "skill_mcp_dependency_install",
+     "--disable",
+     "request_permissions_tool",
+     "-c",
+     "web_search=\"disabled\"",
+     "-c",
+     "mcp_servers.demo-server.enabled=false",
+     "-c",
+     "mcp_servers.already-off.enabled=false"
+    ],
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ],
+     [
+      "/x/codex",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "in_app_browser",
+      "--disable",
+      "image_generation",
+      "--disable",
+      "view_image",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "memories",
+      "--disable",
+      "hooks",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "tool_suggest",
+      "--disable",
+      "web_search_request",
+      "--disable",
+      "web_search_cached",
+      "--disable",
+      "standalone_web_search",
+      "--disable",
+      "skill_mcp_dependency_install",
+      "--disable",
+      "request_permissions_tool",
+      "mcp",
+      "list",
+      "--json"
+     ]
+    ],
+    "disabled": [
+     "already-off",
+     "demo-server"
+    ]
+   },
+   {
+    "features": "shell_tool x\nplugins y\napps z\n",
+    "mcp": "[]",
+    "argv": [
+     "/x/codex",
+     "app-server",
+     "--disable",
+     "shell_tool",
+     "--disable",
+     "apps",
+     "--disable",
+     "plugins",
+     "-c",
+     "web_search=\"disabled\""
+    ],
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ],
+     [
+      "/x/codex",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "mcp",
+      "list",
+      "--json"
+     ]
+    ],
+    "disabled": []
+   },
+   {
+    "features": "plugins y\n",
+    "mcp": "[]",
+    "error": "this Codex CLI cannot turn off shell_tool, so Starling will not run it. Update Codex (`codex --version`) and try again.",
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ]
+    ]
+   },
+   {
+    "features": "shell_tool stable true\nunified_exec stable true\napps stable true\nplugins stable true\nbrowser_use stable true\nbrowser_use_external stable true\ncomputer_use stable true\nin_app_browser stable true\nimage_generation stable true\nview_image stable true\nmulti_agent stable true\nmulti_agent_v2 stable true\nmemories stable true\nhooks stable true\ngoals stable true\nsleep_tool stable true\ntool_suggest stable true\nweb_search_request stable true\nweb_search_cached stable true\nstandalone_web_search stable true\nskill_mcp_dependency_install stable true\nrequest_permissions_tool stable true\nfast_mode stable true",
+    "mcp": "[{\"name\": \"my.server\"}]",
+    "error": "cannot turn off the Codex MCP server 'my.server' for Starling; rename or disable it in ~/.codex/config.toml",
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ],
+     [
+      "/x/codex",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "in_app_browser",
+      "--disable",
+      "image_generation",
+      "--disable",
+      "view_image",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "memories",
+      "--disable",
+      "hooks",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "tool_suggest",
+      "--disable",
+      "web_search_request",
+      "--disable",
+      "web_search_cached",
+      "--disable",
+      "standalone_web_search",
+      "--disable",
+      "skill_mcp_dependency_install",
+      "--disable",
+      "request_permissions_tool",
+      "mcp",
+      "list",
+      "--json"
+     ]
+    ]
+   },
+   {
+    "features": "shell_tool stable true\nunified_exec stable true\napps stable true\nplugins stable true\nbrowser_use stable true\nbrowser_use_external stable true\ncomputer_use stable true\nin_app_browser stable true\nimage_generation stable true\nview_image stable true\nmulti_agent stable true\nmulti_agent_v2 stable true\nmemories stable true\nhooks stable true\ngoals stable true\nsleep_tool stable true\ntool_suggest stable true\nweb_search_request stable true\nweb_search_cached stable true\nstandalone_web_search stable true\nskill_mcp_dependency_install stable true\nrequest_permissions_tool stable true\nfast_mode stable true",
+    "mcp": "garbage",
+    "error": "could not list Codex MCP servers, so Starling cannot turn them off",
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ],
+     [
+      "/x/codex",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "in_app_browser",
+      "--disable",
+      "image_generation",
+      "--disable",
+      "view_image",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "memories",
+      "--disable",
+      "hooks",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "tool_suggest",
+      "--disable",
+      "web_search_request",
+      "--disable",
+      "web_search_cached",
+      "--disable",
+      "standalone_web_search",
+      "--disable",
+      "skill_mcp_dependency_install",
+      "--disable",
+      "request_permissions_tool",
+      "mcp",
+      "list",
+      "--json"
+     ]
+    ]
+   },
+   {
+    "features": "shell_tool stable true\nunified_exec stable true\napps stable true\nplugins stable true\nbrowser_use stable true\nbrowser_use_external stable true\ncomputer_use stable true\nin_app_browser stable true\nimage_generation stable true\nview_image stable true\nmulti_agent stable true\nmulti_agent_v2 stable true\nmemories stable true\nhooks stable true\ngoals stable true\nsleep_tool stable true\ntool_suggest stable true\nweb_search_request stable true\nweb_search_cached stable true\nstandalone_web_search stable true\nskill_mcp_dependency_install stable true\nrequest_permissions_tool stable true\nfast_mode stable true",
+    "mcp": null,
+    "error": "could not list Codex MCP servers, so Starling cannot turn them off",
+    "calls": [
+     [
+      "/x/codex",
+      "features",
+      "list"
+     ],
+     [
+      "/x/codex",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "apps",
+      "--disable",
+      "plugins",
+      "--disable",
+      "browser_use",
+      "--disable",
+      "browser_use_external",
+      "--disable",
+      "computer_use",
+      "--disable",
+      "in_app_browser",
+      "--disable",
+      "image_generation",
+      "--disable",
+      "view_image",
+      "--disable",
+      "multi_agent",
+      "--disable",
+      "multi_agent_v2",
+      "--disable",
+      "memories",
+      "--disable",
+      "hooks",
+      "--disable",
+      "goals",
+      "--disable",
+      "sleep_tool",
+      "--disable",
+      "tool_suggest",
+      "--disable",
+      "web_search_request",
+      "--disable",
+      "web_search_cached",
+      "--disable",
+      "standalone_web_search",
+      "--disable",
+      "skill_mcp_dependency_install",
+      "--disable",
+      "request_permissions_tool",
+      "mcp",
+      "list",
+      "--json"
+     ]
+    ]
+   }
+  ]
+ },
+ "conversations": [
+  {
+   "turn": [
+    {
+     "method": "item/started",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "item": {
+       "type": "reasoning",
+       "id": "r"
+      }
+     }
+    },
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "press cmd+t",
+        "done \"ok\""
+       ]
+      }
+     }
+    },
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "itemId": "a",
+      "delta": "All queued."
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "press cmd+t\n",
+     0,
+     0
+    ],
+    [
+     "done \"ok\"\n",
+     12,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 2 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "press tab"
+       ]
+      }
+     }
+    },
+    {
+     "id": 8,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "press tab"
+       ]
+      }
+     }
+    },
+    {
+     "id": 9,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "d",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "press tab"
+       ]
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "press tab\n",
+     0,
+     0
+    ],
+    [
+     "press tab\n",
+     10,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 1 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    },
+    {
+     "id": 8,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 0 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    },
+    {
+     "id": 9,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 1 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "a 1"
+       ]
+      }
+     }
+    },
+    {
+     "method": "error",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "error": {
+       "message": "flaky"
+      },
+      "willRetry": true
+     }
+    },
+    {
+     "id": 8,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "e",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "b 2",
+        "\u00e9 3"
+       ]
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "a 1\n",
+     0,
+     0
+    ],
+    [
+     "b 2\n",
+     4,
+     0
+    ],
+    [
+     "\u00e9 3\n",
+     8,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 1 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    },
+    {
+     "id": 8,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 2 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "error",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "error": {
+       "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "willRetry": false
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "delta": "press cmd+t\n"
+     }
+    },
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "delta": "done \"t\"  "
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "press cmd+t\ndone \"t\"\n",
+     null,
+     null
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "delta": "lost"
+     }
+    },
+    {
+     "method": "error",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "willRetry": true
+     }
+    },
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "delta": "kept"
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "kept\n",
+     null,
+     null
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/started",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "item": {
+       "type": "commandExecution",
+       "id": "c",
+       "command": "ls"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex started a commandExecution step, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/started",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "item": {
+       "type": "dynamicToolCall",
+       "id": "d",
+       "tool": "something_else"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex started a dynamicToolCall step, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/started",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "item": {
+       "type": "dynamicToolCall",
+       "id": "d",
+       "tool": "starling_commands"
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/started",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "item": {}
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex started a None step, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 9,
+     "method": "item/commandExecution/requestApproval",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "itemId": "c",
+      "command": "rm"
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex asked for item/commandExecution/requestApproval, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 9,
+     "result": {
+      "decision": "cancel"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 9,
+     "method": "execCommandApproval",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "command": "rm"
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex asked for execCommandApproval, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 9,
+     "result": {
+      "decision": "abort"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 9,
+     "method": "something/else",
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex asked for something/else, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 9,
+     "error": {
+      "code": -32601,
+      "message": "not supported by Starling"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "x 1"
+       ]
+      },
+      "namespace": "mcp"
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex asked for item/tool/call, which Starling does not allow; the step was stopped",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "error": {
+      "code": -32601,
+      "message": "not supported by Starling"
+     }
+    },
+    {
+     "method": "turn/interrupt",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "turnId": "U"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "failed",
+       "error": {
+        "message": "boom"
+       }
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex turn failed: boom",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "thread/tokenUsage/updated",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "tokenUsage": {
+       "last": {
+        "inputTokens": 1200,
+        "outputTokens": 30
+       }
+      }
+     }
+    },
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "wait 1"
+       ]
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "wait 1\n",
+     0,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 1 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    1200,
+    30
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "item/agentMessage/delta",
+     "params": {
+      "threadId": "OTHER",
+      "delta": "no"
+     }
+    },
+    {
+     "id": 50,
+     "method": "foreign/request",
+     "params": {
+      "threadId": "OTHER"
+     }
+    },
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "wait 2"
+       ]
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "wait 2\n",
+     0,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 50,
+     "error": {
+      "code": -32601,
+      "message": "not supported by Starling"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 1 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "id": 7,
+     "method": "item/tool/call",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "callId": "c",
+      "tool": "starling_commands",
+      "arguments": {
+       "lines": [
+        "wait 0\nwait 1\nwait 2\nwait 3\nwait 4\nwait 5\nwait 6\nwait 7\nwait 8\nwait 9\nwait 10\nwait 11\nwait 12\nwait 13\nwait 14\nwait 15\nwait 16\nwait 17\nwait 18\nwait 19\nwait 20\nwait 21\nwait 22\nwait 23\nwait 24\nwait 25\nwait 26\nwait 27\nwait 28\nwait 29"
+       ]
+      }
+     }
+    },
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {},
+   "disabled": [],
+   "chunks": [
+    [
+     "wait 0\n",
+     0,
+     0
+    ],
+    [
+     "wait 1\n",
+     7,
+     0
+    ],
+    [
+     "wait 2\n",
+     14,
+     0
+    ],
+    [
+     "wait 3\n",
+     21,
+     0
+    ],
+    [
+     "wait 4\n",
+     28,
+     0
+    ],
+    [
+     "wait 5\n",
+     35,
+     0
+    ],
+    [
+     "wait 6\n",
+     42,
+     0
+    ],
+    [
+     "wait 7\n",
+     49,
+     0
+    ],
+    [
+     "wait 8\n",
+     56,
+     0
+    ],
+    [
+     "wait 9\n",
+     63,
+     0
+    ],
+    [
+     "wait 10\n",
+     70,
+     0
+    ],
+    [
+     "wait 11\n",
+     78,
+     0
+    ],
+    [
+     "wait 12\n",
+     86,
+     0
+    ],
+    [
+     "wait 13\n",
+     94,
+     0
+    ],
+    [
+     "wait 14\n",
+     102,
+     0
+    ],
+    [
+     "wait 15\n",
+     110,
+     0
+    ],
+    [
+     "wait 16\n",
+     118,
+     0
+    ],
+    [
+     "wait 17\n",
+     126,
+     0
+    ],
+    [
+     "wait 18\n",
+     134,
+     0
+    ],
+    [
+     "wait 19\n",
+     142,
+     0
+    ],
+    [
+     "wait 20\n",
+     150,
+     0
+    ],
+    [
+     "wait 21\n",
+     158,
+     0
+    ],
+    [
+     "wait 22\n",
+     166,
+     0
+    ],
+    [
+     "wait 23\n",
+     174,
+     0
+    ]
+   ],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 5,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    },
+    {
+     "id": 7,
+     "result": {
+      "success": true,
+      "contentItems": [
+       {
+        "type": "inputText",
+        "text": "Starling received 24 line(s). Each one goes through its safety gate; you will see the result in the next screenshot. End your turn now."
+       }
+      ]
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "thread": {
+     "thread": {}
+    }
+   },
+   "disabled": [],
+   "chunks": [],
+   "error": "Codex thread/start returned no thread id",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 4,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "account": {
+     "account": null
+    }
+   },
+   "disabled": [],
+   "chunks": [],
+   "error": "the Codex CLI is not signed in. Run `codex login` in Terminal and choose Sign in with ChatGPT.",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "mcp_pages": [
+     {
+      "data": [
+       {
+        "name": "plugin-server",
+        "tools": []
+       }
+      ],
+      "nextCursor": null
+     }
+    ]
+   },
+   "disabled": [],
+   "chunks": [],
+   "error": "the Codex MCP server 'plugin-server' is still on, so Starling will not use this Codex. Disable it in ~/.codex/config.toml",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "mcp_pages": [
+     {
+      "data": [
+       {
+        "name": "demo",
+        "tools": {}
+       }
+      ],
+      "nextCursor": "p2"
+     },
+     {
+      "data": [
+       {
+        "name": "demo",
+        "tools": null
+       }
+      ],
+      "nextCursor": null
+     }
+    ]
+   },
+   "disabled": [
+    "demo"
+   ],
+   "chunks": [],
+   "error": null,
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 4,
+     "params": {
+      "detail": "toolsAndAuthOnly",
+      "cursor": "p2"
+     }
+    },
+    {
+     "method": "thread/start",
+     "id": 5,
+     "params": {
+      "baseInstructions": "You are running inside Starling through the Codex CLI. You have exactly one tool, starling_commands. Deliver this turn's command lines by calling starling_commands once with all of them, then end your turn. Do not write the commands as chat text and do not use any other tool.\n\nSYSTEM PROMPT",
+      "sandbox": "read-only",
+      "approvalPolicy": "never",
+      "ephemeral": true,
+      "dynamicTools": [
+       {
+        "type": "function",
+        "name": "starling_commands",
+        "description": "Hand Starling the next command lines to run on the user's Mac. Each string is one command in the Starling grammar from your instructions (for example: press cmd+t, click 412 230, type \"hello\", done \"summary\"). Starling checks every line with its safety gate before anything happens.",
+        "inputSchema": {
+         "type": "object",
+         "properties": {
+          "lines": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1,
+           "maxItems": 24,
+           "description": "Command lines, in order, one command per string."
+          }
+         },
+         "required": [
+          "lines"
+         ],
+         "additionalProperties": false
+        }
+       }
+      ],
+      "config": {
+       "web_search": "disabled"
+      },
+      "serviceName": "starling"
+     }
+    },
+    {
+     "method": "turn/start",
+     "id": 6,
+     "params": {
+      "threadId": "T",
+      "input": [
+       {
+        "type": "image",
+        "url": "data:image/jpeg;base64,/9hqcGVn"
+       },
+       {
+        "type": "text",
+        "text": "Task: open a new Safari tab",
+        "text_elements": []
+       }
+      ],
+      "effort": "low"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "mcp_pages": [
+     {
+      "data": [
+       {
+        "name": "demo",
+        "tools": [
+         {
+          "name": "t"
+         }
+        ]
+       }
+      ],
+      "nextCursor": null
+     }
+    ]
+   },
+   "disabled": [
+    "demo"
+   ],
+   "chunks": [],
+   "error": "the Codex MCP server 'demo' is still on, so Starling will not use this Codex. Disable it in ~/.codex/config.toml",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  },
+  {
+   "turn": [
+    {
+     "method": "turn/completed",
+     "params": {
+      "threadId": "T",
+      "turnId": "U",
+      "turn": {
+       "id": "U",
+       "status": "completed"
+      }
+     }
+    }
+   ],
+   "setup": {
+    "mcp_pages": [
+     {
+      "nope": 1
+     }
+    ]
+   },
+   "disabled": [],
+   "chunks": [],
+   "error": "could not confirm that Codex MCP servers are off (unexpected answer)",
+   "sent": [
+    {
+     "method": "initialize",
+     "id": 1,
+     "params": {
+      "clientInfo": {
+       "name": "starling",
+       "title": "Starling",
+       "version": "0.2.0"
+      },
+      "capabilities": {
+       "experimentalApi": true
+      }
+     }
+    },
+    {
+     "method": "initialized"
+    },
+    {
+     "method": "account/read",
+     "id": 2,
+     "params": {}
+    },
+    {
+     "method": "mcpServerStatus/list",
+     "id": 3,
+     "params": {
+      "detail": "toolsAndAuthOnly"
+     }
+    }
+   ],
+   "tokens": [
+    null,
+    null
+   ]
+  }
+ ]
+}

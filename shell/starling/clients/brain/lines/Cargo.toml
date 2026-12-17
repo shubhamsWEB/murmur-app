@@ -1,0 +1,15 @@
+[package]
+name = "starling-lines"
+description = "Starling brain command lines in Rust: the line grammar, key names and draw lines, line for line with the Python parser"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+starling-pycompat.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -73,7 +73,8 @@ function renderDictation() {
                   hinglish: "Hindi and English, mixed as you like. Typed in English letters. A bigger model (about "
                     + "1 GB), so it takes a moment longer than English.",
                   sarvam: "Hindi, English and 20 more Indian languages, mixed as you like. Online: your recordings go "
-                    + "to Sarvam with your Sarvam key (Settings → Commands & AI). Nothing to download." };
+                    + "to Sarvam with your Sarvam key (Commands & AI) or through Murmur Cloud, free (below). Nothing to "
+                    + "download." };
   $("speech-about").textContent = about[d.model] || "";
   // Sarvam: how it writes, and the language to expect.
   const sarvam = d.model === "sarvam";
@@ -102,7 +103,7 @@ function renderSpeechModel() {
   const online = dictation.model === "sarvam";
   if (online) {
     lines.ready = "Ready · online";
-    lines.failed = dictation.sarvamKey ? "Sarvam couldn't start" : "Needs a Sarvam key";
+    lines.failed = dictation.sarvamKey ? "Sarvam couldn't start" : "Needs a Sarvam key or Murmur Cloud";
   }
   $("speech-status").textContent = unloaded && !online ? "The model didn't load" : lines[state.state] || "";
   $("speech-bar").hidden = !["downloading", "checking", "loading", "waiting"].includes(state.state);

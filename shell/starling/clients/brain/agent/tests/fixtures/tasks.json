@@ -1,0 +1,2562 @@
+{
+ "module": "starling.tasks",
+ "schema": "\nCREATE TABLE IF NOT EXISTS tasks (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  title TEXT NOT NULL,\n  status TEXT NOT NULL CHECK (status IN ('active','queued','done')),\n  created REAL NOT NULL,\n  updated REAL NOT NULL\n);\nCREATE TABLE IF NOT EXISTS notes (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  task_id INTEGER,\n  text TEXT NOT NULL,\n  created REAL NOT NULL\n);\nCREATE TABLE IF NOT EXISTS history (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  task_id INTEGER,\n  session TEXT,\n  kind TEXT NOT NULL,\n  text TEXT NOT NULL,\n  created REAL NOT NULL\n);\n",
+ "cases": [
+  {
+   "name": "test_task_store",
+   "where": "memory",
+   "session": "sess-1",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "first"
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "second"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "get",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "note",
+      "remember x"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      2
+     ],
+     "out": [
+      "remember x"
+     ]
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#1 [queued] first"
+    },
+    {
+     "call": [
+      "activate",
+      99
+     ],
+     "out": null
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "first",
+      "queued"
+     ],
+     [
+      2,
+      "second",
+      "done"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      2,
+      "remember x"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-1",
+      "task_add",
+      "first"
+     ],
+     [
+      2,
+      2,
+      "sess-1",
+      "task_add",
+      "second"
+     ],
+     [
+      3,
+      2,
+      "sess-1",
+      "task_activate",
+      ""
+     ],
+     [
+      4,
+      2,
+      "sess-1",
+      "task_done",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_task_store",
+   "where": "file",
+   "session": "sess-2",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "first"
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "second"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "get",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "note",
+      "remember x"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      2
+     ],
+     "out": [
+      "remember x"
+     ]
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#1 [queued] first"
+    },
+    {
+     "call": [
+      "activate",
+      99
+     ],
+     "out": null
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "first",
+      "queued"
+     ],
+     [
+      2,
+      "second",
+      "done"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      2,
+      "remember x"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-2",
+      "task_add",
+      "first"
+     ],
+     [
+      2,
+      2,
+      "sess-2",
+      "task_add",
+      "second"
+     ],
+     [
+      3,
+      2,
+      "sess-2",
+      "task_activate",
+      ""
+     ],
+     [
+      4,
+      2,
+      "sess-2",
+      "task_done",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "notes",
+   "where": "memory",
+   "session": "sess-1",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "first"
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "second"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "note_for",
+      1,
+      "first"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "0"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "1"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "2"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "3"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "4"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "5"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "6"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "7"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "8"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "9"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "10"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "11"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "12"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "13"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "14"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      null,
+      "unassigned"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      1
+     ],
+     "out": [
+      "first"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      2
+     ],
+     "out": [
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      3
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      3
+     ],
+     "out": [
+      "13",
+      "14",
+      "unassigned"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      0
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "notes",
+      2,
+      -1
+     ],
+     "out": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    {
+     "call": [
+      "note_targets_since",
+      0
+     ],
+     "out": [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ],
+      [
+       5,
+       2
+      ],
+      [
+       6,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      [
+       8,
+       2
+      ],
+      [
+       9,
+       2
+      ],
+      [
+       10,
+       2
+      ],
+      [
+       11,
+       2
+      ],
+      [
+       12,
+       2
+      ],
+      [
+       13,
+       2
+      ],
+      [
+       14,
+       2
+      ],
+      [
+       15,
+       2
+      ],
+      [
+       16,
+       2
+      ],
+      [
+       17,
+       null
+      ]
+     ]
+    },
+    {
+     "call": [
+      "note_targets_since",
+      15
+     ],
+     "out": [
+      [
+       16,
+       2
+      ],
+      [
+       17,
+       null
+      ]
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "first",
+      "active"
+     ],
+     [
+      2,
+      "second",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      1,
+      "first"
+     ],
+     [
+      2,
+      2,
+      "0"
+     ],
+     [
+      3,
+      2,
+      "1"
+     ],
+     [
+      4,
+      2,
+      "2"
+     ],
+     [
+      5,
+      2,
+      "3"
+     ],
+     [
+      6,
+      2,
+      "4"
+     ],
+     [
+      7,
+      2,
+      "5"
+     ],
+     [
+      8,
+      2,
+      "6"
+     ],
+     [
+      9,
+      2,
+      "7"
+     ],
+     [
+      10,
+      2,
+      "8"
+     ],
+     [
+      11,
+      2,
+      "9"
+     ],
+     [
+      12,
+      2,
+      "10"
+     ],
+     [
+      13,
+      2,
+      "11"
+     ],
+     [
+      14,
+      2,
+      "12"
+     ],
+     [
+      15,
+      2,
+      "13"
+     ],
+     [
+      16,
+      2,
+      "14"
+     ],
+     [
+      17,
+      null,
+      "unassigned"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-1",
+      "task_add",
+      "first"
+     ],
+     [
+      2,
+      2,
+      "sess-1",
+      "task_add",
+      "second"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "notes",
+   "where": "file",
+   "session": "sess-2",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "first"
+     ],
+     "out": {
+      "id": 1,
+      "title": "first",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "second"
+     ],
+     "out": {
+      "id": 2,
+      "title": "second",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "note_for",
+      1,
+      "first"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "0"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "1"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "2"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "3"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "4"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "5"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "6"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "7"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "8"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "9"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "10"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "11"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "12"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "13"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      2,
+      "14"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note_for",
+      null,
+      "unassigned"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      1
+     ],
+     "out": [
+      "first"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      2
+     ],
+     "out": [
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      3
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      3
+     ],
+     "out": [
+      "13",
+      "14",
+      "unassigned"
+     ]
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      0
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "notes",
+      2,
+      -1
+     ],
+     "out": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14"
+     ]
+    },
+    {
+     "call": [
+      "note_targets_since",
+      0
+     ],
+     "out": [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ],
+      [
+       5,
+       2
+      ],
+      [
+       6,
+       2
+      ],
+      [
+       7,
+       2
+      ],
+      [
+       8,
+       2
+      ],
+      [
+       9,
+       2
+      ],
+      [
+       10,
+       2
+      ],
+      [
+       11,
+       2
+      ],
+      [
+       12,
+       2
+      ],
+      [
+       13,
+       2
+      ],
+      [
+       14,
+       2
+      ],
+      [
+       15,
+       2
+      ],
+      [
+       16,
+       2
+      ],
+      [
+       17,
+       null
+      ]
+     ]
+    },
+    {
+     "call": [
+      "note_targets_since",
+      15
+     ],
+     "out": [
+      [
+       16,
+       2
+      ],
+      [
+       17,
+       null
+      ]
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "first",
+      "active"
+     ],
+     [
+      2,
+      "second",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      1,
+      "first"
+     ],
+     [
+      2,
+      2,
+      "0"
+     ],
+     [
+      3,
+      2,
+      "1"
+     ],
+     [
+      4,
+      2,
+      "2"
+     ],
+     [
+      5,
+      2,
+      "3"
+     ],
+     [
+      6,
+      2,
+      "4"
+     ],
+     [
+      7,
+      2,
+      "5"
+     ],
+     [
+      8,
+      2,
+      "6"
+     ],
+     [
+      9,
+      2,
+      "7"
+     ],
+     [
+      10,
+      2,
+      "8"
+     ],
+     [
+      11,
+      2,
+      "9"
+     ],
+     [
+      12,
+      2,
+      "10"
+     ],
+     [
+      13,
+      2,
+      "11"
+     ],
+     [
+      14,
+      2,
+      "12"
+     ],
+     [
+      15,
+      2,
+      "13"
+     ],
+     [
+      16,
+      2,
+      "14"
+     ],
+     [
+      17,
+      null,
+      "unassigned"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-2",
+      "task_add",
+      "first"
+     ],
+     [
+      2,
+      2,
+      "sess-2",
+      "task_add",
+      "second"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "summary",
+   "where": "memory",
+   "session": "sess-1",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "finished"
+     ],
+     "out": {
+      "id": 1,
+      "title": "finished",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "waiting"
+     ],
+     "out": {
+      "id": 2,
+      "title": "waiting",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "current",
+      true
+     ],
+     "out": {
+      "id": 3,
+      "title": "current",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "done",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "finished",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#2 [queued] waiting\n#3 [active] current"
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "waiting",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "done",
+      3
+     ],
+     "out": {
+      "id": 3,
+      "title": "current",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "none"
+    },
+    {
+     "call": [
+      "list"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "list",
+      "done"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "list",
+      ""
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "recent",
+      2
+     ],
+     "out": [
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "recent",
+      0
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "recent",
+      -1
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "finished",
+      "done"
+     ],
+     [
+      2,
+      "waiting",
+      "done"
+     ],
+     [
+      3,
+      "current",
+      "done"
+     ]
+    ],
+    "notes": [],
+    "history": [
+     [
+      1,
+      1,
+      "sess-1",
+      "task_add",
+      "finished"
+     ],
+     [
+      2,
+      2,
+      "sess-1",
+      "task_add",
+      "waiting"
+     ],
+     [
+      3,
+      3,
+      "sess-1",
+      "task_add",
+      "current"
+     ],
+     [
+      4,
+      1,
+      "sess-1",
+      "task_done",
+      ""
+     ],
+     [
+      5,
+      2,
+      "sess-1",
+      "task_done",
+      ""
+     ],
+     [
+      6,
+      3,
+      "sess-1",
+      "task_done",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "summary",
+   "where": "file",
+   "session": "sess-2",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "finished"
+     ],
+     "out": {
+      "id": 1,
+      "title": "finished",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "waiting"
+     ],
+     "out": {
+      "id": 2,
+      "title": "waiting",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "current",
+      true
+     ],
+     "out": {
+      "id": 3,
+      "title": "current",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "done",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "finished",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#2 [queued] waiting\n#3 [active] current"
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "waiting",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "done",
+      3
+     ],
+     "out": {
+      "id": 3,
+      "title": "current",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "none"
+    },
+    {
+     "call": [
+      "list"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "list",
+      "done"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "list",
+      ""
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "recent",
+      2
+     ],
+     "out": [
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "call": [
+      "recent",
+      0
+     ],
+     "out": []
+    },
+    {
+     "call": [
+      "recent",
+      -1
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "finished",
+       "status": "done"
+      },
+      {
+       "id": 2,
+       "title": "waiting",
+       "status": "done"
+      },
+      {
+       "id": 3,
+       "title": "current",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "finished",
+      "done"
+     ],
+     [
+      2,
+      "waiting",
+      "done"
+     ],
+     [
+      3,
+      "current",
+      "done"
+     ]
+    ],
+    "notes": [],
+    "history": [
+     [
+      1,
+      1,
+      "sess-2",
+      "task_add",
+      "finished"
+     ],
+     [
+      2,
+      2,
+      "sess-2",
+      "task_add",
+      "waiting"
+     ],
+     [
+      3,
+      3,
+      "sess-2",
+      "task_add",
+      "current"
+     ],
+     [
+      4,
+      1,
+      "sess-2",
+      "task_done",
+      ""
+     ],
+     [
+      5,
+      2,
+      "sess-2",
+      "task_done",
+      ""
+     ],
+     [
+      6,
+      3,
+      "sess-2",
+      "task_done",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "activation",
+   "where": "memory",
+   "session": "sess-1",
+   "steps": [
+    {
+     "call": [
+      "active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      "a"
+     ],
+     "out": {
+      "id": 1,
+      "title": "a",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "b",
+      true
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "c"
+     ],
+     "out": {
+      "id": 3,
+      "title": "c",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "list",
+      "queued"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "a",
+       "status": "queued"
+      },
+      {
+       "id": 3,
+       "title": "c",
+       "status": "queued"
+      }
+     ]
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      "d"
+     ],
+     "out": {
+      "id": 4,
+      "title": "d",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 4,
+      "title": "d",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "a",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "list"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "a",
+       "status": "queued"
+      },
+      {
+       "id": 2,
+       "title": "b",
+       "status": "active"
+      },
+      {
+       "id": 3,
+       "title": "c",
+       "status": "queued"
+      },
+      {
+       "id": 4,
+       "title": "d",
+       "status": "queued"
+      }
+     ]
+    },
+    {
+     "call": [
+      "note",
+      "to active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "done",
+      99
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "get",
+      0
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note",
+      "unassigned?"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      10
+     ],
+     "out": [
+      "to active",
+      "unassigned?"
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "a",
+      "queued"
+     ],
+     [
+      2,
+      "b",
+      "active"
+     ],
+     [
+      3,
+      "c",
+      "queued"
+     ],
+     [
+      4,
+      "d",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      2,
+      "to active"
+     ],
+     [
+      2,
+      2,
+      "unassigned?"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-1",
+      "task_add",
+      "a"
+     ],
+     [
+      2,
+      2,
+      "sess-1",
+      "task_add",
+      "b"
+     ],
+     [
+      3,
+      3,
+      "sess-1",
+      "task_add",
+      "c"
+     ],
+     [
+      4,
+      2,
+      "sess-1",
+      "task_done",
+      ""
+     ],
+     [
+      5,
+      4,
+      "sess-1",
+      "task_add",
+      "d"
+     ],
+     [
+      6,
+      1,
+      "sess-1",
+      "task_activate",
+      ""
+     ],
+     [
+      7,
+      2,
+      "sess-1",
+      "task_activate",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "activation",
+   "where": "file",
+   "session": "sess-2",
+   "steps": [
+    {
+     "call": [
+      "active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      "a"
+     ],
+     "out": {
+      "id": 1,
+      "title": "a",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "b",
+      true
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "add",
+      "c"
+     ],
+     "out": {
+      "id": 3,
+      "title": "c",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "list",
+      "queued"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "a",
+       "status": "queued"
+      },
+      {
+       "id": 3,
+       "title": "c",
+       "status": "queued"
+      }
+     ]
+    },
+    {
+     "call": [
+      "done",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "done"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      "d"
+     ],
+     "out": {
+      "id": 4,
+      "title": "d",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "active"
+     ],
+     "out": {
+      "id": 4,
+      "title": "d",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      1
+     ],
+     "out": {
+      "id": 1,
+      "title": "a",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "activate",
+      2
+     ],
+     "out": {
+      "id": 2,
+      "title": "b",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "list"
+     ],
+     "out": [
+      {
+       "id": 1,
+       "title": "a",
+       "status": "queued"
+      },
+      {
+       "id": 2,
+       "title": "b",
+       "status": "active"
+      },
+      {
+       "id": 3,
+       "title": "c",
+       "status": "queued"
+      },
+      {
+       "id": 4,
+       "title": "d",
+       "status": "queued"
+      }
+     ]
+    },
+    {
+     "call": [
+      "note",
+      "to active"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "done",
+      99
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "get",
+      0
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "note",
+      "unassigned?"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "notes",
+      null,
+      10
+     ],
+     "out": [
+      "to active",
+      "unassigned?"
+     ]
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "a",
+      "queued"
+     ],
+     [
+      2,
+      "b",
+      "active"
+     ],
+     [
+      3,
+      "c",
+      "queued"
+     ],
+     [
+      4,
+      "d",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      2,
+      "to active"
+     ],
+     [
+      2,
+      2,
+      "unassigned?"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-2",
+      "task_add",
+      "a"
+     ],
+     [
+      2,
+      2,
+      "sess-2",
+      "task_add",
+      "b"
+     ],
+     [
+      3,
+      3,
+      "sess-2",
+      "task_add",
+      "c"
+     ],
+     [
+      4,
+      2,
+      "sess-2",
+      "task_done",
+      ""
+     ],
+     [
+      5,
+      4,
+      "sess-2",
+      "task_add",
+      "d"
+     ],
+     [
+      6,
+      1,
+      "sess-2",
+      "task_activate",
+      ""
+     ],
+     [
+      7,
+      2,
+      "sess-2",
+      "task_activate",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "unicode",
+   "where": "memory",
+   "session": "sess-1",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "café 😀"
+     ],
+     "out": {
+      "id": 1,
+      "title": "café 😀",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "note",
+      "é́ ñ"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      ""
+     ],
+     "out": {
+      "id": 2,
+      "title": "",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "notes",
+      1
+     ],
+     "out": [
+      "é́ ñ"
+     ]
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#1 [active] café 😀\n#2 [queued] "
+    },
+    {
+     "call": [
+      "log",
+      "custom",
+      "text",
+      1
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "log",
+      "other",
+      "",
+      null
+     ],
+     "out": null
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "café 😀",
+      "active"
+     ],
+     [
+      2,
+      "",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      1,
+      "é́ ñ"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-1",
+      "task_add",
+      "café 😀"
+     ],
+     [
+      2,
+      2,
+      "sess-1",
+      "task_add",
+      ""
+     ],
+     [
+      3,
+      1,
+      "sess-1",
+      "custom",
+      "text"
+     ],
+     [
+      4,
+      null,
+      "sess-1",
+      "other",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "name": "unicode",
+   "where": "file",
+   "session": "sess-2",
+   "steps": [
+    {
+     "call": [
+      "add",
+      "café 😀"
+     ],
+     "out": {
+      "id": 1,
+      "title": "café 😀",
+      "status": "active"
+     }
+    },
+    {
+     "call": [
+      "note",
+      "é́ ñ"
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "add",
+      ""
+     ],
+     "out": {
+      "id": 2,
+      "title": "",
+      "status": "queued"
+     }
+    },
+    {
+     "call": [
+      "notes",
+      1
+     ],
+     "out": [
+      "é́ ñ"
+     ]
+    },
+    {
+     "call": [
+      "summary"
+     ],
+     "out": "#1 [active] café 😀\n#2 [queued] "
+    },
+    {
+     "call": [
+      "log",
+      "custom",
+      "text",
+      1
+     ],
+     "out": null
+    },
+    {
+     "call": [
+      "log",
+      "other",
+      "",
+      null
+     ],
+     "out": null
+    }
+   ],
+   "tables": {
+    "tasks": [
+     [
+      1,
+      "café 😀",
+      "active"
+     ],
+     [
+      2,
+      "",
+      "queued"
+     ]
+    ],
+    "notes": [
+     [
+      1,
+      1,
+      "é́ ñ"
+     ]
+    ],
+    "history": [
+     [
+      1,
+      1,
+      "sess-2",
+      "task_add",
+      "café 😀"
+     ],
+     [
+      2,
+      2,
+      "sess-2",
+      "task_add",
+      ""
+     ],
+     [
+      3,
+      1,
+      "sess-2",
+      "custom",
+      "text"
+     ],
+     [
+      4,
+      null,
+      "sess-2",
+      "other",
+      ""
+     ]
+    ]
+   }
+  }
+ ]
+}

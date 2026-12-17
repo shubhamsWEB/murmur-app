@@ -154,6 +154,20 @@ final class AppController {
                 MainActor.assumeIsolated { self?.volumeChanged(volume) }
             })
         }
+        // Murmur Cloud's sign-in ended (signed out, the account deleted, or it stopped working): dictation goes back
+        // to this Mac too (commands already have), and a sign-in that stopped working says so.
+        observers.append(NotificationCenter.default.addObserver(forName: MurmurCloud.sessionEnded, object: nil,
+                                                                queue: .main) { [weak self] note in
+            let reason = (note.userInfo?["reason"] as? String).flatMap(MurmurCloud.SessionEnd.init) ?? .signedOut
+            MainActor.assumeIsolated { self?.murmurCloudEnded(reason) }
+        })
+    }
+
+    @MainActor
+    private func murmurCloudEnded(_ reason: MurmurCloud.SessionEnd) {
+        let model = dictation.stopMurmurCloudForDictation()
+        log("murmur cloud: signed out (\(reason.rawValue))" + (model.map { "; dictation is back on \($0.rawValue)" } ?? ""))
+        if reason == .expired { dictation.showNotice(MurmurCloud.Problem.signedOut.brief, seconds: 5) }
     }
 
     /// A drive was connected or ejected: only a chosen folder on it (or one that's missing) is of interest.

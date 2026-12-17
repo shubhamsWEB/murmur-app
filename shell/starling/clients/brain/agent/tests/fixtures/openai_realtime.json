@@ -1,0 +1,4056 @@
+{
+ "cases": [
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 0,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 0,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 0,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 1,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 1,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 1,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 2,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 2,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "images": 2,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 0,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 0,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 0,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 1,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 1,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 1,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 2,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 2,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "A"
+     ],
+     [
+      "developer",
+      "B ☃"
+     ],
+     [
+      "user",
+      "u1"
+     ],
+     [
+      "assistant",
+      "a1"
+     ],
+     [
+      "user",
+      "u2 \"q\" \\"
+     ],
+     [
+      "tool",
+      "t1"
+     ]
+    ],
+    "images": 2,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}], \"instructions\": \"A\\nB \\u2603\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"assistant\", \"content\": [{\"type\": \"output_text\", \"text\": \"a1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"u2 \\\"q\\\" \\\\\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"tool\", \"content\": [{\"type\": \"input_text\", \"text\": \"t1\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 0,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 0,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 0,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 1,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 1,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 1,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 2,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 2,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "user",
+      "only"
+     ]
+    ],
+    "images": 2,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"only\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 0,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 0,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 0,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 1,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 1,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 1,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 2,
+    "tools": 0,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 2,
+    "tools": 1,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [],
+    "images": 2,
+    "tools": 2,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"tools\": [{\"type\": \"function\", \"name\": \"lookup\", \"description\": \"Look a word up \\u00e9\", \"parameters\": {\"properties\": {\"word\": {\"type\": \"string\"}}, \"required\": [\"word\"], \"type\": \"object\"}}, {\"type\": \"function\", \"name\": \"noop\", \"description\": \"Nothing\", \"parameters\": {}}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,/9hqcGVnLW9uZQ==\"}]}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_image\", \"image_url\": \"data:image/jpeg;base64,AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJw==\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "audio": null,
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "audio": [],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "audio": [
+     []
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "audio": [
+     [
+      1,
+      2,
+      3,
+      4
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"input_audio_buffer.append\", \"audio\": \"AQIDBA==\"}",
+    "{\"type\": \"input_audio_buffer.commit\"}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "audio": [
+     [
+      1,
+      2
+     ],
+     [],
+     [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238,
+      239,
+      240,
+      241,
+      242,
+      243,
+      244,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"input_audio_buffer.append\", \"audio\": \"AQI=\"}",
+    "{\"type\": \"input_audio_buffer.append\", \"audio\": \"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==\"}",
+    "{\"type\": \"input_audio_buffer.commit\"}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "base_url": "https://api.openai.com/v1/",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "base_url": "http://127.0.0.1:8000/v1",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "http://127.0.0.1:8000/v1",
+   "url": "http://127.0.0.1:8000/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": null,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "base_url": "https://proxy.example/https://x/v1",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://proxy.example/https://x/v1",
+   "url": "wss://proxy.example/https://x/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "base_url": "https://gw.example/openai/",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://gw.example/openai",
+   "url": "wss://gw.example/openai/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "model": "gpt-realtime-2.1",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ],
+    "max_tokens": 64
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 64, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "model": "gpt realtime/x&y=z",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ],
+    "max_tokens": 64
+   },
+   "name": "openai-realtime:gpt realtime/x&y=z",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt+realtime%2Fx%26y%3Dz",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 64, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "model": "modél",
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ],
+    "max_tokens": 64
+   },
+   "name": "openai-realtime:modél",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=mod%C3%A9l",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 64, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": null,
+    "env_key": "test-env-key-2",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-env-key-2"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": null,
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": null,
+   "headers": null,
+   "proxy": null,
+   "sent": [],
+   "yielded": [],
+   "error": {
+    "type": "KeyError",
+    "message": "'OPENAI_API_KEY'"
+   },
+   "headers_marked": false,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "",
+    "env_key": "test-env-key-3",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "press cmd+t\n"
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "done \"ok\"\n"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-env-key-3"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "press cmd+t\n",
+    "done \"ok\"\n"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "session.updated",
+      "session": {}
+     },
+     {
+      "type": "response.output_text.delta",
+      "delta": "x"
+     },
+     {
+      "type": "rate_limits.updated"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "x"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "error",
+      "error": {
+       "code": "invalid_api_key",
+       "message": "bad"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime error: invalid_api_key"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "error",
+      "error": {
+       "message": "no code"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime error: None"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "error",
+      "error": {
+       "code": 42
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime error: 42"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "error",
+      "error": "flat"
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "AttributeError",
+    "message": "'str' object has no attribute 'get'"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "a"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "failed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "a"
+   ],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime response: failed"
+   },
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.done",
+      "response": {
+       "status": "incomplete"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime response: incomplete"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.done",
+      "response": {
+       "status": null
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "ProviderError",
+    "message": "Realtime response: None"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.done",
+      "response": {}
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "KeyError",
+    "message": "'status'"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.done"
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "KeyError",
+    "message": "'response'"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "no_type": 1
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "KeyError",
+    "message": "'type'"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     "[1, 2]"
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "TypeError",
+    "message": "list indices must be integers or slices, not str"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     "\"text\""
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "TypeError",
+    "message": "string indices must be integers, not 'str'"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     "null"
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "TypeError",
+    "message": "'NoneType' object is not subscriptable"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     "{not json"
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "JSONDecodeError",
+    "message": "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     ""
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "JSONDecodeError",
+    "message": "Expecting value: line 1 column 1 (char 0)"
+   },
+   "headers_marked": true,
+   "token_marked": false,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta"
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [],
+   "error": {
+    "type": "KeyError",
+    "message": "'delta'"
+   },
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": false
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": ""
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    ""
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  },
+  {
+   "case": {
+    "messages": [
+     [
+      "system",
+      "SYSTEM"
+     ],
+     [
+      "user",
+      "Task: open a tab"
+     ]
+    ],
+    "key": "test-key-1",
+    "replies": [
+     {
+      "type": "response.output_text.delta",
+      "delta": "café 😀"
+     },
+     {
+      "type": "response.done",
+      "response": {
+       "status": "completed"
+      }
+     }
+    ]
+   },
+   "name": "openai-realtime:gpt-realtime-2.1",
+   "base_url": "https://api.openai.com/v1",
+   "url": "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1",
+   "headers": [
+    [
+     "Authorization",
+     "Bearer test-key-1"
+    ]
+   ],
+   "proxy": true,
+   "sent": [
+    "{\"type\": \"session.update\", \"session\": {\"type\": \"realtime\", \"output_modalities\": [\"text\"], \"max_output_tokens\": 800, \"audio\": {\"input\": {\"turn_detection\": null, \"format\": {\"type\": \"audio/pcm\", \"rate\": 24000}}}, \"instructions\": \"SYSTEM\"}}",
+    "{\"type\": \"conversation.item.create\", \"item\": {\"type\": \"message\", \"role\": \"user\", \"content\": [{\"type\": \"input_text\", \"text\": \"Task: open a tab\"}]}}",
+    "{\"type\": \"response.create\"}"
+   ],
+   "yielded": [
+    "café 😀"
+   ],
+   "error": null,
+   "headers_marked": true,
+   "token_marked": true,
+   "done_marked": true
+  }
+ ]
+}

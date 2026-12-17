@@ -30,6 +30,29 @@ pub enum Engine {
 pub struct Online {
     pub choice: Mutex<super::cloud::Sarvam>,
     offline: Mutex<Option<Recognizer>>,
+    /// What the pill says after the last dictation (`Engine::take_notice`).
+    notice: Mutex<Option<String>>,
+}
+
+/// Why a meeting isn't transcribed when dictation is on Murmur Cloud and English isn't on this PC.
+pub const NOT_ON_MURMUR_CLOUD: &str = "Meeting notes stay on this PC, so they don't use Murmur Cloud. Download English \
+                                       (Settings › Dictation › Language) to transcribe meetings here, or add your own \
+                                       Sarvam key.";
+
+impl Online {
+    /// English on this PC (loaded the first time), when it's downloaded; None when it isn't.
+    fn english(&self, samples: &[f32], rate: u32) -> Option<Result<String, String>> {
+        let folder = super::speech::default_folder(Model::English)
+            .filter(|folder| super::speech::installed(Model::English, folder))?;
+        let mut offline = self.offline.lock().unwrap();
+        if offline.is_none() {
+            match Recognizer::load(Model::English, &folder) {
+                Ok(recognizer) => *offline = Some(recognizer),
+                Err(error) => return Some(Err(error)),
+            }
+        }
+        Some(Ok(offline.as_ref().map(|r| r.words(samples, rate)).unwrap_or_default()))
+    }
 }
 
 impl Engine {
@@ -38,10 +61,11 @@ impl Engine {
         match model {
             Model::Hinglish => Worker::start(model, folder, log).map(Engine::Apart),
             Model::Sarvam => {
-                if !super::cloud::has_key("sarvam") {
-                    return Err("Sarvam needs its API key: add it in Settings → Commands & AI (Model: Sarvam)".into());
+                if !super::cloud::sarvam_usable(true) {
+                    return Err("Sarvam needs its API key, or Murmur Cloud: Settings → Commands & AI".into());
                 }
-                Ok(Engine::Online(Online { choice: Mutex::new(Default::default()), offline: Mutex::new(None) }))
+                Ok(Engine::Online(Online { choice: Mutex::new(Default::default()), offline: Mutex::new(None),
+                                           notice: Mutex::new(None) }))
             }
             _ => Recognizer::load(model, folder).map(Engine::Here),
         }
@@ -57,6 +81,14 @@ impl Engine {
     /// Whether it runs on this PC.
     pub fn is_local(&self) -> bool {
         !matches!(self, Engine::Online(_))
+    }
+
+    /// Something to tell you about the last dictation, once (Murmur Cloud couldn't take it, and this PC typed it).
+    pub fn take_notice(&self) -> Option<String> {
+        match self {
+            Engine::Online(online) => online.notice.lock().unwrap().take(),
+            _ => None,
+        }
     }
 
     /// How Sarvam listens (nothing for the models on this PC).
@@ -75,6 +107,21 @@ impl Engine {
         }
     }
 
+    /// The words in a meeting's recording. Meetings never go through Murmur Cloud: on Sarvam, only with your own key;
+    /// without one (dictation on Murmur Cloud), English on this PC once it's downloaded.
+    pub fn words_for_meeting(&self, samples: &[f32], rate: u32) -> Result<String, String> {
+        let Engine::Online(online) = self else { return self.words(samples, rate) };
+        if super::cloud::has_key("sarvam") {
+            let choice = online.choice.lock().unwrap().clone();
+            match crate::ai::blocking(super::cloud::sarvam(samples, rate, &choice, false)) {
+                Ok(text) => return Ok(super::speech::tidy(&text)),
+                Err(crate::ai::AiError::Unreachable(_)) => {}
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+        online.english(samples, rate).ok_or_else(|| NOT_ON_MURMUR_CLOUD.to_string())?
+    }
+
     /// The words in a recording; an error when the worker has stopped (with how it ended), or Sarvam couldn't do it.
     pub fn words(&self, samples: &[f32], rate: u32) -> Result<String, String> {
         match self {
@@ -82,20 +129,26 @@ impl Engine {
             Engine::Apart(worker) => worker.words(samples, rate),
             Engine::Online(online) => {
                 let choice = online.choice.lock().unwrap().clone();
-                match crate::ai::blocking(super::cloud::sarvam(samples, rate, &choice)) {
+                *online.notice.lock().unwrap() = None;
+                match crate::ai::blocking(super::cloud::sarvam(samples, rate, &choice, true)) {
                     Ok(text) => Ok(super::speech::tidy(&text)),
                     // Offline: English on this PC rather than losing what was said.
-                    Err(crate::ai::AiError::Unreachable(_)) => {
-                        let folder = super::speech::default_folder(Model::English)
-                            .filter(|folder| super::speech::installed(Model::English, folder))
-                            .ok_or("Couldn't reach Sarvam. Check your internet connection.")?;
-                        let mut offline = online.offline.lock().unwrap();
-                        if offline.is_none() {
-                            *offline = Some(Recognizer::load(Model::English, &folder)?);
+                    Err(crate::ai::AiError::Unreachable(_)) => online.english(samples, rate)
+                        .unwrap_or_else(|| Err("Sarvam: couldn't reach Sarvam. Check your internet connection.".into())),
+                    // Murmur Cloud can't take it (the allowance, today's limit, offline, signed out): English on this
+                    // PC when it's here, and the pill says why; else what to do.
+                    Err(crate::ai::AiError::Cloud(problem)) if problem.falls_back_here() => {
+                        match online.english(samples, rate) {
+                            Some(Ok(text)) => {
+                                *online.notice.lock().unwrap() = Some(format!("{} · typed on this PC", problem.brief));
+                                Ok(text)
+                            }
+                            Some(Err(error)) => Err(error),
+                            None => Err(format!("{} · see Settings", problem.brief)),
                         }
-                        Ok(offline.as_ref().map(|r| r.words(samples, rate)).unwrap_or_default())
                     }
-                    Err(error) => Err(error.to_string()),
+                    Err(crate::ai::AiError::Cloud(problem)) => Err(problem.brief),
+                    Err(error) => Err(format!("Sarvam: {error}")),
                 }
             }
         }

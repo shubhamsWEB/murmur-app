@@ -432,6 +432,7 @@ public enum ScreenControl {
         let way = direction.lowercased()
         let pixels = way == "top" ? 20_000 : way == "bottom" || way == "end" ? -20_000 : way == "up" ? 600 : -600
         let source = CGEventSource(stateID: .combinedSessionState)
+        source?.userData = Pointer.eventMark  // Murmur's own: never read as the user taking over
         CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
             .post(tap: .cghidEventTap)
         try? await Task.sleep(nanoseconds: 60_000_000)
@@ -648,6 +649,7 @@ public enum ScreenControl {
         let point = CGPoint(x: box.midX, y: box.minY + min(box.height / 2, 300))
         let pointer = CGEvent(source: nil)?.location
         let source = CGEventSource(stateID: .combinedSessionState)
+        source?.userData = Pointer.eventMark  // Murmur's own: never read as the user taking over
         CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
             .post(tap: .cghidEventTap)
         try? await Task.sleep(nanoseconds: 60_000_000)

@@ -70,7 +70,7 @@ let appTargets: [Target] = [
     // Murmur's dictation: microphone, Parakeet and Whisper, the dictation key, pasting into the focused app, the HUD.
     .target(
         name: "VoiceKit",
-        dependencies: ["AgentKit", "MurmurObjC", .product(name: "FluidAudio", package: "FluidAudio"),
+        dependencies: ["AgentKit", "MurmurObjC", "MurmurScreenAgent", "StarlingBrain", .product(name: "FluidAudio", package: "FluidAudio"),
                        .product(name: "WhisperKit", package: "WhisperKit")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
@@ -78,15 +78,39 @@ let appTargets: [Target] = [
     // "Murmur": on a case-insensitive disk it would collide with the `murmur-engine` CLI binary.)
     .executableTarget(
         name: "MurmurApp",
-        dependencies: ["MurmurIndex", "VoiceKit", .product(name: "Sparkle", package: "Sparkle")],
+        dependencies: ["MurmurIndex", "VoiceKit", "MurmurScreenAgent", .product(name: "Sparkle", package: "Sparkle")],
         swiftSettings: [.defaultIsolation(MainActor.self)],
         linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
     ),
     // Screen memory's helper (Contents/Helpers/murmur-memory): reads the windows you work in, in the background.
     .executableTarget(name: "MurmurMemory", dependencies: ["AgentKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    // Starling (MIT, scripts/licenses/screen-agent-LICENSE.txt): its Swift client as it is (StarlingCore: the line grammar,
+    // keys, draw geometry, protocol; StarlingClient: capture, executor, accessibility, the companion overlay), and its
+    // brain ported from Python (StarlingBrain: planner loop, decision model, safety gate, session). docs/starling-port.
+    .target(name: "StarlingCore", swiftSettings: [.swiftLanguageMode(.v5)]),
+    .target(
+        name: "StarlingClient",
+        dependencies: ["StarlingCore"],
+        swiftSettings: [.swiftLanguageMode(.v5)],
+        linkerSettings: [
+            .linkedFramework("ScreenCaptureKit"), .linkedFramework("AVFoundation"),
+            .linkedFramework("ApplicationServices"), .linkedFramework("AppKit"), .linkedFramework("Carbon"),
+            .linkedFramework("CoreAudio"), .linkedFramework("AudioToolbox"), .linkedFramework("ServiceManagement"),
+        ]
+    ),
+    .target(name: "StarlingBrain", dependencies: ["StarlingCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    // Murmur's commands on that brain ("Use the new agent brain", off by default): the screen and the Mac's input
+    // through StarlingClient, the provider Murmur uses for commands.
+    .target(name: "MurmurScreenAgent", dependencies: ["StarlingBrain", "StarlingClient", "StarlingCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]),
+    .testTarget(name: "StarlingCoreTests", dependencies: ["StarlingCore"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    .testTarget(name: "StarlingBrainTests", dependencies: ["StarlingBrain"], swiftSettings: [.swiftLanguageMode(.v5)]),
     // Opening a file by what was said: real requests from the log, so a fix can't quietly come undone.
     .testTarget(name: "AgentKitTests", dependencies: ["AgentKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
-    .testTarget(name: "VoiceKitTests", dependencies: ["VoiceKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    .testTarget(name: "VoiceKitTests", dependencies: ["VoiceKit", "StarlingBrain"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    // Live mode's portable half and the brain side of a Live session, with a fake realtime socket.
+    .testTarget(name: "MurmurScreenAgentTests", dependencies: ["MurmurScreenAgent", "StarlingBrain"],
+                swiftSettings: [.swiftLanguageMode(.v5)]),
 ]
 #else
 let appProducts: [Product] = []

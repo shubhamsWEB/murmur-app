@@ -2,6 +2,7 @@ import AgentKit
 import AppKit
 import AVFoundation
 import MurmurIndex
+import MurmurScreenAgent
 import Observation
 import Quartz
 import SwiftUI
@@ -582,6 +583,7 @@ private struct HomePage: View {
     private var commandsState: ModelCard.State {
         switch RouterChoice.current {
         case .local: .done(localModelName(dictation.localRouterModel))
+        case .cloud: MurmurCloud.isSignedIn ? .done("Murmur Cloud") : .problem("Sign in to Murmur Cloud")
         case .anthropic, .openai, .sarvam:
             !RouterChoice.current.hasKey ? .problem("Needs an API key")
                 : AnthropicWorkspace.isNeeded(RouterDiagnostics.lastError) ? .problem("Needs a workspace ID")
@@ -931,7 +933,8 @@ private struct SpeechAccuracyRows: View {
                        + "fan, off this Mac; the meeting's words go to that provider. A local model keeps them here.") {
             Picker("AI for meetings", selection: Binding(get: { dictation.meetingAI }, set: { dictation.meetingAI = $0 })) {
                 Text("Same as commands").tag(RouterChoice?.none)
-                ForEach(RouterChoice.allCases, id: \.self) { choice in
+                // Never Murmur Cloud: meetings stay on this Mac (or go to your own key).
+                ForEach(RouterChoice.forPrivateWork, id: \.self) { choice in
                     Text(choice.meetingDisplay + (choice != .local && !choice.hasKey ? " · needs API key" : ""))
                         .tag(Optional(choice))
                 }
@@ -1073,7 +1076,7 @@ private struct SettingsPage: View {
         let settings = app.model.settings
         VStack(alignment: .leading, spacing: 26) {
             PageHeader(title: "Settings",
-                       subtitle: "Speech, commands and indexing. Everything runs on this Mac unless you add an AI key.")
+                       subtitle: "Speech, commands and indexing. Everything runs on this Mac unless you add an AI key or turn on Murmur Cloud.")
             SettingsSection("Speech") {
                 LanguageChoice(dictation: dictation)
                     .padding(.horizontal, 18)
@@ -1200,6 +1203,62 @@ private struct SettingsPage: View {
                                  isOn: state.bind(get: { dictation.detectCommands }, set: { dictation.detectCommands = $0 }))
                 }
                 RowDivider()
+                SettingRow(title: "Use the new agent brain",
+                           detail: "The new agent brain: each step starts while the AI is still writing the next, with the AI for commands below. Live mode: \(dictation.key.short) with \(dictation.commandModifier.symbol) starts a realtime voice session that acts while you talk; Esc twice or the key again ends it. Murmur's agent: as before.") {
+                    Picker("Use the new agent brain", selection: state.bind(get: { dictation.commandEngine },
+                                                                            set: { dictation.commandEngine = $0 })) {
+                        ForEach(CommandEngine.allCases, id: \.self) { Text($0.display).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 260)
+                }
+                if dictation.commandEngine == .live {
+                    RowDivider()
+                    SettingRow(title: "Live mode model",
+                               detail: dictation.liveModel.isRealtime
+                                   ? "Your voice and screen stream to this model while Live mode is on. Murmur Cloud is never used for Live."
+                                   : (Keychain.get("sarvam") == nil && MurmurCloud.isSignedIn
+                                      ? "Your voice streams to Sarvam through Murmur Cloud (listening counts like dictation). What you say runs on the model below."
+                                      : "Your voice streams to Sarvam with your Sarvam key, which hears Hindi and English. What you say runs on the model below.")) {
+                        HStack(spacing: 8) {
+                            Picker("Live mode model", selection: state.bind(get: { dictation.liveModel },
+                                                                            set: { dictation.liveModel = $0 })) {
+                                ForEach(LiveModel.allCases, id: \.self) { model in
+                                    Text(model.display + (dictation.liveHasKey(model) ? "" : " · needs API key")).tag(model)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 200)
+                            Button("Key…") { dictation.askForLiveKey(dictation.liveModel) }.buttonStyle(.murmurSecondary)
+                        }
+                    }
+                    if dictation.liveModel == .sarvam {
+                    RowDivider()
+                    SettingRow(title: "Live commands run on",
+                               detail: ["sarvam", "cloud"].contains(dictation.liveCommandModelChoice)
+                                   ? "It reads the list of what's on screen. No screenshot leaves this Mac."
+                                   : "This model sees a picture of your screen while it works, with your own key.") {
+                        Picker("Live commands run on", selection: state.bind(get: { dictation.liveCommandModelChoice },
+                                                                             set: { dictation.liveCommandModelChoice = $0 })) {
+                            Text(RouterChoice.anthropic.display + (RouterChoice.anthropic.hasKey ? "" : " · needs API key")).tag("anthropic")
+                            Text(RouterChoice.openai.display + (RouterChoice.openai.hasKey ? "" : " · needs API key")).tag("openai")
+                            Text("Sarvam-105B" + (Keychain.get("sarvam") == nil ? " · needs API key" : "")).tag("sarvam")
+                            if MurmurCloud.isSignedIn { Text("Murmur Cloud (free)").tag("cloud") }
+                        }
+                        .labelsHidden()
+                        .frame(width: 260)
+                    }
+                    }
+                    if dictation.liveModel.isRealtime {
+                    RowDivider()
+                    SettingRow(title: "Live mode speaks",
+                               detail: "Play the model's spoken replies. Off: what it says shows in the pill.") {
+                        MurmurSwitch(label: "Live mode speaks",
+                                     isOn: state.bind(get: { dictation.liveSpeaks }, set: { dictation.liveSpeaks = $0 }))
+                    }
+                    }
+                }
+                RowDivider()
                 SettingRow(title: "AI for commands", detail: RouterChoice.current.display) {
                     Button("Change…") { state.section = .commands }.buttonStyle(.murmurSecondary)
                 }
@@ -1209,14 +1268,22 @@ private struct SettingsPage: View {
                 }
             }
             SettingsSection("Permissions") {
+                SettingRow(title: "Ask only before payments and deletions",
+                           detail: "On: Murmur clicks, types, sends and posts without asking; it stops to ask before paying or buying, deleting, and account or security changes. Off: it asks about each kind below.") {
+                    MurmurSwitch(label: "Ask only before payments and deletions",
+                                 isOn: state.bind(get: { !ConfirmPolicy.asksAboutEverything },
+                                                  set: { UserDefaults.standard.set($0 ? "payments_deletions" : "all", forKey: "agentConfirmPolicy") }))
+                }
                 // "Always Allow …" in a Go Ahead? panel turns these on; this is where to take it back.
+                if state.revision >= 0, ConfirmPolicy.asksAboutEverything {  // revision: redrawn when the switch changes
                 ForEach(Array(Permission.allCases.enumerated()), id: \.element) { index, kind in
-                    if index > 0 { RowDivider() }
+                    RowDivider()
                     SettingRow(title: kind.display,
                                detail: kind.alwaysAllowed ? "Goes ahead without asking." : "Asks first (or once per task).") {
                         MurmurSwitch(label: kind.display,
                                      isOn: state.bind(get: { kind.alwaysAllowed }, set: { kind.alwaysAllowed = $0 }))
                     }
+                }
                 }
                 RowDivider()
                 Text("Anything that pays, buys or transfers money always asks.")
@@ -2083,7 +2150,10 @@ private struct MemoryPage: View {
 
     /// Which cloud model could read screen memory: the one picked for commands when it has a key, else whichever has one.
     private var cloudReaderChoice: RouterChoice? {
-        if RouterChoice.current != .local, RouterChoice.current.hasKey { return RouterChoice.current }
+        // Never Murmur Cloud: memory stays on this Mac (or goes to your own key).
+        if RouterChoice.current.allowedForPrivateWork, RouterChoice.current != .local, RouterChoice.current.hasKey {
+            return RouterChoice.current
+        }
         return [RouterChoice.anthropic, .openai, .sarvam].first { $0.hasKey }
     }
 
@@ -2451,6 +2521,8 @@ private struct CommandsPage: View {
     @State private var picked = RouterChoice.current
     /// Bumped after a key is added, changed or tested: the key rows and pills read it.
     @State private var keysChanged = 0
+    /// Murmur Cloud's card was clicked before signing in: the sign-in below says so.
+    @State private var cloudNeedsSignIn = false
 
     var body: some View {
         let _ = state.revision
@@ -2467,6 +2539,26 @@ private struct CommandsPage: View {
                 }
             }
             .tourTarget(.modelCards)
+            SettingsSection("Murmur Cloud") {
+                VStack(alignment: .leading, spacing: 10) {
+                    if cloudNeedsSignIn && !MurmurCloud.isSignedIn {
+                        Text("Sign in below to use Murmur Cloud for commands.")
+                            .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.accentText)
+                    }
+                    Text(MurmurCloudWords.what).font(.system(size: 13.5, weight: .semibold))
+                    MurmurCloudPrivacy()
+                    MurmurCloudSignIn(signedIn: {
+                        // Signing in chooses nothing by itself; clicking Murmur Cloud's card before signing in did.
+                        if cloudNeedsSignIn { MurmurCloudChoice.useForCommands() }
+                        cloudNeedsSignIn = false
+                        cloudChanged()
+                    }, signedOut: cloudChanged) {
+                        MurmurCloudUses(dictation: dictation, changed: cloudChanged)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+            }
             SettingsSection("API keys") {
                 SettingRow(title: "Anthropic", detail: keyDetail(.anthropic)) {
                     HStack(spacing: 8) {
@@ -2552,7 +2644,8 @@ private struct CommandsPage: View {
                 }
                 RowDivider()
                 Text("A cloud model gets the command's words, the front app's name, any selected text and, for multi-step "
-                     + "tasks, the names of buttons on screen. Speech and files stay on this Mac. Keys are kept in your Keychain.")
+                     + "tasks, the names of buttons on screen. Files and memory stay on this Mac, and so does speech unless you "
+                     + "dictate with Sarvam or Murmur Cloud. Keys are kept in your Keychain.")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.ink2)
                     .lineSpacing(2)
@@ -2696,6 +2789,13 @@ private struct CommandsPage: View {
         }
     }
 
+    /// Murmur Cloud was signed in to or out of, or turned on or off for something: the cards follow.
+    private func cloudChanged() {
+        picked = RouterChoice.current
+        keysChanged += 1
+        state.revision += 1
+    }
+
     private func modelCard(_ choice: RouterChoice) -> some View {
         let selected = picked == choice
         let (name, model, tags): (String, String, [String]) = switch choice {
@@ -2703,10 +2803,13 @@ private struct CommandsPage: View {
         case .anthropic: ("Claude", Self.pretty(AnthropicRouter.model), ["Fastest", "Your key"])
         case .openai: ("OpenAI", Self.pretty(OpenAIRouter.model), ["Fast", "Your key"])
         case .sarvam: ("Sarvam", ChatCompletions.sarvam.model, ["Indian languages", "Your key"])
+        case .cloud: ("Murmur Cloud", ChatCompletions.cloud.model, ["Free", "No key"])
         }
         return Button {
-            if choice != .local, !choice.hasKey, !dictation.askForKey(choice) { return }
-            RouterChoice.current = choice
+            // Murmur Cloud is signed in to below, not given a key.
+            if choice == .cloud, !MurmurCloud.isSignedIn { cloudNeedsSignIn = true; return }
+            if choice != .local, choice != .cloud, !choice.hasKey, !dictation.askForKey(choice) { return }
+            if choice == .cloud { MurmurCloudChoice.useForCommands() } else { RouterChoice.current = choice }
             picked = choice
             keysChanged += 1
             state.revision += 1

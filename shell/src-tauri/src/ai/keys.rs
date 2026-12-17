@@ -137,14 +137,23 @@ pub fn masked(key: &str) -> String {
     format!("{start}…{end}")
 }
 
+/// Tests that save keys take turns, in a keys file of their own (never this user's).
+#[cfg(test)]
+pub(crate) fn test_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    std::env::set_var("MURMUR_KEYS_FILE", std::env::temp_dir().join(format!("murmur-keys-{}.json", std::process::id())));
+    guard
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn saves_reads_and_removes() {
+        let _turn = test_lock();
         let file = std::env::temp_dir().join(format!("murmur-keys-{}.json", std::process::id()));
-        std::env::set_var("MURMUR_KEYS_FILE", &file);
         set("openai-test", "sk-proj-1234567890abcdefghij").unwrap();
         assert_eq!(get("openai-test").as_deref(), Some("sk-proj-1234567890abcdefghij"));
         set("openai-test", "").unwrap();

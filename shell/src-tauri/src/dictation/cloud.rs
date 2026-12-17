@@ -91,9 +91,31 @@ pub fn has_key(account: &str) -> bool {
     ai::keys::get(account).is_some_and(|key| !key.trim().is_empty())
 }
 
-/// What's said in `samples` (mono, at `rate`), by Sarvam.
-pub async fn sarvam(samples: &[f32], rate: u32, choice: &Sarvam) -> Result<String, AiError> {
-    let key = ai::keys::get("sarvam").filter(|k| !k.trim().is_empty()).ok_or(AiError::NoKey("Sarvam"))?;
+/// Where Sarvam's speech-to-text is asked, and how it's signed: your own key to Sarvam, or, for dictation only, the
+/// Murmur Cloud sign-in token to Murmur Cloud. Meetings never go through Murmur Cloud: they stay on this PC.
+fn sarvam_access(for_dictation: bool) -> Result<(&'static str, (String, String), &'static str), AiError> {
+    if let Some(key) = ai::keys::get("sarvam").filter(|k| !k.trim().is_empty()) {
+        return Ok((SARVAM_ENDPOINT, ("api-subscription-key".into(), key), "Sarvam"));
+    }
+    if let Some(token) = ai::cloud::token() {
+        if !for_dictation {
+            return Err(AiError::BuiltIn("Meetings don't go through Murmur Cloud: they stay on this PC. Pick a speech \
+                                         model on this PC for meetings, or add your own Sarvam key.".into()));
+        }
+        return Ok((ai::cloud::speech_url(), ("Authorization".into(), format!("Bearer {token}")), "Murmur Cloud"));
+    }
+    Err(AiError::NoKey("Sarvam"))
+}
+
+/// Sarvam can be used: your own key, or, for dictation, Murmur Cloud.
+pub fn sarvam_usable(for_dictation: bool) -> bool {
+    sarvam_access(for_dictation).is_ok()
+}
+
+/// What's said in `samples` (mono, at `rate`), by Sarvam. `for_dictation`: Murmur Cloud may be used when there's no
+/// key of your own (never for meetings).
+pub async fn sarvam(samples: &[f32], rate: u32, choice: &Sarvam, for_dictation: bool) -> Result<String, AiError> {
+    let (endpoint, header, company) = sarvam_access(for_dictation)?;
     let audio = to_16k(samples, rate);
     let ranges = pieces(&audio, 16_000.0);
     if ranges.is_empty() {
@@ -106,15 +128,15 @@ pub async fn sarvam(samples: &[f32], rate: u32, choice: &Sarvam) -> Result<Strin
     let handles: Vec<_> = ranges.into_iter().map(|range| {
         let wav = wav_padded(&audio[range], 16_000, EDGE_SILENCE);
         let fields = fields.clone();
-        let key = key.clone();
+        let header = header.clone();
         tauri::async_runtime::spawn(async move {
-            send(SARVAM_ENDPOINT, &[("api-subscription-key".into(), key)], &fields, wav, "Sarvam").await
+            send(endpoint, &[header], &fields, wav, company).await
                 .map(|json| json["transcript"].as_str().unwrap_or_default().trim().to_string())
         })
     }).collect();
     let mut texts = Vec::new();
     for handle in handles {
-        let text = handle.await.map_err(|_| AiError::Unreachable("Sarvam"))??;
+        let text = handle.await.map_err(|_| AiError::Unreachable(company))??;
         if !text.is_empty() {
             texts.push(text);
         }
@@ -144,10 +166,17 @@ async fn send(url: &str, headers: &[(String, String)], fields: &[(&'static str, 
     for (name, value) in headers {
         request = request.header(name.as_str(), value.as_str());
     }
-    let response = request.send().await.map_err(|_| AiError::Unreachable(provider))?;
+    let response = request.send().await.map_err(|_| {
+        if provider == "Murmur Cloud" { AiError::Cloud(ai::cloud::Problem::unreachable()) } else { AiError::Unreachable(provider) }
+    })?;
     let code = response.status().as_u16();
     let text = response.text().await.unwrap_or_default();
     let json: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
+    // Murmur Cloud's refusals (the allowance, a sign-in that stopped working) in the app's words; a sign-in that
+    // stopped working ends here.
+    if code != 200 && provider == "Murmur Cloud" {
+        return Err(AiError::Cloud(ai::cloud::noted(ai::cloud::Problem::from_body(code, &text))));
+    }
     if code != 200 {
         let detail = json["error"]["message"].as_str().or_else(|| json["error"].as_str()).map(String::from)
             .unwrap_or_else(|| ai::cut(&text, 300));

@@ -50,6 +50,20 @@ something.
 
 ## Install
 
+From Terminal, in one line:
+
+```bash
+curl -fsSL https://usemurmur.live/install.sh | sh
+```
+
+It downloads the latest Murmur.dmg, checks it against the release's `SHA256SUMS.txt` and that the app is signed with
+Murmur's Developer ID and notarized by Apple, then puts Murmur in Applications and opens it. Nothing is installed if a
+check fails, and it never asks for your password. On Windows, in PowerShell: `irm https://usemurmur.live/install.ps1 | iex`
+(the same checks, then the installer runs for your account only). The scripts are `scripts/install.sh` and
+`scripts/install.ps1`; `bash scripts/test-install.sh` tests them.
+
+Or by hand:
+
 1. [Download **Murmur.dmg**](https://github.com/shubhamsWEB/murmur-app/releases/latest/download/Murmur.dmg), open it,
    and drag Murmur to Applications.
 2. Open Murmur. If macOS says it can’t verify the developer, go to **System Settings → Privacy & Security** and click

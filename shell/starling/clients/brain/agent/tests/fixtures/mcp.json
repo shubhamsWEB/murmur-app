@@ -1,0 +1,1256 @@
+{
+ "tools": [
+  {
+   "name": "starling_observe",
+   "description": "Return the latest JPEG, frame sequence, mode, label and task states.",
+   "inputSchema": {
+    "properties": {},
+    "title": "starling_observeArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_run_task",
+   "description": "Start a task in `mode`, or in the app's current mode (Background by default; dry-run\nwithout the app). Poll starling_task_status with task_id. Drive needs explicit app consent.",
+   "inputSchema": {
+    "properties": {
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "dry-run",
+         "background",
+         "drive",
+         "guide"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Mode"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Provider"
+     },
+     "decider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Decider"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "starling_run_taskArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_task_status",
+   "description": "Look up one task by numeric ID, including notes and completion state.",
+   "inputSchema": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "starling_task_statusArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_tasks",
+   "description": "List this session's active, queued, done and stopped tasks.",
+   "inputSchema": {
+    "properties": {},
+    "title": "starling_tasksArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Result",
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "starling_tasksOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_act",
+   "description": "Run validated command lines in order through safety in the current mode. Coordinates are JPEG pixels.",
+   "inputSchema": {
+    "properties": {
+     "lines": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Lines",
+      "type": "array"
+     }
+    },
+    "required": [
+     "lines"
+    ],
+    "title": "starling_actArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Result",
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "starling_actOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_point",
+   "description": "Hand one short mouse step, e.g. 'Click the \"Apply\" button', to the pointer lane (Dexter).\nIts clicks, moves and scrolls run through safety in the current mode. Needs STARLING_POINTER\nand a client capturing one target app.",
+   "inputSchema": {
+    "properties": {
+     "instruction": {
+      "title": "Instruction",
+      "type": "string"
+     }
+    },
+    "required": [
+     "instruction"
+    ],
+    "title": "starling_pointArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Result",
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "starling_pointOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_decide",
+   "description": "Ask predicate, choice (options) or score (levels) questions about the screen without acting.",
+   "inputSchema": {
+    "$defs": {
+     "Decision": {
+      "properties": {
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "predicate",
+         "choice",
+         "score"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "instructions": {
+        "title": "Instructions",
+        "type": "string"
+       },
+       "options": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Options"
+       },
+       "levels": {
+        "anyOf": [
+         {
+          "maximum": 10,
+          "minimum": 2,
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "title": "Levels"
+       }
+      },
+      "required": [
+       "name",
+       "kind",
+       "instructions"
+      ],
+      "title": "Decision",
+      "type": "object"
+     }
+    },
+    "properties": {
+     "questions": {
+      "items": {
+       "$ref": "#/$defs/Decision"
+      },
+      "title": "Questions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "questions"
+    ],
+    "title": "starling_decideArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Result",
+      "type": "array"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "starling_decideOutput",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_stop",
+   "description": "Cancel the current task and pending commands. A fresh frame is required to resume.",
+   "inputSchema": {
+    "properties": {},
+    "title": "starling_stopArguments",
+    "type": "object"
+   }
+  },
+  {
+   "name": "starling_set_mode",
+   "description": "Select a supported input mode while idle. Only the app can grant drive consent.",
+   "inputSchema": {
+    "properties": {
+     "mode": {
+      "enum": [
+       "dry-run",
+       "background",
+       "drive",
+       "guide"
+      ],
+      "title": "Mode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode"
+    ],
+    "title": "starling_set_modeArguments",
+    "type": "object"
+   }
+  }
+ ],
+ "calls": [
+  {
+   "tool": "starling_observe",
+   "args": {},
+   "reply": {
+    "jpeg": "AAAA",
+    "seq": 3,
+    "label": "Listening",
+    "mode": "dry-run",
+    "tasks": []
+   },
+   "calls": [
+    [
+     "observe",
+     {}
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\"seq\": 3, \"label\": \"Listening\", \"mode\": \"dry-run\", \"tasks\": []}"
+    },
+    {
+     "type": "image",
+     "data": "AAAA",
+     "mimeType": "image/jpeg"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_observe",
+   "args": {},
+   "reply": {
+    "__raise__": "no screen frame"
+   },
+   "calls": [
+    [
+     "observe",
+     {}
+    ]
+   ],
+   "error": "Error executing tool starling_observe: no screen frame"
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": "hi"
+   },
+   "reply": {
+    "task_id": 1,
+    "title": "hi",
+    "state": "active",
+    "notes": [],
+    "origin": "model"
+   },
+   "calls": [
+    [
+     "run_task",
+     {
+      "text": "hi",
+      "mode": null,
+      "provider": null,
+      "decider": null
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 1,\n  \"title\": \"hi\",\n  \"state\": \"active\",\n  \"notes\": [],\n  \"origin\": \"model\"\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": "hi",
+    "mode": "drive",
+    "provider": "openai:x",
+    "decider": "fake"
+   },
+   "reply": {
+    "ok": true
+   },
+   "calls": [
+    [
+     "run_task",
+     {
+      "text": "hi",
+      "mode": "drive",
+      "provider": "openai:x",
+      "decider": "fake"
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"ok\": true\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": "hi",
+    "mode": "nope"
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_run_task: 1 validation error for starling_run_taskArguments"
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": 5
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_run_task: 1 validation error for starling_run_taskArguments"
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {},
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_run_task: 1 validation error for starling_run_taskArguments"
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": "hi",
+    "extra": 1
+   },
+   "reply": {
+    "\u00e9": "\u00fc",
+    "n": 1.5,
+    "l": [
+     1,
+     null,
+     true
+    ]
+   },
+   "calls": [
+    [
+     "run_task",
+     {
+      "text": "hi",
+      "mode": null,
+      "provider": null,
+      "decider": null
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"\u00e9\": \"\u00fc\",\n  \"n\": 1.5,\n  \"l\": [\n    1,\n    null,\n    true\n  ]\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_run_task",
+   "args": {
+    "text": "hi"
+   },
+   "reply": {
+    "__raise__": "busy, stop the active task first"
+   },
+   "calls": [
+    [
+     "run_task",
+     {
+      "text": "hi",
+      "mode": null,
+      "provider": null,
+      "decider": null
+     }
+    ]
+   ],
+   "error": "Error executing tool starling_run_task: busy, stop the active task first"
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": 3
+   },
+   "reply": {
+    "task_id": 3
+   },
+   "calls": [
+    [
+     "task_status",
+     {
+      "id": 3
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 3\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": "3"
+   },
+   "reply": {
+    "task_id": 3
+   },
+   "calls": [
+    [
+     "task_status",
+     {
+      "id": 3
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 3\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": 3.0
+   },
+   "reply": {
+    "task_id": 3
+   },
+   "calls": [
+    [
+     "task_status",
+     {
+      "id": 3
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 3\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": true
+   },
+   "reply": {
+    "task_id": 1
+   },
+   "calls": [
+    [
+     "task_status",
+     {
+      "id": 1
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 1\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": 3.5
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_task_status: 1 validation error for starling_task_statusArguments"
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": "x"
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_task_status: 1 validation error for starling_task_statusArguments"
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": null
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_task_status: 1 validation error for starling_task_statusArguments"
+  },
+  {
+   "tool": "starling_task_status",
+   "args": {
+    "id": 3
+   },
+   "reply": {
+    "__raise__": "unknown task"
+   },
+   "calls": [
+    [
+     "task_status",
+     {
+      "id": 3
+     }
+    ]
+   ],
+   "error": "Error executing tool starling_task_status: unknown task"
+  },
+  {
+   "tool": "starling_tasks",
+   "args": {},
+   "reply": [
+    {
+     "task_id": 1,
+     "state": "done"
+    },
+    {
+     "task_id": 2
+    }
+   ],
+   "calls": [
+    [
+     "tasks",
+     {}
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 1,\n  \"state\": \"done\"\n}"
+    },
+    {
+     "type": "text",
+     "text": "{\n  \"task_id\": 2\n}"
+    }
+   ],
+   "structured": {
+    "result": [
+     {
+      "task_id": 1,
+      "state": "done"
+     },
+     {
+      "task_id": 2
+     }
+    ]
+   }
+  },
+  {
+   "tool": "starling_tasks",
+   "args": {},
+   "reply": [],
+   "calls": [
+    [
+     "tasks",
+     {}
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_tasks",
+   "args": {},
+   "reply": "oops",
+   "calls": [
+    [
+     "tasks",
+     {}
+    ]
+   ],
+   "error": "Error executing tool starling_tasks: 1 validation error for starling_tasksOutput"
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": [
+     "click 1 2",
+     "press enter"
+    ]
+   },
+   "reply": [
+    "click 1 2 (ok)",
+    "press enter (denied)"
+   ],
+   "calls": [
+    [
+     "act",
+     {
+      "lines": [
+       "click 1 2",
+       "press enter"
+      ]
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "click 1 2 (ok)"
+    },
+    {
+     "type": "text",
+     "text": "press enter (denied)"
+    }
+   ],
+   "structured": {
+    "result": [
+     "click 1 2 (ok)",
+     "press enter (denied)"
+    ]
+   }
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": "[\"click 1 2\"]"
+   },
+   "reply": [
+    "click 1 2 (ok)"
+   ],
+   "calls": [
+    [
+     "act",
+     {
+      "lines": [
+       "click 1 2"
+      ]
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "click 1 2 (ok)"
+    }
+   ],
+   "structured": {
+    "result": [
+     "click 1 2 (ok)"
+    ]
+   }
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": "\"click 1 2\""
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_act: 1 validation error for starling_actArguments"
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": "click 1 2"
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_act: 1 validation error for starling_actArguments"
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": [
+     1
+    ]
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_act: 1 validation error for starling_actArguments"
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": []
+   },
+   "reply": [],
+   "calls": [
+    [
+     "act",
+     {
+      "lines": []
+     }
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": [
+     "x"
+    ]
+   },
+   "reply": {
+    "not": "a list"
+   },
+   "calls": [
+    [
+     "act",
+     {
+      "lines": [
+       "x"
+      ]
+     }
+    ]
+   ],
+   "error": "Error executing tool starling_act: 1 validation error for starling_actOutput"
+  },
+  {
+   "tool": "starling_act",
+   "args": {
+    "lines": [
+     "x"
+    ]
+   },
+   "reply": {
+    "__raise__": "invalid command batch"
+   },
+   "calls": [
+    [
+     "act",
+     {
+      "lines": [
+       "x"
+      ]
+     }
+    ]
+   ],
+   "error": "Error executing tool starling_act: invalid command batch"
+  },
+  {
+   "tool": "starling_point",
+   "args": {
+    "instruction": "Click the \"Apply\" \\ button"
+   },
+   "reply": [
+    "point (ok)"
+   ],
+   "calls": [
+    [
+     "act",
+     {
+      "lines": [
+       "point \"Click the \\\"Apply\\\" \\\\ button\""
+      ]
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "point (ok)"
+    }
+   ],
+   "structured": {
+    "result": [
+     "point (ok)"
+    ]
+   }
+  },
+  {
+   "tool": "starling_point",
+   "args": {
+    "instruction": 7
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_point: 1 validation error for starling_pointArguments"
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "q",
+      "kind": "predicate",
+      "instructions": "is it?"
+     }
+    ]
+   },
+   "reply": [
+    {
+     "name": "q"
+    }
+   ],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": [
+       {
+        "name": "q",
+        "kind": "predicate",
+        "instructions": "is it?",
+        "options": null,
+        "levels": null
+       }
+      ]
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"name\": \"q\"\n}"
+    }
+   ],
+   "structured": {
+    "result": [
+     {
+      "name": "q"
+     }
+    ]
+   }
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "c",
+      "kind": "choice",
+      "instructions": "which",
+      "options": [
+       "a",
+       "b"
+      ],
+      "levels": 3
+     }
+    ]
+   },
+   "reply": [
+    {
+     "name": "c",
+     "choice": "a"
+    }
+   ],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": [
+       {
+        "name": "c",
+        "kind": "choice",
+        "instructions": "which",
+        "options": [
+         "a",
+         "b"
+        ],
+        "levels": 3
+       }
+      ]
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"name\": \"c\",\n  \"choice\": \"a\"\n}"
+    }
+   ],
+   "structured": {
+    "result": [
+     {
+      "name": "c",
+      "choice": "a"
+     }
+    ]
+   }
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "score",
+      "instructions": "x",
+      "levels": 1
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_decide: 1 validation error for starling_decideArguments"
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "score",
+      "instructions": "x",
+      "levels": 11
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_decide: 1 validation error for starling_decideArguments"
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "score",
+      "instructions": "x",
+      "levels": "4"
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": [
+       {
+        "name": "s",
+        "kind": "score",
+        "instructions": "x",
+        "options": null,
+        "levels": 4
+       }
+      ]
+     }
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "other",
+      "instructions": "x"
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_decide: 1 validation error for starling_decideArguments"
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "score"
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [],
+   "error": "Error executing tool starling_decide: 1 validation error for starling_decideArguments"
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": [
+     {
+      "name": "s",
+      "kind": "score",
+      "instructions": "x",
+      "extra": 1
+     }
+    ]
+   },
+   "reply": [],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": [
+       {
+        "name": "s",
+        "kind": "score",
+        "instructions": "x",
+        "options": null,
+        "levels": null
+       }
+      ]
+     }
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": "[{\"name\": \"q\", \"kind\": \"predicate\", \"instructions\": \"i\"}]"
+   },
+   "reply": [],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": [
+       {
+        "name": "q",
+        "kind": "predicate",
+        "instructions": "i",
+        "options": null,
+        "levels": null
+       }
+      ]
+     }
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_decide",
+   "args": {
+    "questions": []
+   },
+   "reply": [],
+   "calls": [
+    [
+     "decide",
+     {
+      "questions": []
+     }
+    ]
+   ],
+   "content": [],
+   "structured": {
+    "result": []
+   }
+  },
+  {
+   "tool": "starling_stop",
+   "args": {},
+   "reply": {
+    "stopped": true
+   },
+   "calls": [
+    [
+     "stop",
+     {}
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"stopped\": true\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_set_mode",
+   "args": {
+    "mode": "guide"
+   },
+   "reply": {
+    "mode": "guide"
+   },
+   "calls": [
+    [
+     "set_mode",
+     {
+      "mode": "guide"
+     }
+    ]
+   ],
+   "content": [
+    {
+     "type": "text",
+     "text": "{\n  \"mode\": \"guide\"\n}"
+    }
+   ],
+   "structured": null
+  },
+  {
+   "tool": "starling_set_mode",
+   "args": {
+    "mode": null
+   },
+   "reply": {},
+   "calls": [],
+   "error": "Error executing tool starling_set_mode: 1 validation error for starling_set_modeArguments"
+  },
+  {
+   "tool": "starling_set_mode",
+   "args": {
+    "mode": "drive"
+   },
+   "reply": {
+    "__raise__": "drive requires explicit app consent"
+   },
+   "calls": [
+    [
+     "set_mode",
+     {
+      "mode": "drive"
+     }
+    ]
+   ],
+   "error": "Error executing tool starling_set_mode: drive requires explicit app consent"
+  }
+ ]
+}

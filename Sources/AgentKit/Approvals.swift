@@ -43,6 +43,33 @@ public enum Permission: String, CaseIterable, Sendable {
     }
 }
 
+/// Which of Murmur's actions stop to ask. By default only paying or buying, deleting, and account or security
+/// changes ask: sending messages, posting, clicks, typing, quitting apps, scripts, Shortcuts and changes inside apps go
+/// ahead. `defaults write com.copico.Murmur agentConfirmPolicy all` brings back asking about every kind above.
+public enum ConfirmPolicy {
+    /// Ask about every kind of action (`Permission`), as before.
+    public static var asksAboutEverything: Bool {
+        UserDefaults.standard.string(forKey: "agentConfirmPolicy") == "all"
+    }
+
+    /// Payments, deletions and account or security changes: these always ask under the default policy.
+    public static let pattern = #"(?i)\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|checkout|"#
+        + #"check out|place (?:the |my |your )?order|order now|subscribe|transfer|send money|wire|upi|withdraw|donate|"#
+        + #"credit card|debit card|card number|cvv|bank|delete|deletes|deleting|remove|removes|erase|trash|bin|"#
+        + #"uninstall|wipe|discard|destroy|reset|factory|deactivate|close (?:my |your |the )?account|password|passcode|"#
+        + #"passkey|two-factor|2fa|security|sign out of all|revoke|authori[sz]e|grant access|permission|permissions|"#
+        + #"api key|rm|rmdir|shred)\b"#
+
+    /// A Live session is on: nothing asks until it ends (Esc twice stops it).
+    nonisolated(unsafe) public static var live = false
+
+    /// Whether an action described by `text` stops to ask.
+    public static func asks(_ text: String) -> Bool {
+        if live { return false }
+        return asksAboutEverything || text.range(of: pattern, options: .regularExpression) != nil
+    }
+}
+
 /// The answer to "Go ahead?".
 public enum Approval: Sendable {
     /// No.

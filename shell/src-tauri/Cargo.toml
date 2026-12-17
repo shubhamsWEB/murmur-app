@@ -18,7 +18,7 @@ tauri-plugin-autostart = "2.5.1"
 notify = "8.2.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
+tokio = { version = "1", features = ["sync", "rt-multi-thread", "macros", "time"] }
 tauri-plugin-updater = "2.13.3"
 # Dictation: the microphone, and Parakeet through sherpa-onnx (its static library, ONNX Runtime inside: nothing more to
 # install beside Murmur.exe).
@@ -36,6 +36,10 @@ png = "0.17"
 flate2 = "1"
 # Meeting voices: the downloaded models are checked against their SHA-256 (already in the build).
 sha2 = "0.10"
+# Commands on the new agent brain (screen_agent.rs; used only when "Use the new agent brain" is on): the ported planner
+# and its session, and the client half that captures the screen and posts input (its backends per OS below).
+starling-brain = { path = "../starling/clients/brain/agent" }
+starling-client-core = { path = "../starling/clients/core" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -66,6 +70,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"
                                           # search: text in screenshots and photos, with Windows' own OCR (ocr.rs)
                                           "Win32_System_WinRT", "Foundation", "Foundation_Collections",
                                           "Graphics_Imaging", "Media_Ocr", "Storage", "Storage_Streams"] }
+# The new agent brain's screen and input on Windows (screen_agent.rs).
+starling-windows = { path = "../starling/clients/windows" }
 
 # GNOME's shortcut settings, `--toggle` handed to the running Murmur, and the panel's window on Wayland (all already in
 # Tauri's build on Linux).
@@ -73,6 +79,8 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com"
 gio = "0.18"
 gtk = "0.18"
 zbus = "5"
+# The new agent brain's screen and input on Linux (screen_agent.rs).
+starling-linux = { path = "../starling/clients/linux" }
 
 [profile.release]
 codegen-units = 1

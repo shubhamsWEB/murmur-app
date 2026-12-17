@@ -136,6 +136,11 @@ body { flex-direction: row; background: var(--page); color: var(--ink); }
 .rows .srow { display: flex; align-items: center; gap: 18px; padding: 14px 18px; border-top: 1px solid var(--hairline); }
 .rows .srow:first-child { border-top: 0; }
 .rows .srow.sub { padding-top: 4px; border-top: 0; }
+/* Murmur Cloud's promise, said before any sign-in: all your data stays on this PC. */
+.rows .srow.promise { align-items: flex-start; gap: 12px; background: var(--good-tint); }
+.rows .srow.promise:first-child { border-radius: 11px 11px 0 0; }
+.srow.promise svg { width: 20px; height: 20px; flex: none; margin-top: 1px; fill: none; stroke: var(--good); stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round; }
 .stext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .stext b { font-size: 13.5px; font-weight: 600; }
 .stext > span { font-size: 12.5px; color: var(--ink2); line-height: 1.45; }

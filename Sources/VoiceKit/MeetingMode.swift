@@ -24,7 +24,9 @@ public final class MeetingMode {
     private let voiceprints = MeetingVoices()
     private var lastVoice: (voice: Int, until: Date)?
     private let log: (String) -> Void
-    private let transcriber: () -> SpeechTranscriber?
+    /// Dictation's speech model; meetings use it through `transcriber()`.
+    private let dictationTranscriber: () -> SpeechTranscriber?
+    private var englishOnThisMac: SpeechTranscriber?
     private let router: () -> Router?
     private let microphone: () -> AudioDevices.Input?
 
@@ -199,7 +201,7 @@ public final class MeetingMode {
     init(log: @escaping (String) -> Void, transcriber: @escaping () -> SpeechTranscriber?,
          router: @escaping () -> Router?, microphone: @escaping () -> AudioDevices.Input?) {
         self.log = log
-        self.transcriber = transcriber
+        self.dictationTranscriber = transcriber
         self.router = router
         self.microphone = microphone
         state.autoAnswer = UserDefaults.standard.object(forKey: Self.autoAnswerKey) as? Bool ?? true
@@ -378,6 +380,9 @@ public final class MeetingMode {
         speech = Self.speechChoice.hasKey ? Self.speechChoice : .dictation
         if speech != Self.speechChoice {
             state.problem = "\(Self.speechChoice.display) needs an API key: the dictation model transcribes this meeting."
+        }
+        if speech == .dictation, dictationOnMurmurCloud, !ParakeetTranscriber.isDownloaded(.english) {
+            state.problem = Self.notOnMurmurCloud
         }
         log("meeting: speech transcribed " + (speech != .dictation ? "by \(speech.display)"
             : (transcriber()?.model.isLocal ?? true) ? "on this Mac (\(transcriber()?.model.rawValue ?? "?"))"
@@ -625,6 +630,25 @@ public final class MeetingMode {
         }
     }
 
+    /// Dictation's speech model as meetings may use it. Never Sarvam through Murmur Cloud: meetings stay on this Mac, so
+    /// with dictation on Murmur Cloud (no Sarvam key of your own) it's English on this Mac, once that's downloaded.
+    private func transcriber() -> SpeechTranscriber? {
+        guard let own = dictationTranscriber() else { return nil }
+        guard own.model == .sarvam, !SarvamTranscriber.hasKey else { return own }
+        guard ParakeetTranscriber.isDownloaded(.english) else { return nil }
+        if let english = englishOnThisMac { return english }
+        let english = SpeechTranscriber(model: .english)
+        englishOnThisMac = english
+        Task { try? await english.prepare(progress: nil) }
+        return english
+    }
+
+    /// Dictation goes through Murmur Cloud (Sarvam with no key of your own), which meetings never use.
+    private var dictationOnMurmurCloud: Bool { dictationTranscriber()?.model == .sarvam && !SarvamTranscriber.hasKey }
+
+    static let notOnMurmurCloud = "Meeting notes stay on this Mac, so they don't use Murmur Cloud. Download English "
+        + "(Settings › Speech) to transcribe meetings here, or add your own Sarvam key."
+
     /// What was said in `samples`, and when each word was (when the speech model says: Parakeet does). nil when
     /// there's no speech model to ask. `choice`: the speech to use (the meeting's own, unless Transcribe again chose).
     private func words(_ samples: [Float], using choice: Speech? = nil) async throws -> (text: String, times: [TimedWord])? {
@@ -642,7 +666,10 @@ public final class MeetingMode {
                 return try await transcriber.transcribeTimed(samples)
             }
         case .dictation:
-            guard let transcriber = transcriber() else { return nil }
+            guard let transcriber = transcriber() else {
+                if dictationOnMurmurCloud { state.problem = Self.notOnMurmurCloud }
+                return nil
+            }
             guard await transcriber.isReady else {
                 state.problem = "The speech model isn't ready yet. It's set up under Settings › Speech."
                 return nil

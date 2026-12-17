@@ -1,0 +1,3593 @@
+{
+ "module": "starling.catalog",
+ "vendors": [
+  "openrouter",
+  "vercel"
+ ],
+ "ttl_s": 86400,
+ "user_agent": "starling-catalog/1",
+ "max_bytes": 16777216,
+ "parse": [
+  {
+   "vendor": "openrouter",
+   "body": {
+    "data": [
+     {
+      "id": "a/vision-tools",
+      "name": "Vision Tools",
+      "architecture": {
+       "input_modalities": [
+        "text",
+        "image"
+       ],
+       "output_modalities": [
+        "text"
+       ]
+      },
+      "supported_parameters": [
+       "tools",
+       "temperature"
+      ],
+      "context_length": 128000
+     },
+     {
+      "id": "b/text-only",
+      "architecture": {
+       "input_modalities": [
+        "text"
+       ]
+      },
+      "context_length": "4096"
+     },
+     {
+      "id": "c/image-out",
+      "architecture": {
+       "output_modalities": [
+        "image"
+       ]
+      }
+     },
+     {
+      "id": "d/no-arch",
+      "name": "",
+      "supported_parameters": null
+     },
+     {
+      "id": "",
+      "name": "empty id"
+     },
+     {
+      "name": "no id"
+     },
+     "not a dict",
+     null,
+     7,
+     {
+      "id": 42,
+      "name": 3.5,
+      "context_length": 1.9
+     },
+     {
+      "id": "e/bad-context",
+      "context_length": "12.5"
+     },
+     {
+      "id": "f/list-context",
+      "context_length": [
+       1
+      ]
+     },
+     {
+      "id": "g/string-mods",
+      "architecture": {
+       "input_modalities": "text+image",
+       "output_modalities": "text"
+      }
+     },
+     {
+      "id": "h/null-arch",
+      "architecture": null,
+      "supported_parameters": "tools,json"
+     },
+     {
+      "id": "i/bool-ctx",
+      "context_length": true
+     },
+     {
+      "id": "a/vision-tools",
+      "name": "Duplicate"
+     },
+     {
+      "id": "Z/upper",
+      "name": null,
+      "context_length": 0
+     },
+     {
+      "id": "é/unicode",
+      "architecture": {
+       "input_modalities": {
+        "image": 1
+       }
+      }
+     },
+     {
+      "id": true
+     },
+     {
+      "id": "j/int-outputs",
+      "architecture": {
+       "output_modalities": 5
+      }
+     },
+     {
+      "id": "k/neg",
+      "context_length": -5
+     }
+    ]
+   },
+   "models": [
+    {
+     "id": "42",
+     "name": "3.5",
+     "vision": false,
+     "tools": false,
+     "context": 1,
+     "tested": false
+    },
+    {
+     "id": "True",
+     "name": "True",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "Z/upper",
+     "name": "Z/upper",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "a/vision-tools",
+     "name": "Vision Tools",
+     "vision": true,
+     "tools": true,
+     "context": 128000,
+     "tested": false
+    },
+    {
+     "id": "a/vision-tools",
+     "name": "Duplicate",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "b/text-only",
+     "name": "b/text-only",
+     "vision": false,
+     "tools": false,
+     "context": 4096,
+     "tested": false
+    },
+    {
+     "id": "d/no-arch",
+     "name": "d/no-arch",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "g/string-mods",
+     "name": "g/string-mods",
+     "vision": true,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "h/null-arch",
+     "name": "h/null-arch",
+     "vision": false,
+     "tools": true,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "i/bool-ctx",
+     "name": "i/bool-ctx",
+     "vision": false,
+     "tools": false,
+     "context": 1,
+     "tested": false
+    },
+    {
+     "id": "k/neg",
+     "name": "k/neg",
+     "vision": false,
+     "tools": false,
+     "context": -5,
+     "tested": false
+    },
+    {
+     "id": "é/unicode",
+     "name": "é/unicode",
+     "vision": true,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    }
+   ]
+  },
+  {
+   "vendor": "vercel",
+   "body": {
+    "data": [
+     {
+      "id": "v/lang",
+      "type": "language",
+      "tags": [
+       "vision",
+       "tool-use"
+      ],
+      "context_window": 200000
+     },
+     {
+      "id": "v/embed",
+      "type": "embedding"
+     },
+     {
+      "id": "v/no-type",
+      "modalities": {
+       "input": [
+        "text",
+        "image"
+       ],
+       "output": [
+        "text"
+       ]
+      },
+      "supported_parameters": [
+       "tools"
+      ]
+     },
+     {
+      "id": "v/null-type",
+      "type": null
+     },
+     {
+      "id": "v/image-out",
+      "modalities": {
+       "output": [
+        "image"
+       ]
+      }
+     },
+     {
+      "id": "v/tags-string",
+      "tags": "vision"
+     },
+     {
+      "id": "v/bad-mods",
+      "modalities": [
+       "text"
+      ]
+     },
+     {
+      "id": "v/ctx",
+      "context_window": "8192",
+      "name": "Ctx"
+     },
+     {
+      "id": "v/bad-ctx",
+      "context_window": "x"
+     },
+     {
+      "id": "v/tag-int",
+      "tags": 5
+     },
+     {
+      "id": "v/tag-int-vision",
+      "tags": 5,
+      "modalities": {
+       "input": [
+        "image"
+       ]
+      }
+     }
+    ]
+   },
+   "error": "'list' object has no attribute 'get'",
+   "error_type": "AttributeError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": {
+    "data": []
+   },
+   "models": []
+  },
+  {
+   "vendor": "openrouter",
+   "body": {},
+   "error": "openrouter catalog: no model list in the answer",
+   "error_type": "CatalogError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": {
+    "data": {
+     "id": "x"
+    }
+   },
+   "error": "openrouter catalog: no model list in the answer",
+   "error_type": "CatalogError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": [],
+   "error": "openrouter catalog: no model list in the answer",
+   "error_type": "CatalogError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": null,
+   "error": "openrouter catalog: no model list in the answer",
+   "error_type": "CatalogError"
+  },
+  {
+   "vendor": "vercel",
+   "body": {
+    "data": "x"
+   },
+   "error": "vercel catalog: no model list in the answer",
+   "error_type": "CatalogError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": {
+    "data": [
+     {
+      "id": "bad",
+      "architecture": [
+       "list"
+      ]
+     }
+    ]
+   },
+   "error": "'list' object has no attribute 'get'",
+   "error_type": "AttributeError"
+  },
+  {
+   "vendor": "openrouter",
+   "body": {
+    "data": [
+     {
+      "id": "bad",
+      "architecture": "str"
+     }
+    ]
+   },
+   "error": "'str' object has no attribute 'get'",
+   "error_type": "AttributeError"
+  },
+  {
+   "vendor": "vercel",
+   "body": {
+    "data": [
+     {
+      "id": "bad",
+      "modalities": "str"
+     }
+    ]
+   },
+   "error": "'str' object has no attribute 'get'",
+   "error_type": "AttributeError"
+  }
+ ],
+ "tested": [
+  {
+   "text": "{\"models\": {\"openrouter\": [\"a/vision-tools\", 123, \"x\"], \"vercel\": []}}",
+   "vendor": "openrouter",
+   "out": [
+    "a/vision-tools",
+    "x"
+   ]
+  },
+  {
+   "text": "{\"models\": {\"openrouter\": [\"a/vision-tools\", 123, \"x\"], \"vercel\": []}}",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": "{\"models\": [\"example/model\"]}",
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": "{\"models\": [\"example/model\"]}",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": "[1]",
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": "[1]",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": "not json",
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": "not json",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": "",
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": "",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": "{\"models\": {\"openrouter\": \"a/vision-tools\"}}",
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": "{\"models\": {\"openrouter\": \"a/vision-tools\"}}",
+   "vendor": "vercel",
+   "out": []
+  },
+  {
+   "text": null,
+   "vendor": "openrouter",
+   "out": []
+  },
+  {
+   "text": null,
+   "vendor": "vercel",
+   "out": []
+  }
+ ],
+ "tested_builtin": {
+  "openrouter": [],
+  "vercel": [],
+  "nope": []
+ },
+ "valid_cached_model": [
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 4096
+   },
+   "out": true
+  },
+  {
+   "row": {
+    "id": [
+     "bad"
+    ],
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "  ",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": null,
+    "vision": true,
+    "tools": true,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": "false",
+    "tools": true,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": 1,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": true
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": -1
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 1.0
+   },
+   "out": false
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 0
+   },
+   "out": true
+  },
+  {
+   "row": {
+    "id": "saved",
+    "name": "Saved",
+    "vision": true,
+    "tools": true,
+    "context": 4096,
+    "extra": 1
+   },
+   "out": true
+  },
+  {
+   "row": {
+    "id": "saved",
+    "vision": true,
+    "tools": true,
+    "context": 4096
+   },
+   "out": false
+  },
+  {
+   "row": [],
+   "out": false
+  },
+  {
+   "row": "x",
+   "out": false
+  },
+  {
+   "row": null,
+   "out": false
+  }
+ ],
+ "read_cache": [
+  {
+   "text": "{\"fetched_at\": 100, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}",
+   "out": [
+    100.0,
+    [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   ]
+  },
+  {
+   "text": "{\"fetched_at\": \"100.5\", \"models\": []}",
+   "out": [
+    100.5,
+    []
+   ]
+  },
+  {
+   "text": "{\"fetched_at\": true, \"models\": []}",
+   "out": [
+    1.0,
+    []
+   ]
+  },
+  {
+   "text": "{\"fetched_at\": null, \"models\": []}",
+   "out": null
+  },
+  {
+   "text": "{\"models\": []}",
+   "out": null
+  },
+  {
+   "text": "{\"fetched_at\": 1}",
+   "out": null
+  },
+  {
+   "text": "{\"fetched_at\": 1, \"models\": {}}",
+   "out": null
+  },
+  {
+   "text": "[1]",
+   "out": null
+  },
+  {
+   "text": "not json",
+   "out": null
+  },
+  {
+   "text": "",
+   "out": null
+  },
+  {
+   "text": "{\"fetched_at\": 1e+300, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}, {\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}",
+   "out": [
+    1e+300,
+    [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     },
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   ]
+  },
+  {
+   "text": "{\"fetched_at\": \"inf\", \"models\": []}",
+   "out": [
+    "inf",
+    []
+   ]
+  },
+  {
+   "text": "{\"fetched_at\": [1], \"models\": []}",
+   "out": null
+  }
+ ],
+ "dates": [
+  [
+   0,
+   "1970-01-01 00:00 UTC"
+  ],
+  [
+   1.9,
+   "1970-01-01 00:00 UTC"
+  ],
+  [
+   59.999,
+   "1970-01-01 00:00 UTC"
+  ],
+  [
+   86399.5,
+   "1970-01-01 23:59 UTC"
+  ],
+  [
+   951782400,
+   "2000-02-29 00:00 UTC"
+  ],
+  [
+   1735689599.99,
+   "2024-12-31 23:59 UTC"
+  ],
+  [
+   1766000000,
+   "2025-12-17 19:33 UTC"
+  ],
+  [
+   -1,
+   "1969-12-31 23:59 UTC"
+  ],
+  [
+   -86400.5,
+   "1969-12-30 23:59 UTC"
+  ],
+  [
+   4102444800,
+   "2100-01-01 00:00 UTC"
+  ],
+  [
+   1000000000.0,
+   "2001-09-09 01:46 UTC"
+  ]
+ ],
+ "cache_files": [
+  {
+   "fetched_at": 101.0,
+   "models": [
+    {
+     "id": "42",
+     "name": "3.5",
+     "vision": false,
+     "tools": false,
+     "context": 1,
+     "tested": false
+    },
+    {
+     "id": "True",
+     "name": "True",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "Z/upper",
+     "name": "Z/upper",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "a/vision-tools",
+     "name": "Vision Tools",
+     "vision": true,
+     "tools": true,
+     "context": 128000,
+     "tested": false
+    },
+    {
+     "id": "a/vision-tools",
+     "name": "Duplicate",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "b/text-only",
+     "name": "b/text-only",
+     "vision": false,
+     "tools": false,
+     "context": 4096,
+     "tested": false
+    },
+    {
+     "id": "d/no-arch",
+     "name": "d/no-arch",
+     "vision": false,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "g/string-mods",
+     "name": "g/string-mods",
+     "vision": true,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "h/null-arch",
+     "name": "h/null-arch",
+     "vision": false,
+     "tools": true,
+     "context": 0,
+     "tested": false
+    },
+    {
+     "id": "i/bool-ctx",
+     "name": "i/bool-ctx",
+     "vision": false,
+     "tools": false,
+     "context": 1,
+     "tested": false
+    },
+    {
+     "id": "k/neg",
+     "name": "k/neg",
+     "vision": false,
+     "tools": false,
+     "context": -5,
+     "tested": false
+    },
+    {
+     "id": "é/unicode",
+     "name": "é/unicode",
+     "vision": true,
+     "tools": false,
+     "context": 0,
+     "tested": false
+    }
+   ],
+   "text": "{\"fetched_at\": 101.0, \"models\": [{\"id\": \"42\", \"name\": \"3.5\", \"vision\": false, \"tools\": false, \"context\": 1}, {\"id\": \"True\", \"name\": \"True\", \"vision\": false, \"tools\": false, \"context\": 0}, {\"id\": \"Z/upper\", \"name\": \"Z/upper\", \"vision\": false, \"tools\": false, \"context\": 0}, {\"id\": \"a/vision-tools\", \"name\": \"Vision Tools\", \"vision\": true, \"tools\": true, \"context\": 128000}, {\"id\": \"a/vision-tools\", \"name\": \"Duplicate\", \"vision\": false, \"tools\": false, \"context\": 0}, {\"id\": \"b/text-only\", \"name\": \"b/text-only\", \"vision\": false, \"tools\": false, \"context\": 4096}, {\"id\": \"d/no-arch\", \"name\": \"d/no-arch\", \"vision\": false, \"tools\": false, \"context\": 0}, {\"id\": \"g/string-mods\", \"name\": \"g/string-mods\", \"vision\": true, \"tools\": false, \"context\": 0}, {\"id\": \"h/null-arch\", \"name\": \"h/null-arch\", \"vision\": false, \"tools\": true, \"context\": 0}, {\"id\": \"i/bool-ctx\", \"name\": \"i/bool-ctx\", \"vision\": false, \"tools\": false, \"context\": 1}, {\"id\": \"k/neg\", \"name\": \"k/neg\", \"vision\": false, \"tools\": false, \"context\": -5}, {\"id\": \"\\u00e9/unicode\", \"name\": \"\\u00e9/unicode\", \"vision\": true, \"tools\": false, \"context\": 0}]}"
+  },
+  {
+   "fetched_at": 1766000000.123,
+   "models": [
+    {
+     "id": "42",
+     "name": "3.5",
+     "vision": false,
+     "tools": false,
+     "context": 1,
+     "tested": false
+    }
+   ],
+   "text": "{\"fetched_at\": 1766000000.123, \"models\": [{\"id\": \"42\", \"name\": \"3.5\", \"vision\": false, \"tools\": false, \"context\": 1}]}"
+  },
+  {
+   "fetched_at": 5.0,
+   "models": [],
+   "text": "{\"fetched_at\": 5.0, \"models\": []}"
+  },
+  {
+   "fetched_at": 7.5,
+   "models": [
+    {
+     "id": "é😀",
+     "name": "n\"q",
+     "vision": false,
+     "tools": true,
+     "context": 3,
+     "tested": false
+    }
+   ],
+   "text": "{\"fetched_at\": 7.5, \"models\": [{\"id\": \"\\u00e9\\ud83d\\ude00\", \"name\": \"n\\\"q\", \"vision\": false, \"tools\": true, \"context\": 3}]}"
+  }
+ ],
+ "filtered": [
+  {
+   "vision": false,
+   "tools": false,
+   "ids": [
+    "42",
+    "True",
+    "Z/upper",
+    "a/vision-tools",
+    "a/vision-tools",
+    "b/text-only",
+    "d/no-arch",
+    "g/string-mods",
+    "h/null-arch",
+    "i/bool-ctx",
+    "k/neg",
+    "é/unicode"
+   ]
+  },
+  {
+   "vision": false,
+   "tools": true,
+   "ids": [
+    "a/vision-tools",
+    "h/null-arch"
+   ]
+  },
+  {
+   "vision": true,
+   "tools": false,
+   "ids": [
+    "a/vision-tools",
+    "g/string-mods",
+    "é/unicode"
+   ]
+  },
+  {
+   "vision": true,
+   "tools": true,
+   "ids": [
+    "a/vision-tools"
+   ]
+  }
+ ],
+ "to_json": {
+  "vendor": "openrouter",
+  "fetched_at": "1970-01-01 00:00 UTC",
+  "source": "network",
+  "models": [
+   {
+    "id": "a/vision-tools",
+    "name": "Vision Tools",
+    "vision": true,
+    "tools": true,
+    "context": 128000,
+    "tested": false
+   },
+   {
+    "id": "g/string-mods",
+    "name": "g/string-mods",
+    "vision": true,
+    "tools": false,
+    "context": 0,
+    "tested": false
+   },
+   {
+    "id": "é/unicode",
+    "name": "é/unicode",
+    "vision": true,
+    "tools": false,
+    "context": 0,
+    "tested": false
+   }
+  ]
+ },
+ "load": [
+  {
+   "cache": "none",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "none",
+   "response": "ok",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 87400.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 87400.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "none",
+   "response": "ok",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 999.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 999.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "none",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "none",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "404",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "404",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "503",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "503",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "not json",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "not json",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "no list",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "no list",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "too big",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "too big",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "connect error",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "connect error",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "read timeout",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "read timeout",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "none",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": null
+  },
+  {
+   "cache": "fresh",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "ok",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 87400.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 87400.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "ok",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 999.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 999.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "404",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "404",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "503",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "503",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "not json",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "not json",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "no list",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "no list",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "too big",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "too big",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "connect error",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "connect error",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "read timeout",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "read timeout",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "fresh",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": [
+     {
+      "id": "saved",
+      "name": "Saved",
+      "vision": true,
+      "tools": true,
+      "context": 4096,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": true, \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "ok",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 87400.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 87400.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "ok",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 999.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 999.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "404",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "404",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 404 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "503",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "503",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (HTTP 503 from openrouter.ai) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "not json",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "not json",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is not JSON) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "no list",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "no list",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (openrouter catalog: no model list in the answer) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "too big",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "too big",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (catalog from openrouter.ai is larger than 16 MB) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "connect error",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "connect error",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ConnectError) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "read timeout",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "read timeout",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "broken",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "error": "could not fetch the openrouter catalog (ReadTimeout) and there is no cached copy"
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": [{\"id\": \"saved\", \"name\": \"Saved\", \"vision\": \"x\", \"tools\": true, \"context\": 4096}]}"
+  },
+  {
+   "cache": "empty",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "ok",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 87400.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 87400.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "empty",
+   "response": "ok",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 999.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 999.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "empty",
+   "response": "ok",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "network",
+    "fetched_at": 1001.0,
+    "models": [
+     {
+      "id": "fresh",
+      "name": "fresh",
+      "vision": true,
+      "tools": true,
+      "context": 0,
+      "tested": false
+     }
+    ]
+   },
+   "cache_after": "{\"fetched_at\": 1001.0, \"models\": [{\"id\": \"fresh\", \"name\": \"fresh\", \"vision\": true, \"tools\": true, \"context\": 0}]}"
+  },
+  {
+   "cache": "empty",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "404",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "404",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "404",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 404 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "503",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "503",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "503",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: HTTP 503 from openrouter.ai)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "not json",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "not json",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "not json",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is not JSON)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "no list",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "no list",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "no list",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: openrouter catalog: no model list in the answer)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "too big",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "too big",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "too big",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: catalog from openrouter.ai is larger than 16 MB)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "connect error",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "connect error",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "connect error",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ConnectError)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": false,
+   "calls": [],
+   "out": {
+    "source": "cache",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "read timeout",
+   "now": 87400.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "read timeout",
+   "now": 999.0,
+   "refresh": false,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  },
+  {
+   "cache": "empty",
+   "response": "read timeout",
+   "now": 1001.0,
+   "refresh": true,
+   "calls": [
+    [
+     "https://openrouter.ai/api/v1/models",
+     "starling-catalog/1",
+     "application/json"
+    ]
+   ],
+   "out": {
+    "source": "stale cache (network failed: ReadTimeout)",
+    "fetched_at": 1000.0,
+    "models": []
+   },
+   "cache_after": "{\"fetched_at\": 1000.0, \"models\": []}"
+  }
+ ],
+ "catalog_url": [
+  {
+   "vendor": "openrouter",
+   "out": "https://openrouter.ai/api/v1/models"
+  },
+  {
+   "vendor": "vercel",
+   "out": "https://ai-gateway.vercel.sh/v1/models"
+  },
+  {
+   "vendor": "openai",
+   "error": "no public catalog for 'openai'; pick one of: openrouter, vercel"
+  },
+  {
+   "vendor": "x",
+   "error": "no public catalog for 'x'; pick one of: openrouter, vercel"
+  }
+ ]
+}

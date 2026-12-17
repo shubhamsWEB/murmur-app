@@ -1,0 +1,38 @@
+# Murmur Cloud on Cloudflare Workers. Setup steps: README.md.
+name = "murmur-cloud"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# The database: `npx wrangler d1 create murmur-cloud`, then put the id it prints here.
+[[d1_databases]]
+binding = "DB"
+database_name = "murmur-cloud"
+database_id = "ccd6bf35-9af2-4447-9c0b-11b2f3b886d3"
+
+[vars]
+# ₹150 of Sarvam usage per account per month (about 3 hours of speech, or speech plus a few hundred commands).
+ALLOWANCE_PAISE = "15000"
+# Everyone together may spend at most ₹3,000 a day: the credits can't drain faster than that.
+DAILY_CAP_PAISE = "300000"
+MAX_DEVICES = "3"
+ACCOUNTS_PER_DEVICE_A_MONTH = "2"
+# Only these Sarvam models (the allowance is priced for Sarvam 105B); anything else asked for gets the first.
+ALLOWED_MODELS = "sarvam-105b,sarvam-105b-conversations"
+MAX_OUTPUT_TOKENS = "4096"
+EMAIL_FROM = "Murmur <signin@usemurmur.live>"
+# Prices in paise (Sarvam's pay-as-you-go, Dec 2026). With the programme's plan rates, lower these.
+PAISE_PER_SPEECH_SECOND = "0.8167"
+PAISE_PER_INPUT_TOKEN = "0.001"
+PAISE_PER_CACHED_TOKEN = "0.000025"
+PAISE_PER_OUTPUT_TOKEN = "0.0025"
+PAISE_PER_TRANSLATE_CHAR = "0.2"
+PAISE_PER_SPEAK_CHAR = "0.3"
+
+# Secrets, entered by you and never written here:
+#   npx wrangler secret put SARVAM_API_KEY
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put TOKEN_SECRET     (any long random text: openssl rand -base64 48)
+
+# Daily clean-up (src/index.js `scheduled`): expired codes, old rate-limit counts, devices unseen for a year.
+[triggers]
+crons = ["17 21 * * *"]

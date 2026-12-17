@@ -3,7 +3,7 @@
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{SampleFormat, Stream};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -14,12 +14,19 @@ pub struct Recording {
     stop: mpsc::Sender<()>,
     thread: Option<JoinHandle<()>>,
     samples: Arc<Mutex<Vec<f32>>>,
+    /// Hears the samples as they come (a command spoken to the new agent brain): see `listen`.
+    listener: Listener,
+    /// The samples are kept for `finish` (off for Live mode, which streams for minutes: see `stop_keeping`).
+    keep: Arc<AtomicBool>,
     pub sample_rate: u32,
     pub device: String,
     pub started: Instant,
     /// How long the microphone took to deliver its first samples (a Bluetooth headset waking takes a while).
     pub opened_in: Duration,
 }
+
+/// What `Recording::listen` was given.
+type Listener = Arc<Mutex<Option<Box<dyn Fn(&[f32]) + Send>>>>;
 
 /// The input devices' names, for Settings' microphone list (the default one first).
 pub fn microphones() -> Vec<String> {
@@ -46,12 +53,16 @@ impl Recording {
         let (stop, stopped) = mpsc::channel::<()>();
         let (ready, opened) = mpsc::channel::<Result<(u32, String), String>>();
         let kept = samples.clone();
+        let listener: Listener = Arc::default();
+        let hears = listener.clone();
+        let keep = Arc::new(AtomicBool::new(true));
+        let keeps = keep.clone();
         let started = Instant::now();
         let wanted = wanted.to_string();
         let thread = std::thread::Builder::new()
             .name("murmur-microphone".into())
             .spawn(move || {
-                let stream = match open(&wanted, kept, level) {
+                let stream = match open(&wanted, kept, hears, keeps, level) {
                     Ok((stream, rate, name)) => {
                         let _ = ready.send(Ok((rate, name)));
                         stream
@@ -77,11 +88,29 @@ impl Recording {
             stop,
             thread: Some(thread),
             samples,
+            listener,
+            keep,
             sample_rate,
             device,
             opened_in: started.elapsed(),
             started,
         })
+    }
+
+    /// `sink` hears the recording from now on: first everything kept so far, then each buffer as it comes (mono, at
+    /// `sample_rate`, on the microphone's thread), in order and once each. None stops it.
+    pub fn listen(&self, sink: Option<Box<dyn Fn(&[f32]) + Send>>) {
+        let kept = self.samples.lock().unwrap();
+        if let Some(sink) = &sink {
+            sink(&kept);
+        }
+        *self.listener.lock().unwrap() = sink;
+    }
+
+    /// From now on the samples only go to the listener: nothing is kept for `finish` (Live mode streams for minutes).
+    pub fn stop_keeping(&self) {
+        self.keep.store(false, Ordering::SeqCst);
+        self.samples.lock().unwrap().clear();
     }
 
     /// Stops the microphone; what it heard, mono, at `sample_rate`. Waits at most two seconds for the microphone to
@@ -99,6 +128,7 @@ impl Recording {
                 eprintln!("murmur-shell: the microphone didn't close within 2 s; going on without waiting");
             }
         }
+        *self.listener.lock().unwrap() = None;
         std::mem::take(&mut *self.samples.lock().unwrap())
     }
 }
@@ -109,7 +139,8 @@ impl Drop for Recording {
     }
 }
 
-fn open(wanted: &str, kept: Arc<Mutex<Vec<f32>>>, level: impl Fn(f32) + Send + 'static)
+fn open(wanted: &str, kept: Arc<Mutex<Vec<f32>>>, listener: Listener, keep: Arc<AtomicBool>,
+        level: impl Fn(f32) + Send + 'static)
     -> Result<(Stream, u32, String), String> {
     let host = cpal::default_host();
     let device = (!wanted.is_empty())
@@ -136,7 +167,12 @@ fn open(wanted: &str, kept: Arc<Mutex<Vec<f32>>>, level: impl Fn(f32) + Send + '
             let db = 20.0 * peak.max(1e-6).log10();
             level(((db + 55.0) / 40.0).clamp(0.0, 1.0));
         }
-        kept.lock().unwrap().extend_from_slice(mono);
+        if keep.load(Ordering::Relaxed) {
+            kept.lock().unwrap().extend_from_slice(mono);
+        }
+        if let Some(sink) = listener.lock().unwrap().as_ref() {
+            sink(mono);
+        }
     };
     let failed = |error: cpal::Error| eprintln!("murmur-shell: microphone: {error}");
     let stream = match format {

@@ -1,0 +1,380 @@
+{
+ "module": "starling.clock",
+ "clocks": [
+  "observation",
+  "transport",
+  "inference",
+  "dispatch",
+  "app_response",
+  "feedback"
+ ],
+ "ms": [
+  {
+   "a": null,
+   "b": 1.0,
+   "out": null
+  },
+  {
+   "a": 1.0,
+   "b": null,
+   "out": null
+  },
+  {
+   "a": null,
+   "b": null,
+   "out": null
+  },
+  {
+   "a": 0.0,
+   "b": 0.0,
+   "out": 0.0
+  },
+  {
+   "a": 1.0,
+   "b": 1.0004,
+   "out": 0.4
+  },
+  {
+   "a": 1.0,
+   "b": 1.00005,
+   "out": 0.1
+  },
+  {
+   "a": 1.0,
+   "b": 1.00015,
+   "out": 0.2
+  },
+  {
+   "a": 0.1,
+   "b": 0.3,
+   "out": 200.0
+  },
+  {
+   "a": 10.0,
+   "b": 9.5,
+   "out": -500.0
+  },
+  {
+   "a": 0.0,
+   "b": 123.456789,
+   "out": 123456.8
+  },
+  {
+   "a": 1000000.0,
+   "b": 1000000.0123,
+   "out": 12.3
+  },
+  {
+   "a": 2.675,
+   "b": 2.6755,
+   "out": 0.5
+  },
+  {
+   "a": 0.0,
+   "b": 0.00025,
+   "out": 0.2
+  }
+ ],
+ "timings": [
+  {
+   "marks": {
+    "frame_t": 1.0,
+    "request_t": 1.05,
+    "headers_t": 1.3,
+    "line_start_t": 1.9,
+    "line_done_t": 1.95,
+    "dispatched_t": 1.96,
+    "app_response_t": 2.4,
+    "feedback_t": 2.41
+   },
+   "clocks": {
+    "observation": 50.0,
+    "transport": 250.0,
+    "inference": 600.0,
+    "dispatch": 10.0,
+    "app_response": 440.0,
+    "feedback": 10.0,
+    "line": 50.0,
+    "total": 960.0
+   },
+   "format": "obs=50 net=250 inf=600 line=50 disp=10 app=440 fb=10 total=960 ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": 1.0,
+    "request_t": 1.05,
+    "headers_t": 1.3,
+    "line_start_t": 1.9,
+    "line_done_t": 1.95,
+    "dispatched_t": 1.96,
+    "app_response_t": 2.4,
+    "feedback_t": 2.41,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": 50.0,
+     "transport": 250.0,
+     "inference": 600.0,
+     "dispatch": 10.0,
+     "app_response": 440.0,
+     "feedback": 10.0,
+     "line": 50.0,
+     "total": 960.0
+    }
+   }
+  },
+  {
+   "marks": {
+    "frame_t": null,
+    "request_t": null,
+    "headers_t": null,
+    "line_start_t": null,
+    "line_done_t": null,
+    "dispatched_t": null,
+    "app_response_t": null,
+    "feedback_t": null
+   },
+   "clocks": {
+    "observation": null,
+    "transport": null,
+    "inference": null,
+    "dispatch": null,
+    "app_response": null,
+    "feedback": null,
+    "line": null,
+    "total": null
+   },
+   "format": "obs=- net=- inf=- line=- disp=- app=- fb=- total=- ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": null,
+    "request_t": null,
+    "headers_t": null,
+    "line_start_t": null,
+    "line_done_t": null,
+    "dispatched_t": null,
+    "app_response_t": null,
+    "feedback_t": null,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": null,
+     "transport": null,
+     "inference": null,
+     "dispatch": null,
+     "app_response": null,
+     "feedback": null,
+     "line": null,
+     "total": null
+    }
+   }
+  },
+  {
+   "marks": {
+    "frame_t": 1.0,
+    "request_t": 1.05,
+    "headers_t": null,
+    "line_start_t": 1.9,
+    "line_done_t": 1.95,
+    "dispatched_t": null,
+    "app_response_t": null,
+    "feedback_t": null
+   },
+   "clocks": {
+    "observation": 50.0,
+    "transport": null,
+    "inference": 850.0,
+    "dispatch": null,
+    "app_response": null,
+    "feedback": null,
+    "line": 50.0,
+    "total": null
+   },
+   "format": "obs=50 net=- inf=850 line=50 disp=- app=- fb=- total=- ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": 1.0,
+    "request_t": 1.05,
+    "headers_t": null,
+    "line_start_t": 1.9,
+    "line_done_t": 1.95,
+    "dispatched_t": null,
+    "app_response_t": null,
+    "feedback_t": null,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": 50.0,
+     "transport": null,
+     "inference": 850.0,
+     "dispatch": null,
+     "app_response": null,
+     "feedback": null,
+     "line": 50.0,
+     "total": null
+    }
+   }
+  },
+  {
+   "marks": {
+    "frame_t": 0.5,
+    "request_t": 0.5004,
+    "headers_t": 0.6,
+    "line_start_t": 0.60051,
+    "line_done_t": 0.7,
+    "dispatched_t": 0.7,
+    "app_response_t": 0.71,
+    "feedback_t": 0.72
+   },
+   "clocks": {
+    "observation": 0.4,
+    "transport": 99.6,
+    "inference": 0.5,
+    "dispatch": 0.0,
+    "app_response": 10.0,
+    "feedback": 10.0,
+    "line": 99.5,
+    "total": 200.0
+   },
+   "format": "obs=0 net=100 inf=0 line=100 disp=0 app=10 fb=10 total=200 ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": 0.5,
+    "request_t": 0.5004,
+    "headers_t": 0.6,
+    "line_start_t": 0.60051,
+    "line_done_t": 0.7,
+    "dispatched_t": 0.7,
+    "app_response_t": 0.71,
+    "feedback_t": 0.72,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": 0.4,
+     "transport": 99.6,
+     "inference": 0.5,
+     "dispatch": 0.0,
+     "app_response": 10.0,
+     "feedback": 10.0,
+     "line": 99.5,
+     "total": 200.0
+    }
+   }
+  },
+  {
+   "marks": {
+    "frame_t": null,
+    "request_t": 2.0,
+    "headers_t": 2.1,
+    "line_start_t": 2.2,
+    "line_done_t": 2.3,
+    "dispatched_t": 2.4,
+    "app_response_t": null,
+    "feedback_t": 2.6
+   },
+   "clocks": {
+    "observation": null,
+    "transport": 100.0,
+    "inference": 100.0,
+    "dispatch": 100.0,
+    "app_response": null,
+    "feedback": null,
+    "line": 100.0,
+    "total": null
+   },
+   "format": "obs=- net=100 inf=100 line=100 disp=100 app=- fb=- total=- ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": null,
+    "request_t": 2.0,
+    "headers_t": 2.1,
+    "line_start_t": 2.2,
+    "line_done_t": 2.3,
+    "dispatched_t": 2.4,
+    "app_response_t": null,
+    "feedback_t": 2.6,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": null,
+     "transport": 100.0,
+     "inference": 100.0,
+     "dispatch": 100.0,
+     "app_response": null,
+     "feedback": null,
+     "line": 100.0,
+     "total": null
+    }
+   }
+  },
+  {
+   "marks": {
+    "frame_t": 10.0,
+    "request_t": 9.0,
+    "headers_t": 8.0,
+    "line_start_t": 7.0,
+    "line_done_t": 6.0,
+    "dispatched_t": 5.0,
+    "app_response_t": 4.0,
+    "feedback_t": 3.0
+   },
+   "clocks": {
+    "observation": -1000.0,
+    "transport": -1000.0,
+    "inference": -1000.0,
+    "dispatch": -1000.0,
+    "app_response": -1000.0,
+    "feedback": -1000.0,
+    "line": -1000.0,
+    "total": -5000.0
+   },
+   "format": "obs=-1000 net=-1000 inf=-1000 line=-1000 disp=-1000 app=-1000 fb=-1000 total=-5000 ms",
+   "to_dict": {
+    "turn": 3,
+    "index": 1,
+    "command": "click 10 10",
+    "frame_t": 10.0,
+    "request_t": 9.0,
+    "headers_t": 8.0,
+    "line_start_t": 7.0,
+    "line_done_t": 6.0,
+    "dispatched_t": 5.0,
+    "app_response_t": 4.0,
+    "feedback_t": 3.0,
+    "extra": {
+     "verdict": "allow",
+     "n": 2
+    },
+    "clocks": {
+     "observation": -1000.0,
+     "transport": -1000.0,
+     "inference": -1000.0,
+     "dispatch": -1000.0,
+     "app_response": -1000.0,
+     "feedback": -1000.0,
+     "line": -1000.0,
+     "total": -5000.0
+    }
+   }
+  }
+ ]
+}

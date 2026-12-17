@@ -191,6 +191,11 @@ public enum ActionCheck {
             monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
                 guard let self, !self.fired else { return }
                 if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == Pointer.eventMark { return }
+                // The screen agent's own events (its tag), and anything this process posted, are Murmur's too.
+                if event.cgEvent?.getIntegerValueField(.eventSourceUserData) == 0x05C7_D1FE { return }
+                if let cg = event.cgEvent, Int32(truncatingIfNeeded: cg.getIntegerValueField(.eventSourceUnixProcessID)) == getpid() {
+                    return
+                }
                 // The keys that started the command, still coming in.
                 if Date().timeIntervalSince(self.started) < 1.5 { return }
                 // Escape is Murmur's own stop key, handled where it's heard.

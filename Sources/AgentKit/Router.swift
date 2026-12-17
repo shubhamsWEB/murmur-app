@@ -8,8 +8,20 @@ public enum RouterChoice: String, CaseIterable, Sendable {
     /// Sarvam's Token Factory (api.sarvam.ai/v2): Sarvam 105B and open-weight models hosted in India, OpenAI-style.
     /// The same Sarvam key also does speech-to-text, when Sarvam is the speech model.
     case sarvam
+    /// Murmur Cloud (MurmurCloud): Sarvam 105B on Murmur's free plan, signed in with an email code instead of a key.
+    /// For commands and dictation cleanup only: never meetings, memory or screen vision (`allowedForPrivateWork`).
+    case cloud
 
     public static let key = "routerProvider"
+
+    /// The choices meetings, memory and the like may use: everything but Murmur Cloud, whose promise is that your
+    /// data stays on your Mac.
+    public static var forPrivateWork: [RouterChoice] { allCases.filter(\.allowedForPrivateWork) }
+    public var allowedForPrivateWork: Bool { self != .cloud }
+
+    /// The choice for meetings and the like when they follow commands: commands on Murmur Cloud means the model on
+    /// this Mac for them.
+    public static var currentForPrivateWork: RouterChoice { current.allowedForPrivateWork ? current : .local }
 
     public static var current: RouterChoice {
         get { UserDefaults.standard.string(forKey: key).flatMap(RouterChoice.init) ?? .local }
@@ -22,6 +34,7 @@ public enum RouterChoice: String, CaseIterable, Sendable {
         case .anthropic: return "Claude (\(AnthropicRouter.model))"
         case .openai: return "OpenAI (\(OpenAIRouter.model))"
         case .sarvam: return "Sarvam (\(ChatCompletions.sarvam.model))"
+        case .cloud: return "Murmur Cloud (free, \(ChatCompletions.cloud.model))"
         }
     }
 
@@ -32,6 +45,7 @@ public enum RouterChoice: String, CaseIterable, Sendable {
         case .anthropic: return "Anthropic"
         case .openai: return "OpenAI"
         case .sarvam: return "Sarvam"
+        case .cloud: return "Murmur Cloud"
         }
     }
 
@@ -42,6 +56,7 @@ public enum RouterChoice: String, CaseIterable, Sendable {
         case .anthropic: return AnthropicRouter.model
         case .openai: return OpenAIRouter.model
         case .sarvam: return ChatCompletions.sarvam.model
+        case .cloud: return ChatCompletions.cloud.model
         }
     }
 
@@ -52,10 +67,12 @@ public enum RouterChoice: String, CaseIterable, Sendable {
         case .anthropic: return "anthropic"
         case .openai: return "openai"
         case .sarvam: return "sarvam"
+        case .cloud: return MurmurCloud.tokenAccount
         }
     }
 
-    public var hasKey: Bool { keyAccount.flatMap(Keychain.get) != nil }
+    /// A key saved (for Murmur Cloud: signed in).
+    public var hasKey: Bool { keyAccount.flatMap(Keychain.get).map { !$0.isEmpty } ?? false }
 }
 
 /// A conversation turn, independent of any provider's wire format.
@@ -90,16 +107,24 @@ public enum RouterError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
+        case .noKey(let provider) where provider == ChatCompletions.cloudName:
+            return "Sign in to Murmur Cloud in Commands & AI, or choose another model for commands."
         case .noKey(let provider): return "No \(provider) API key. Add one under Commands & Assistants."
         case .http(let provider, let code, let detail):
             // Keep the provider's own words: "workspace", "model", "organization" say what's actually wrong.
             let why = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Murmur Cloud's refusals arrive already in the app's words (MurmurCloud.Problem): as they are.
+            if provider == ChatCompletions.cloudName {
+                return why.isEmpty ? MurmurCloud.Problem.from(status: code, code: nil, message: nil).message : why
+            }
             if let advice = KeyCheck.advice(provider, code, why) { return advice }
             if code == 401 || code == 403 {
                 return "\(provider) rejected the API key (\(code))" + (why.isEmpty ? "." : ": \(why.prefix(160))")
             }
             if code == 429 { return "\(provider) says you're over your rate limit or quota (429)." }
             return "\(provider) returned \(code): \(detail.prefix(120))"
+        case .unreachable(let provider) where provider == ChatCompletions.cloudName:
+            return MurmurCloud.Problem.unreachable.message
         case .unreachable(let provider): return "Couldn't reach \(provider)."
         }
     }
@@ -167,6 +192,7 @@ public enum Routers {
         case .anthropic where RouterChoice.anthropic.hasKey && !rejected: return AnthropicRouter()
         case .openai where RouterChoice.openai.hasKey && !rejected: return OpenAIRouter()
         case .sarvam where RouterChoice.sarvam.hasKey && !rejected: return OpenAIRouter(.sarvam)
+        case .cloud where RouterChoice.cloud.hasKey: return OpenAIRouter(.cloud)
         default: return OllamaRouter(model: localModel)
         }
     }
@@ -194,6 +220,11 @@ enum HTTP {
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
             let error = json["error"] as? [String: Any]
+            // Murmur Cloud: its refusal in the app's words (a sign-in that stopped working ends here).
+            if provider == ChatCompletions.cloudName {
+                let problem = MurmurCloud.noted(MurmurCloud.problem(in: data, status: code))
+                throw RouterError.http(provider, code, problem.message)
+            }
             let detail = (error?["message"] as? String) ?? (json["error"] as? String)
                 ?? String(decoding: data.prefix(300), as: UTF8.self)
             throw RouterError.http(provider, code, detail)
@@ -398,6 +429,17 @@ public struct ChatCompletions: Sendable {
         modelKey: "sarvamModel", defaultModel: "sarvam-105b", extraHeaders: [:],
         // Sarvam 105B and DeepSeek turn reasoning off with "none"; GLM 5.3 Flash and Kimi can't (always on).
         reasoningSteps: [.effort("none"), .unsaid])
+
+    /// Murmur Cloud's name, as errors carry it.
+    public static let cloudName = "Murmur Cloud"
+
+    /// Sarvam 105B through Murmur Cloud: the sign-in token in place of a key (its own model setting, as Murmur Cloud
+    /// passes on only the models its allowance was priced for).
+    public static var cloud: ChatCompletions {
+        ChatCompletions(name: cloudName, keyAccount: MurmurCloud.tokenAccount,
+                        endpoint: MurmurCloud.sarvam("/v2/chat/completions"), modelKey: "murmurCloudModel",
+                        defaultModel: "sarvam-105b", extraHeaders: [:], reasoningSteps: [.effort("none"), .unsaid])
+    }
 
     /// The reasoning step each model settled on (by provider and model), for this launch.
     nonisolated(unsafe) static var settled: [String: Int] = [:]
@@ -647,6 +689,15 @@ public enum KeyCheck {
     /// Asks the provider whether the saved key works, with a one-token request to the same model and endpoint
     /// commands use (listing models passes for keys that still can't chat). Nil when it works, else what's wrong.
     public static func verify(_ choice: RouterChoice) async -> String? {
+        if choice == .cloud {
+            guard MurmurCloud.isSignedIn else { return "Not signed in to Murmur Cloud." }
+            do {
+                _ = try await MurmurCloud.refresh()
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        }
         guard let account = choice.keyAccount, let key = Keychain.get(account) else { return "No key saved." }
         var request: URLRequest
         let body: [String: Any]
@@ -671,7 +722,7 @@ public enum KeyCheck {
             }
             body = ["model": AnthropicRouter.model, "max_tokens": 1,
                     "messages": [["role": "user", "content": "Reply with OK."]]]
-        case .local:
+        case .local, .cloud:
             return nil
         }
         request.httpMethod = "POST"

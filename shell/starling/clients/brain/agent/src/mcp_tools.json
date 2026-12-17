@@ -1,0 +1,310 @@
+[
+ {
+  "name": "starling_observe",
+  "description": "Return the latest JPEG, frame sequence, mode, label and task states.",
+  "inputSchema": {
+   "properties": {},
+   "title": "starling_observeArguments",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_run_task",
+  "description": "Start a task in `mode`, or in the app's current mode (Background by default; dry-run\nwithout the app). Poll starling_task_status with task_id. Drive needs explicit app consent.",
+  "inputSchema": {
+   "properties": {
+    "text": {
+     "title": "Text",
+     "type": "string"
+    },
+    "mode": {
+     "anyOf": [
+      {
+       "enum": [
+        "dry-run",
+        "background",
+        "drive",
+        "guide"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mode"
+    },
+    "provider": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Provider"
+    },
+    "decider": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Decider"
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "title": "starling_run_taskArguments",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_task_status",
+  "description": "Look up one task by numeric ID, including notes and completion state.",
+  "inputSchema": {
+   "properties": {
+    "id": {
+     "title": "Id",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "title": "starling_task_statusArguments",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_tasks",
+  "description": "List this session's active, queued, done and stopped tasks.",
+  "inputSchema": {
+   "properties": {},
+   "title": "starling_tasksArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Result",
+     "type": "array"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "starling_tasksOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_act",
+  "description": "Run validated command lines in order through safety in the current mode. Coordinates are JPEG pixels.",
+  "inputSchema": {
+   "properties": {
+    "lines": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Lines",
+     "type": "array"
+    }
+   },
+   "required": [
+    "lines"
+   ],
+   "title": "starling_actArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Result",
+     "type": "array"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "starling_actOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_point",
+  "description": "Hand one short mouse step, e.g. 'Click the \"Apply\" button', to the pointer lane (Dexter).\nIts clicks, moves and scrolls run through safety in the current mode. Needs STARLING_POINTER\nand a client capturing one target app.",
+  "inputSchema": {
+   "properties": {
+    "instruction": {
+     "title": "Instruction",
+     "type": "string"
+    }
+   },
+   "required": [
+    "instruction"
+   ],
+   "title": "starling_pointArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Result",
+     "type": "array"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "starling_pointOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_decide",
+  "description": "Ask predicate, choice (options) or score (levels) questions about the screen without acting.",
+  "inputSchema": {
+   "$defs": {
+    "Decision": {
+     "properties": {
+      "name": {
+       "title": "Name",
+       "type": "string"
+      },
+      "kind": {
+       "enum": [
+        "predicate",
+        "choice",
+        "score"
+       ],
+       "title": "Kind",
+       "type": "string"
+      },
+      "instructions": {
+       "title": "Instructions",
+       "type": "string"
+      },
+      "options": {
+       "anyOf": [
+        {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Options"
+      },
+      "levels": {
+       "anyOf": [
+        {
+         "maximum": 10,
+         "minimum": 2,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Levels"
+      }
+     },
+     "required": [
+      "name",
+      "kind",
+      "instructions"
+     ],
+     "title": "Decision",
+     "type": "object"
+    }
+   },
+   "properties": {
+    "questions": {
+     "items": {
+      "$ref": "#/$defs/Decision"
+     },
+     "title": "Questions",
+     "type": "array"
+    }
+   },
+   "required": [
+    "questions"
+   ],
+   "title": "starling_decideArguments",
+   "type": "object"
+  },
+  "outputSchema": {
+   "properties": {
+    "result": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object"
+     },
+     "title": "Result",
+     "type": "array"
+    }
+   },
+   "required": [
+    "result"
+   ],
+   "title": "starling_decideOutput",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_stop",
+  "description": "Cancel the current task and pending commands. A fresh frame is required to resume.",
+  "inputSchema": {
+   "properties": {},
+   "title": "starling_stopArguments",
+   "type": "object"
+  }
+ },
+ {
+  "name": "starling_set_mode",
+  "description": "Select a supported input mode while idle. Only the app can grant drive consent.",
+  "inputSchema": {
+   "properties": {
+    "mode": {
+     "enum": [
+      "dry-run",
+      "background",
+      "drive",
+      "guide"
+     ],
+     "title": "Mode",
+     "type": "string"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "title": "starling_set_modeArguments",
+   "type": "object"
+  }
+ }
+]

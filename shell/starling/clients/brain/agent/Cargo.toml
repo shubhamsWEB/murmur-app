@@ -1,0 +1,50 @@
+[package]
+name = "starling-brain"
+description = "Starling's brain (planner loop, decision model, safety gate, session), ported from Python for Murmur"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+starling-protocol = { workspace = true }
+starling-gate = { workspace = true }
+starling-lines = { workspace = true }
+starling-pycompat = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true, features = ["float_roundtrip"] } # JSON numbers read exactly, as Python reads them
+regex = { workspace = true }
+fancy-regex = { workspace = true }
+tokio = { version = "1", features = ["sync", "time", "rt", "rt-multi-thread", "macros", "process", "io-util"] } # process, io-util: the Codex CLI (providers/chatgpt.rs)
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] } # sink: live/ws.rs
+# The providers' HTTP, as murmur-shell has it (rustls with ring; Windows' certificate store and proxy settings).
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls-no-provider", "system-proxy"] }
+base64 = "0.22"
+# config.py's TOML (tomllib); preserve_order keeps the file's key order as Python's dict does.
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std", "preserve_order"] }
+# capture/gate.py's encode_jpeg (the Linux client's encoder) and privacy.py's frame decode (Pillow's Image.open).
+jpeg-encoder = "=0.6.1"
+zune-jpeg = "0.4"
+# server/dispatch.py's `copy` picture (Pillow's PNG save).
+png = "0.17"
+# live/ws.rs: the realtime backends' and the Dexter pointer's WebSocket client, TLS as reqwest's (rustls with ring,
+# the platform's certificate verifier).
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "__rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
+# live/proxy.rs: the system proxy as reqwest's system-proxy reads it (env, Windows Internet Settings, macOS), and TLS
+# to an https:// proxy.
+hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
+tokio-rustls = { version = "0.26", default-features = false }
+
+# app_notes.py's flock and telemetry.py's local time (unix); msvcrt.locking and local time (Windows).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.101" # live/proxy.rs: the system SOCKS proxy in Internet Settings
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["sync", "time", "rt", "rt-multi-thread", "macros", "test-util"] }

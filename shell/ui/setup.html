@@ -27,6 +27,74 @@
         and nothing you say or index ever leaves your computer.</p>
     </section>
 
+    <!-- How dictation and commands run (Windows, the first launch only). This PC is the default and needs nothing;
+         Murmur Cloud is an option, signed in to here with an emailed code (setup.js, src-tauri/src/ai/cloud.rs). -->
+    <section class="page" id="runs" hidden>
+      <h2>How should Murmur run?</h2>
+      <p class="subtitle">Searching your files always runs on this PC. For dictation and commands, keep everything here,
+        or try Murmur Cloud. You can change this any time in Settings.</p>
+      <div class="choices" role="radiogroup" aria-label="How Murmur runs">
+        <button class="choice" id="runs-local" role="radio" aria-checked="true">
+          <span class="choice-title">Everything on this PC</span>
+          <span class="choice-tag">Recommended · private · no sign-in</span>
+          <span class="choice-detail">Speech is turned into text on this PC, offline: nothing you say leaves it. The
+            speech model downloads once (about 650 MB). Commands use a model on this PC, or your own key.</span>
+        </button>
+        <button class="choice" id="runs-cloud" role="radio" aria-checked="false">
+          <span class="choice-title">Murmur Cloud</span>
+          <span class="choice-tag">Optional · free · needs an email</span>
+          <span class="choice-detail">No speech download: dictation and commands go to Sarvam in India through Murmur
+            Cloud, free each month. Your files, memory and meetings stay on this PC.</span>
+        </button>
+      </div>
+      <ul class="facts" id="runs-local-facts">
+        <li>Speech and file search run on this PC, offline. Commands use the model you choose.</li>
+        <li>Your files, the search index, memory and meetings stay on this PC.</li>
+      </ul>
+      <div class="promise" id="runs-promise" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/>
+          <path d="M8.5 10.5 V8 a3.5 3.5 0 0 1 7 0 V10.5"/></svg>
+        <div>
+          <b id="promise-title">Everything stays on this PC.</b>
+          <span id="promise-only">Murmur Cloud does two jobs only: it turns what you dictate into text, and it works out
+            your commands. Your files and their search index, memory, dictation history and meeting notes are kept on
+            this PC and never sent to it.</span>
+          <span id="promise-goes">For those two jobs, your dictation, and each command with the text on screen it needs,
+            pass through Murmur Cloud to Sarvam in India. Murmur Cloud keeps none of it.</span>
+        </div>
+      </div>
+      <div class="signin" id="cloud-signin" hidden>
+        <p class="signin-title" id="cloud-step">Sign in with your email</p>
+        <p class="signin-about" id="cloud-step-about">Optional. We'll email you a six-digit code. No password.</p>
+        <div class="signin-row">
+          <input id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email" spellcheck="false"
+            aria-label="Email address">
+          <input id="cloud-code" inputmode="numeric" placeholder="Six-digit code" autocomplete="one-time-code"
+            spellcheck="false" aria-label="Six-digit code" hidden>
+          <button id="cloud-send">Email Me a Code</button>
+          <button id="cloud-verify" hidden>Sign In</button>
+          <button id="cloud-cancel-send" hidden>Cancel</button>
+        </div>
+        <p class="signin-problem" id="cloud-problem" role="alert" hidden></p>
+        <p class="signin-about" id="cloud-note" role="status" hidden></p>
+        <div class="signin-links" id="cloud-code-links" hidden>
+          <button class="link" id="cloud-resend">Resend Code</button>
+          <button class="link" id="cloud-other">Change Email</button>
+          <button class="link" id="cloud-cancel">Cancel</button>
+        </div>
+        <!-- Signed in: what to use it for (both, as Murmur Cloud was chosen; either can be turned off). -->
+        <div class="signin-uses" id="cloud-uses" hidden>
+          <label><input type="checkbox" id="cloud-use-dictation" checked> <b>Dictation</b>
+            <span id="cloud-use-dictation-about">What you say goes to Sarvam's speech-to-text through Murmur Cloud.</span></label>
+          <label><input type="checkbox" id="cloud-use-commands" checked> <b>Commands</b>
+            <span id="cloud-use-commands-about">Each command, with the text on screen it needs, goes to Sarvam 105B through
+              Murmur Cloud.</span></label>
+          <p class="signin-about" id="cloud-fallback"></p>
+        </div>
+        <button class="link" id="runs-back-local">Keep Everything on This PC Instead</button>
+      </div>
+    </section>
+
     <section class="page" id="folders" hidden>
       <h2>What should Murmur search?</h2>
       <p class="subtitle" id="folders-subtitle">Pick folders, and open one to leave out some of its subfolders. The

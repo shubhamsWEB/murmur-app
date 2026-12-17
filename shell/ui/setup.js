@@ -366,7 +366,6 @@ function render() {
   $("back").hidden = firstTime ? page === 0 || page === PAGES.length - 1 : false;
   $("back").textContent = firstTime ? "Back" : "Cancel";
   $("next").textContent = !firstTime ? "Save" : page === PAGES.length - 1 ? "Done" : "Continue";
-  $("next").disabled = page === 1 && !selection.folders().length;
   $("model").hidden = codeMode || page === 0 || page === PAGES.length - 1;
   renderFooter();
   if (PAGES[page] === "ready") renderProgress();
@@ -374,8 +373,22 @@ function render() {
 }
 
 function renderFooter() {
-  $("next").disabled = page === 1 && !selection.folders().length;
+  $("next").disabled = (PAGES[page] === "folders" && !selection.folders().length)
+    || (PAGES[page] === "runs" && cloudBusy);
+  // Murmur Cloud chosen but not signed in: Continue skips it (everything on this PC), and says so.
+  if (firstTime && PAGES[page] === "runs") {
+    $("next").textContent = runsOn === "cloud" && !cloudSignedIn ? "Skip for Now" : "Continue";
+  }
   let summary = "";
+  if (PAGES[page] === "runs") {
+    const dictation = $("cloud-use-dictation").checked, commands = $("cloud-use-commands").checked;
+    summary = runsOn === "local" ? "Nothing to sign in to: everything runs on this PC"
+      : !cloudSignedIn ? "Skip to keep everything on this PC"
+      : dictation && commands ? "Dictation and commands will use Murmur Cloud"
+      : dictation ? "Dictation will use Murmur Cloud; commands run on this PC"
+      : commands ? "Commands will use Murmur Cloud; dictation runs on this PC"
+      : "Nothing will use Murmur Cloud for now";
+  }
   if (PAGES[page] === "folders") {
     if (!selection.folders().length) summary = "Choose at least one folder";
     else if (estimating > 0 || rows.some((row) => selection.isSearched(row) && !estimates.has(key(row)))) summary = "Looking at your folders…";
@@ -401,6 +414,25 @@ function renderFooter() {
 
 $("next").addEventListener("click", async () => {
   const name = PAGES[page];
+  // Murmur Cloud chosen and signed in: what was ticked switches to it. Not signed in, it's skipped: this PC.
+  if (name === "runs" && runsOn === "cloud" && !cloudSignedIn) {
+    cloudRequest++;           // a request still out is ignored
+    cloudBusy = codeSent = false;
+    runsOn = "local";
+    renderRuns();
+  }
+  if (name === "runs") {
+    const cloud = runsOn === "cloud";
+    $("next").disabled = true;
+    try {
+      await invoke("use_murmur_cloud", { dictation: cloud && $("cloud-use-dictation").checked,
+                                         commands: cloud && $("cloud-use-commands").checked });
+    } catch (error) {
+      $("summary").textContent = String(error);
+      $("next").disabled = false;
+      return;
+    }
+  }
   if (name === "folders") {
     $("next").disabled = true;
     try {
@@ -461,6 +493,165 @@ async function clickThrough() {
   }
   $("next").click();
 }
+
+// MARK: How Murmur runs (Windows' first launch): this PC, or Murmur Cloud with an emailed code. Murmur Cloud is
+// optional: Continue without signing in ("Skip for Now") keeps everything on this PC.
+
+let runsOn = "local";       // "local" (the default: nothing to sign in to) or "cloud"
+let cloudSignedIn = false;
+let codeSent = false;
+let cloudBusy = false;
+let cloudRequest = 0;       // which request is current: a cancelled one's answer is ignored
+let resendAt = 0;
+let resendTimer = null;
+let lastTried = "";
+const RESEND_WAIT = 30_000;
+const emailShape = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
+function renderRuns() {
+  const cloud = runsOn === "cloud";
+  const email = $("cloud-email").value.trim();
+  $("runs-local").setAttribute("aria-checked", String(!cloud));
+  $("runs-cloud").setAttribute("aria-checked", String(cloud));
+  $("runs-local-facts").hidden = cloud;
+  $("runs-promise").hidden = !cloud;
+  $("cloud-signin").hidden = !cloud;
+  $("cloud-step").textContent = cloudSignedIn ? "Signed in to Murmur Cloud"
+    : codeSent ? `Enter the code sent to ${email}` : "Sign in with your email";
+  $("cloud-step-about").textContent = cloudSignedIn
+    ? "Choose what uses it, then Continue. You can change this any time in Settings."
+    : codeSent ? "It works for 10 minutes. Not in your inbox? Check your spam or junk folder."
+    : "Optional. We'll email you a six-digit code. No password.";
+  $("cloud-email").hidden = cloudSignedIn || codeSent;
+  $("cloud-send").hidden = cloudSignedIn || codeSent;
+  $("cloud-cancel-send").hidden = cloudSignedIn || codeSent || !cloudBusy;
+  $("cloud-code").hidden = cloudSignedIn || !codeSent;
+  $("cloud-verify").hidden = cloudSignedIn || !codeSent;
+  $("cloud-code-links").hidden = cloudSignedIn || !codeSent;
+  $("cloud-uses").hidden = !cloudSignedIn;
+  $("cloud-email").disabled = cloudBusy;
+  $("cloud-code").disabled = cloudBusy;
+  $("cloud-send").disabled = cloudBusy || !email;
+  $("cloud-send").textContent = cloudBusy && !codeSent ? "Sending…" : "Email Me a Code";
+  $("cloud-verify").disabled = cloudBusy || $("cloud-code").value.length !== 6;
+  $("cloud-verify").textContent = cloudBusy && codeSent ? "Signing In…" : "Sign In";
+  $("cloud-other").disabled = cloudBusy;
+  renderResend();
+  if (PAGES[page] === "runs") renderFooter();
+}
+
+function renderResend() {
+  const wait = Math.ceil((resendAt - Date.now()) / 1000);
+  $("cloud-resend").disabled = cloudBusy || wait > 0;
+  $("cloud-resend").textContent = wait > 0 ? `Resend Code (${wait} s)` : "Resend Code";
+  clearTimeout(resendTimer);
+  if (wait > 0 && codeSent) resendTimer = setTimeout(renderResend, 1000);
+}
+
+function cloudProblem(text) {
+  $("cloud-problem").textContent = text || "";
+  $("cloud-problem").hidden = !text;
+}
+
+function cloudNote(text) {
+  $("cloud-note").textContent = text || "";
+  $("cloud-note").hidden = !text;
+}
+
+/// One request: busy while it goes, its problem in words when it fails; a cancelled one's answer is ignored.
+async function cloudDo(work) {
+  const mine = ++cloudRequest;
+  cloudBusy = true;
+  cloudProblem("");
+  renderRuns();
+  try {
+    await work(() => mine === cloudRequest);
+  } catch (error) {
+    if (mine === cloudRequest) cloudProblem(String(error));
+  }
+  if (mine === cloudRequest) {
+    cloudBusy = false;
+    renderRuns();
+  }
+}
+
+async function sendCode(again) {
+  const email = $("cloud-email").value.trim();
+  if (!emailShape.test(email)) {
+    cloudProblem("Enter a full email address, like name@example.com.");
+    $("cloud-email").focus();
+    return;
+  }
+  cloudNote("");
+  await cloudDo(async (current) => {
+    await invoke("cloud_send_code", { email });
+    if (!current()) return;
+    codeSent = true;
+    lastTried = "";
+    resendAt = Date.now() + RESEND_WAIT;
+    $("cloud-code").value = "";
+    if (again) cloudNote("A new code is on its way. Only the newest code works.");
+  });
+  if (codeSent && !cloudSignedIn) $("cloud-code").focus();
+}
+
+async function verifyCode() {
+  const code = $("cloud-code").value;
+  if (code.length !== 6) {
+    cloudProblem("Enter the six-digit code from the email.");
+    return;
+  }
+  lastTried = code;
+  cloudNote("");
+  await cloudDo(async (current) => {
+    try {
+      await invoke("cloud_sign_in", { email: $("cloud-email").value.trim(), code });
+    } catch (error) {
+      if (/expired|Too many wrong codes/.test(String(error))) { $("cloud-code").value = ""; lastTried = ""; }
+      throw error;
+    }
+    if (!current()) return;
+    cloudSignedIn = true;
+    codeSent = false;
+  });
+  if (codeSent) $("cloud-code").focus();
+}
+
+function backToEmail(keep) {
+  cloudRequest++;
+  cloudBusy = false;
+  codeSent = false;
+  lastTried = "";
+  $("cloud-code").value = "";
+  if (!keep) $("cloud-email").value = "";
+  cloudProblem("");
+  cloudNote("");
+  renderRuns();
+  $("cloud-email").focus();
+}
+
+$("runs-local").onclick = () => { runsOn = "local"; cloudProblem(""); renderRuns(); };
+$("runs-cloud").onclick = () => { runsOn = "cloud"; renderRuns(); if (!cloudSignedIn && !codeSent) $("cloud-email").focus(); };
+$("runs-back-local").onclick = () => { backToEmail(true); runsOn = "local"; renderRuns(); $("runs-local").focus(); };
+$("cloud-email").addEventListener("input", () => { cloudProblem(""); renderRuns(); });
+$("cloud-email").addEventListener("keydown", (event) => { if (event.key === "Enter") sendCode(false); });
+$("cloud-send").onclick = () => sendCode(false);
+$("cloud-resend").onclick = () => { if (Date.now() >= resendAt) sendCode(true); };
+$("cloud-cancel-send").onclick = () => backToEmail(true);
+$("cloud-other").onclick = () => backToEmail(true);
+$("cloud-cancel").onclick = () => backToEmail(false);
+// Paste anything with the code in it: only the digits stay, and six of them sign in.
+$("cloud-code").addEventListener("input", () => {
+  const field = $("cloud-code");
+  const digits = field.value.replace(/\D/g, "").slice(0, 6);
+  if (field.value !== digits) field.value = digits;
+  if (digits.length < 6) lastTried = "";
+  cloudProblem("");
+  renderRuns();
+  if (digits.length === 6 && digits !== lastTried && !cloudBusy) verifyCode();
+});
+$("cloud-code").addEventListener("keydown", (event) => { if (event.key === "Enter") verifyCode(); });
+$("cloud-verify").onclick = () => verifyCode();
 
 // MARK: The last step: the download, then indexing, as it goes
 
@@ -691,7 +882,24 @@ async function start() {
     showKeys(info.hotkey);
     showShortcut(info.shortcut);
   }
-  if (!firstTime) page = 1;   // Choose Folders…: the folders, with Save
+  // How Murmur runs: asked on Windows' first launch (dictation is Windows' for now), this PC chosen to start with.
+  if (firstTime && isWindows && !codeMode) {
+    PAGES.splice(1, 0, "runs");
+    const status = await invoke("cloud_status").catch(() => null);
+    cloudSignedIn = Boolean(status && status.signedIn);
+    if (status) {
+      $("promise-title").textContent = status.promise;
+      $("promise-only").textContent = status.only;
+      $("promise-goes").textContent = status.goes;
+      $("cloud-use-dictation-about").textContent = status.dictationUse;
+      $("cloud-use-commands-about").textContent = status.commandsUse;
+      $("cloud-fallback").textContent = status.fallback;
+      if (status.email) $("cloud-email").value = status.email;
+    }
+    for (const id of ["cloud-use-dictation", "cloud-use-commands"]) $(id).addEventListener("change", renderFooter);
+    renderRuns();
+  }
+  if (!firstTime) page = PAGES.indexOf("folders");   // Choose Folders…: the folders, with Save
   const asked = PAGES.indexOf(new URLSearchParams(location.search).get("page"));   // dev snapshots: ?page=folders
   if (asked >= 0) page = asked;
   render();

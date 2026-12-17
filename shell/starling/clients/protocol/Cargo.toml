@@ -1,0 +1,12 @@
+[package]
+name = "starling-protocol"
+description = "Starling client <-> brain wire contract, v1: event names, envelope and payload types for the Rust clients and the Rust brain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
