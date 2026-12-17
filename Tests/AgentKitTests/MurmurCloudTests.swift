@@ -118,4 +118,19 @@ struct MurmurCloudTests {
         #expect(!MurmurCloud.looksLikeEmail("name@example") && !MurmurCloud.looksLikeEmail("name example.com"))
         #expect(!MurmurCloud.looksLikeEmail("a b@c.com") && !MurmurCloud.looksLikeEmail(""))
     }
+
+    /// The computer's signature: the server's shape ("m1-" and 64 hex digits), the same every time for one computer,
+    /// different for another, and never the hardware id itself.
+    @Test func theComputerIsSignedNotNamed() {
+        let a = MurmurCloud.machineSignature("2B7C1A3E-0000-4000-8000-ABCDEF012345")
+        #expect(a.hasPrefix("m1-") && a.count == 67 && a.dropFirst(3).allSatisfy(\.isHexDigit))
+        #expect(a == MurmurCloud.machineSignature("2B7C1A3E-0000-4000-8000-ABCDEF012345"))
+        #expect(a != MurmurCloud.machineSignature("2B7C1A3E-0000-4000-8000-ABCDEF012346"))
+        #expect(!a.contains("2B7C1A3E"))
+        // The same as Windows makes it (its test checks the same value).
+        #expect(MurmurCloud.machineSignature("abc") == "m1-b5a675383c48c920c267a2ad8ac6183f81216c8910a83b3c931451b5c79b2916")
+        let mine = MurmurCloud.machine
+        #expect(mine.hasPrefix("m1-") && mine.count == 67)
+        #expect(mine == MurmurCloud.machine)
+    }
 }

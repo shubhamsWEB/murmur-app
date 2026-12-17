@@ -92,6 +92,60 @@ pub fn device() -> String {
     id
 }
 
+/// This computer's signature for Murmur Cloud: the SHA-256 of a Murmur-only prefix and the computer's own id
+/// (Windows' MachineGuid, Linux's machine-id), so the same PC is the same computer after a reinstall or under another
+/// email (the allowance is per computer as well as per account). The id itself never leaves the PC, and the hash can't
+/// be turned back into it or matched with any other app's. Without one, the install's own id stands in.
+pub fn machine() -> String {
+    machine_signature(&hardware_id().unwrap_or_else(|| format!("install:{}", device())))
+}
+
+pub(crate) fn machine_signature(raw: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(format!("murmur-cloud-machine-v1:{raw}").as_bytes());
+    format!("m1-{}", digest.iter().map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+#[cfg(windows)]
+fn hardware_id() -> Option<String> {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY,
+    };
+    let wide = |text: &str| text.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    unsafe {
+        let mut key: HKEY = std::ptr::null_mut();
+        if RegOpenKeyExW(HKEY_LOCAL_MACHINE, wide(r"SOFTWARE\Microsoft\Cryptography").as_ptr(), 0,
+                         KEY_READ | KEY_WOW64_64KEY, &mut key) != ERROR_SUCCESS {
+            return None;
+        }
+        let mut buffer = vec![0u16; 128];
+        let mut size = (buffer.len() * 2) as u32;
+        let status = RegQueryValueExW(key, wide("MachineGuid").as_ptr(), std::ptr::null(), std::ptr::null_mut(),
+                                      buffer.as_mut_ptr() as *mut u8, &mut size);
+        RegCloseKey(key);
+        if status != ERROR_SUCCESS {
+            return None;
+        }
+        let text = String::from_utf16_lossy(&buffer[..(size as usize / 2)]);
+        let id = text.trim_end_matches('\0').trim().to_string();
+        (!id.is_empty()).then_some(id)
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn hardware_id() -> Option<String> {
+    ["/etc/machine-id", "/var/lib/dbus/machine-id"].iter()
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .map(|text| text.trim().to_string())
+        .find(|id| !id.is_empty())
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn hardware_id() -> Option<String> {
+    None
+}
+
 /// The shape of an address (Murmur Cloud checks it properly).
 pub fn looks_like_email(text: &str) -> bool {
     let text = text.trim();
@@ -422,7 +476,7 @@ pub async fn send_code(email: &str) -> Result<(), Problem> {
     if !looks_like_email(email) {
         return Err(Problem::from(400, Some("bad_email"), None));
     }
-    request(base(), "POST", "auth/start", Some(json!({"email": email.trim(), "device": device()})), None,
+    request(base(), "POST", "auth/start", Some(json!({"email": email.trim(), "device": device(), "machine": machine()})), None,
             Duration::from_secs(20)).await.map(|_| ())
 }
 
@@ -433,7 +487,7 @@ pub async fn sign_in(email: &str, code: &str) -> Result<Value, Problem> {
         return Err(Problem::from(400, Some("bad_request"), None));
     }
     let json = request(base(), "POST", "auth/verify",
-                       Some(json!({"email": email.trim(), "code": digits, "device": device()})), None,
+                       Some(json!({"email": email.trim(), "code": digits, "device": device(), "machine": machine()})), None,
                        Duration::from_secs(20)).await?;
     let token = json["token"].as_str().filter(|t| !t.is_empty())
         .ok_or_else(|| Problem::new(Kind::Other, "Murmur Cloud didn't sign you in. Try again."))?;
@@ -521,6 +575,17 @@ pub const FALLBACK: &str = "If the month's allowance runs out or Murmur Cloud ca
 mod tests {
     use super::{Ended, Kind, Problem};
     use std::io::{Read, Write};
+
+    /// The computer's signature: the same as the Mac makes it (MurmurCloudTests checks the same value), and never the
+    /// id itself.
+    #[test]
+    fn the_computer_is_signed_not_named() {
+        assert_eq!(super::machine_signature("abc"),
+                   "m1-b5a675383c48c920c267a2ad8ac6183f81216c8910a83b3c931451b5c79b2916");
+        let mine = super::machine();
+        assert!(mine.starts_with("m1-") && mine.len() == 67, "{mine}");
+        assert_eq!(mine, super::machine());
+    }
 
     #[test]
     fn endpoints_go_through_murmur_cloud() {
