@@ -499,10 +499,21 @@ private struct HomePage: View {
                     }
                     Gesture(keys: [keyLabel, keyLabel], title: "Double-tap for hands-free",
                             detail: "Tap \(keyLabel) again to finish. Esc cancels.")
-                    Gesture(keys: [keyLabel, dictation.commandModifier.symbol], plus: true, title: "Only a command",
-                            detail: "Murmur usually tells by itself. Add \(dictation.commandModifier.symbol) when it guesses wrong.")
+                    if dictation.commandEngine == .live {
+                        // Live mode owns the command keys: they start a session instead of a single command.
+                        Gesture(keys: [keyLabel, dictation.commandModifier.symbol], plus: true, title: "Start Live",
+                                detail: "Press once and keep talking: Murmur works on your screen as you ask, and types answers next to what they're about. Esc twice or a click on the orb stops it.")
+                            .tourTarget(.liveMode)
+                    } else {
+                        Gesture(keys: [keyLabel, dictation.commandModifier.symbol], plus: true, title: "Only a command",
+                                detail: "Murmur usually tells by itself. Add \(dictation.commandModifier.symbol) when it guesses wrong.")
+                    }
                     Gesture(keys: [keyLabel, dictation.typingModifier.symbol], plus: true, title: "Only type",
                             detail: "Add \(dictation.typingModifier.symbol) and it's always typed, never run as a command.")
+                    if dictation.commandEngine != .live {
+                        LiveOffer(keys: [keyLabel, dictation.commandModifier.symbol]) { turnOnLive() }
+                            .tourTarget(.liveMode)
+                    }
                 }
             }
             .padding(24)
@@ -518,6 +529,12 @@ private struct HomePage: View {
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+    }
+
+    /// Live mode on: ready at once when its model can run, else Settings, where its model is chosen.
+    private func turnOnLive() {
+        dictation.commandEngine = .live
+        if !dictation.liveHasKey(dictation.liveModel) { state.section = .dictation }
     }
 
     @ViewBuilder
@@ -776,6 +793,34 @@ private struct Gesture: View {
                 Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+}
+
+/// Live mode, while it's off: what it does and a button that turns it on.
+private struct LiveOffer: View {
+    let keys: [String]
+    let turnOn: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            HStack(spacing: 4) {
+                ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
+                    if index > 0 { Text("+").font(.system(size: 11)).foregroundStyle(Theme.ink3) }
+                    KeyCap(key)
+                }
+            }
+            .opacity(0.55)
+            .frame(width: 92, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Live mode").font(.system(size: 13.5, weight: .semibold))
+                Text("Talk while Murmur works on your screen. Answers type themselves next to what they're about.")
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button("Turn on", action: turnOn).buttonStyle(.murmurSecondaryCompact)
+                .help("These keys then start Live mode instead of a single command.")
         }
     }
 }
@@ -1252,7 +1297,7 @@ private struct SettingsPage: View {
                     if dictation.liveModel.isRealtime {
                     RowDivider()
                     SettingRow(title: "Live mode speaks",
-                               detail: "Play the model's spoken replies. Off: what it says shows in the pill.") {
+                               detail: "Play the model's spoken replies. Off: what it says shows under the orb.") {
                         MurmurSwitch(label: "Live mode speaks",
                                      isOn: state.bind(get: { dictation.liveSpeaks }, set: { dictation.liveSpeaks = $0 }))
                     }
