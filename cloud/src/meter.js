@@ -16,8 +16,6 @@ export function rates(env = {}) {
   };
 }
 
-// How long a WAV is, from its header (the app sends 16 kHz mono 16-bit pieces). Anything else: by its size, as if it
-// were that format, rounded up, so an odd file can't be free.
 // Whether it's a WAV file (the apps send nothing else; anything else can't be measured, so it isn't passed on).
 export function isWav(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -25,27 +23,42 @@ export function isWav(bytes) {
   return b.length >= 44 && text(0, 4) === "RIFF" && text(8, 4) === "WAVE";
 }
 
-export function wavSeconds(bytes) {
+// A recording as Murmur Cloud takes it: plain PCM WAV (the apps send 16 kHz mono 16-bit), measured by the bytes that
+// follow its data header, not by what the header claims, so a header that lies can't make audio free. Anything
+// stranger is refused ({error}), since Sarvam could hear more of it than could be counted here.
+export function wavInfo(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (!isWav(b)) return { error: "not_wav" };
   const text = (at, n) => String.fromCharCode(...b.subarray(at, at + n));
-  if (b.length >= 44 && text(0, 4) === "RIFF" && text(8, 4) === "WAVE") {
-    const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    let at = 12;
-    let rate = 16000, channels = 1, bits = 16;
-    while (at + 8 <= b.length) {
-      const id = text(at, 4);
-      const size = view.getUint32(at + 4, true);
-      if (id === "fmt " && at + 24 <= b.length) {
-        channels = view.getUint16(at + 10, true) || 1;
-        rate = view.getUint32(at + 12, true) || 16000;
-        bits = view.getUint16(at + 22, true) || 16;
-      } else if (id === "data") {
-        const length = Math.min(size, b.length - at - 8);
-        return length / (rate * channels * (bits / 8));
-      }
-      at += 8 + size + (size % 2);
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let at = 12;
+  let fmt = null;
+  while (at + 8 <= b.length) {
+    const id = text(at, 4);
+    const size = view.getUint32(at + 4, true);
+    if (id === "fmt ") {
+      if (size < 16 || at + 24 > b.length) return { error: "bad_wav" };
+      fmt = { format: view.getUint16(at + 8, true), channels: view.getUint16(at + 10, true),
+              rate: view.getUint32(at + 12, true), bits: view.getUint16(at + 22, true) };
+    } else if (id === "data") {
+      if (!fmt) return { error: "bad_wav" };
+      const ok = fmt.format === 1 && fmt.channels >= 1 && fmt.channels <= 2 && fmt.bits === 16 &&
+        fmt.rate >= 8000 && fmt.rate <= 48000;
+      if (!ok) return { error: "bad_wav" };
+      const audioBytes = b.length - (at + 8);
+      return { seconds: audioBytes / (fmt.rate * fmt.channels * 2), ...fmt };
     }
+    if (size > b.length) return { error: "bad_wav" };
+    at += 8 + size + (size % 2);
   }
+  return { error: "bad_wav" };
+}
+
+// How long a WAV is (kept for the tests and the log): its measured length, or by its size as 16 kHz mono 16-bit.
+export function wavSeconds(bytes) {
+  const info = wavInfo(bytes);
+  if (!info.error) return info.seconds;
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   return Math.max(1, b.length / 32000);
 }
 
@@ -62,6 +75,14 @@ export function chatPaise(usage, r) {
 export function chatGuess(body, r) {
   const chars = JSON.stringify(body?.messages || []).length;
   return Math.ceil(chars / 3) * r.inputPerToken + Number(body?.max_tokens || 512) * r.outputPerToken;
+}
+
+// The most a chat request can cost, charged before it's passed on and settled when its usage comes back (or kept, if
+// it never does: a stream the app dropped, a reply cut off). Every two characters sent as a token, which is more
+// than any tokenizer makes of them, and every allowed output token used.
+export function chatReserve(body, r) {
+  const chars = JSON.stringify(body?.messages || []).length + JSON.stringify(body?.tools || []).length;
+  return Math.ceil(chars / 2) * r.inputPerToken + Number(body?.max_tokens || 4096) * r.outputPerToken;
 }
 
 // The characters of a translate or text-to-speech request ({input} or {inputs: [...]} or {text}).
@@ -169,23 +190,42 @@ export class LiveMeter {
 }
 
 // The app's socket to Sarvam's and back: what Sarvam says goes to the app as it is; what the app says goes through the
-// meter. Either side closing closes both, and what's left is charged once.
-export function bridge(app, sarvam, meter, { charge }) {
+// meter. Either side closing closes both, and what's left is charged once. A session the app stops sending to is
+// closed after `idleMs`, and none stays open longer than `maxMs`, audio or not. The handle's stop() ends it early
+// (the allowance ran out in another request).
+export function bridge(app, sarvam, meter, { charge, onEnd, idleMs = 60_000, maxMs = (LIVE_MAX_SECONDS + 60) * 1000, timers = globalThis }) {
   let ended = false;
+  let idle = null;
+  let wall = null;
   const end = (code = 1000, reason = "") => {
     if (ended) return;
     ended = true;
+    timers.clearTimeout(idle);
+    timers.clearTimeout(wall);
     const rest = meter.finish();
     if (rest > 0) charge(rest);
     try { app.close(code, reason); } catch { /* already closed */ }
     try { sarvam.close(1000, "done"); } catch { /* already closed */ }
+    onEnd?.();
   };
+  const stop = (code, message) => {
+    if (ended) return;
+    try { app.send(JSON.stringify({ event: "error", code, is_fatal: true, message })); } catch { /* gone */ }
+    end(1008, code);
+  };
+  const awake = () => {
+    timers.clearTimeout(idle);
+    idle = timers.setTimeout(() => stop("idle", "Live mode heard nothing for a minute and stopped."), idleMs);
+  };
+  awake();
+  wall = timers.setTimeout(() => stop("too_long", "Live mode listened for 30 minutes. Start it again to go on."), maxMs);
   app.addEventListener("message", (event) => {
+    if (ended) return;
+    awake();
     const result = meter.seen(event.data);
     if (result.charge) charge(result.charge);
     if (result.stop) {
-      try { app.send(JSON.stringify({ event: "error", code: result.stop.code, is_fatal: true, message: result.stop.message })); } catch { /* gone */ }
-      end(1008, result.stop.code);
+      stop(result.stop.code, result.stop.message);
       return;
     }
     if (result.forward) {
@@ -199,4 +239,5 @@ export function bridge(app, sarvam, meter, { charge }) {
   app.addEventListener("error", () => end(1011, "app error"));
   sarvam.addEventListener("close", (event) => end(event?.code === 1000 ? 1000 : 1011, "sarvam closed"));
   sarvam.addEventListener("error", () => end(1011, "sarvam error"));
+  return { stop, end };
 }

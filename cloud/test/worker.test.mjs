@@ -102,7 +102,10 @@ test("the month is India's, and renews on the 1st", () => {
 
 test("tokens: made, read, refused when changed or old", async () => {
   const token = await makeToken("s3cret", { account: "a1", device: "d1" });
-  assert.deepEqual(await readToken("s3cret", token), { account: "a1", device: "d1" });
+  // A token from before computers were counted stands for its install.
+  assert.deepEqual(await readToken("s3cret", token), { account: "a1", device: "d1", machine: "install:d1" });
+  const withMachine = await makeToken("s3cret", { account: "a1", device: "d1", machine: "m1-" + "a".repeat(64) });
+  assert.equal((await readToken("s3cret", withMachine)).machine, "m1-" + "a".repeat(64));
   assert.equal(await readToken("other", token), null);
   assert.equal(await readToken("s3cret", token.slice(0, -2) + "xx"), null);
   const old = await makeToken("s3cret", { account: "a1", device: "d1", now: Date.now() - 200 * 86400e3 });
@@ -170,8 +173,9 @@ test("a used-up allowance and the daily cap stop requests, before Sarvam is aske
 
   env.DB.raw.prepare("INSERT OR REPLACE INTO daily (day, paise) VALUES (?, ?)").run(new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), 1e9);
   const other = await signIn("arjun@example.com", "device-bbbb-2222", "5.6.7.8");
-  const busy = await call("/sarvam/translate", { token: other.data.token, json: { input: "hello" } });
+  const busy = await call("/sarvam/v2/chat/completions", { token: other.data.token, json: { messages: [{ role: "user", content: "hello" }] } });
   assert.equal(busy.status, 503);
+  assert.equal(busy.data.error.code, "busy");
 });
 
 test("codes: wrong ones count, five wrong end it, an old one expires", async () => {

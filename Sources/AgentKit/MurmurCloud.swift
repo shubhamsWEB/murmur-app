@@ -2,6 +2,9 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+#if canImport(IOKit)
+import IOKit
+#endif
 
 /// Murmur Cloud: Murmur's optional free plan (cloud/ in this repo is its server). Sign in with an email code; then
 /// dictation can go to Sarvam's speech-to-text, and commands and dictation cleanup to Sarvam 105B, through Murmur
@@ -60,6 +63,31 @@ public enum MurmurCloud {
         let id = "mac-" + UUID().uuidString.lowercased()
         UserDefaults.standard.set(id, forKey: "murmurCloudDevice")
         return id
+    }
+
+    /// This computer's signature for Murmur Cloud: the SHA-256 of a Murmur-only prefix and the Mac's hardware UUID
+    /// (IOPlatformUUID), so the same Mac is the same computer after a reinstall or under another email (the allowance
+    /// is per computer as well as per account). The UUID itself never leaves the Mac, and the hash can't be turned back
+    /// into it or matched with any other app's. Without a UUID (not a Mac), the install's own id stands in.
+    public static var machine: String {
+        machineSignature(hardwareID() ?? "install:\(device)")
+    }
+
+    static func machineSignature(_ raw: String) -> String {
+        "m1-" + SHA256.hash(Data("murmur-cloud-machine-v1:\(raw)".utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func hardwareID() -> String? {
+        #if canImport(IOKit)
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        let value = IORegistryEntryCreateCFProperty(service, kIOPlatformUUIDKey as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String
+        return value?.isEmpty == false ? value : nil
+        #else
+        return nil
+        #endif
     }
 
     // MARK: The allowance
@@ -317,7 +345,7 @@ public enum MurmurCloud {
     public static func sendCode(to email: String) async throws {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard looksLikeEmail(address) else { throw Problem.from(status: 400, code: "bad_email", message: nil) }
-        _ = try await send("auth/start", body: ["email": address, "device": device])
+        _ = try await send("auth/start", body: ["email": address, "device": device, "machine": machine])
     }
 
     /// Checks the code; signed in when it's right. Returns this month's allowance.
@@ -326,7 +354,7 @@ public enum MurmurCloud {
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let digits = String(code.filter(\.isNumber))
         guard digits.count == 6 else { throw Problem.from(status: 400, code: "bad_request", message: nil) }
-        let json = try await send("auth/verify", body: ["email": address, "code": digits, "device": device])
+        let json = try await send("auth/verify", body: ["email": address, "code": digits, "device": device, "machine": machine])
         guard let token = json["token"] as? String, !token.isEmpty, Keychain.set(tokenAccount, token) else {
             throw Problem(.other, "Murmur Cloud didn't sign you in. Try again.")
         }

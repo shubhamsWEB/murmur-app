@@ -11,7 +11,9 @@ Murmur works without it: everything on this computer, with no sign-in, stays the
 - It passes on what the app would otherwise send straight to Sarvam: audio to transcribe, and a command with the
   screen text needed to carry it out. It stores none of it.
 - The database (`schema.sql`) holds accounts (email), devices (a random id per install), sign-in codes (hashed),
-  and usage counts in paise. Nothing anyone said or wrote.
+  usage counts in paise, and each computer's signature: a one-way hash the app makes of a Murmur-only prefix and the
+  computer's own id (the Mac's hardware UUID, Windows' MachineGuid). The id itself never leaves the computer, and
+  the hash can't be turned back into it or matched with any other app's. Nothing anyone said or wrote.
 - The apps never send files, the search index, memory or meetings to it. Meeting notes and the memory reader can't
   pick Murmur Cloud at all (`RouterChoice.forPrivateWork` on the Mac, `Provider::allowed_for_private_work` on
   Windows), and a command on Murmur Cloud gets no memory, profile or learned rules (and self-improvement doesn't
@@ -27,12 +29,44 @@ Set in `wrangler.toml` under `[vars]`:
 | `ALLOWANCE_PAISE` | `15000` | ₹150 per account per month (renews on the 1st, India time) |
 | `DAILY_CAP_PAISE` | `300000` | ₹3,000 a day for everyone together, so the credits can't drain in a day |
 | `MAX_DEVICES` | `3` | Devices per account |
-| `ACCOUNTS_PER_DEVICE_A_MONTH` | `2` | New accounts one device can sign in to in a month |
+| `ACCOUNTS_PER_DEVICE_A_MONTH` | `2` | New accounts one device (install) can sign in to in a month |
+| `ACCOUNTS_PER_MACHINE_A_MONTH` | `2` | Accounts one computer can sign in to in a month, whatever its installs |
+| `REQUIRE_MACHINE` | unset | `"1"`: apps too old to send their computer's signature (before 1.10.1) can't sign in |
 | `ALLOWED_MODELS` | `sarvam-105b,…` | The only chat models it passes on |
 | `MAX_OUTPUT_TOKENS` | `4096` | The largest reply a command can ask for |
+| `MAX_CHAT_CHARS` | `400000` | The longest command request (messages and tools) passed on |
+| `LIVE_SESSIONS` | `2` | Live sessions one account may have open at once |
+| `ACCOUNTS_PER_DOMAIN_A_DAY` | `5` | New accounts a day on one email domain that isn't a big mail service |
+
+## How the allowance can't be gamed
+
+- **One allowance per computer, too.** Spending counts against the account and against the computer it signed in
+  from (its signature, above), and both must have some left. A new email, or reinstalling Murmur, on the same
+  computer shares what that computer has left; a computer can sign in to two accounts a month. Once most people have
+  1.10.1 or later, set `REQUIRE_MACHINE = "1"` so older apps (which send no signature) can't be used to get around it.
+- **Held before it's spent.** Each request's most it could cost is taken from the account and from today's total in
+  one step before it's passed on, then settled to the real cost. Requests sent all at once can't all see the
+  allowance unspent; a streamed reply the app drops keeps what was held.
+- **Measured, not believed.** A recording is charged for every byte after its WAV data header, and only plain 16-bit
+  PCM WAV is taken; a header that claims less audio, or a strange sample rate, can't make it cheaper.
+- **Only what the apps use.** Speech-to-text gets the file, model (`saaras:v4`/`v3`), mode, language and key terms;
+  chat gets the allowed model, the usual chat fields and one answer (`n` and other extras are dropped, and
+  `max_completion_tokens` is capped like `max_tokens`). Translation and text to speech aren't passed on.
+- **Live.** Two sessions an account at once, closed after a minute without audio and after 31 minutes in all, and
+  stopped as soon as the allowance (or today's cap) runs out elsewhere.
+- **Sign-in.** A code gets five guesses in all, even sent at once. New accounts: three a day per network (an IPv6
+  /64 counts as one), five a day per email domain other than the big mail services, and well-known throwaway
+  domains are refused.
+
+`test/abuse.test.mjs` tries each of these for real. `SRC=<folder> npm test` runs it against another copy of `src/`.
+
+The gap left by design: the signature is made by the app, so someone who writes their own client can send a new one
+each time, and with many real inboxes and many networks still make many accounts. Today's cap (`DAILY_CAP_PAISE`) is
+the limit on what that can cost; lower it if the credits need to last longer. Closing it for good needs the app to
+prove it's genuine (Apple's App Attest, a Turnstile check at sign-in).
 
 Emails are normalised before counting (Gmail dots and `+tags` fold into one account) and throwaway-mail domains are
-refused. The `PAISE_PER_*` prices are Sarvam's pay-as-you-go rates as of December 2026; if the programme gives you
+refused (see below). The `PAISE_PER_*` prices are Sarvam's pay-as-you-go rates as of December 2026; if the programme gives you
 lower rates, lower them so the allowance stretches further.
 
 ## Setting it up

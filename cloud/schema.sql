@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   created INTEGER NOT NULL
 );
 
--- A device signed in to an account (the app's own random install id, never a hardware id).
+-- A device signed in to an account (the app's own random install id, never a hardware id; for the computer, see
+-- machines).
 CREATE TABLE IF NOT EXISTS devices (
   device TEXT NOT NULL,
   account TEXT NOT NULL,
@@ -46,4 +47,30 @@ CREATE TABLE IF NOT EXISTS limits (
   hour TEXT NOT NULL,
   count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (key, hour)
+);
+
+-- Live sessions on now, per account (at most two at once): each holds its place until it ends, 32 minutes at most.
+CREATE TABLE IF NOT EXISTS live (
+  account TEXT NOT NULL,
+  id TEXT NOT NULL,
+  until INTEGER NOT NULL,
+  PRIMARY KEY (account, id)
+);
+
+-- The computers accounts were used on this month, by the app's signature of each (a one-way hash of the computer's
+-- hardware id with a Murmur-only prefix; the id itself never leaves the computer): two accounts a month per computer.
+CREATE TABLE IF NOT EXISTS machines (
+  machine TEXT NOT NULL,
+  account TEXT NOT NULL,
+  month TEXT NOT NULL,
+  created INTEGER NOT NULL,
+  PRIMARY KEY (machine, account, month)
+);
+
+-- Spending per computer per month, in paise: one allowance a computer, whichever of its accounts spent it.
+CREATE TABLE IF NOT EXISTS machine_usage (
+  machine TEXT NOT NULL,
+  month TEXT NOT NULL,
+  paise REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (machine, month)
 );
