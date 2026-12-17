@@ -2,6 +2,7 @@ import AgentKit
 import AppKit
 import AVFoundation
 import MurmurIndex
+import MurmurScreenAgent
 import Observation
 import SwiftUI
 import VoiceKit
@@ -1167,6 +1168,25 @@ private struct ShortcutStep: View {
         }
     }
 
+    /// Live mode: off for a new user; one click turns it on, and its model is chosen in Settings if it needs a key.
+    private func liveCard(_ dictation: DictationController, talkKey: String) -> some View {
+        let on = dictation.commandEngine == .live
+        let ready = dictation.liveHasKey(dictation.liveModel)
+        return ShortcutCard(number: "3", title: "Live mode",
+                            detail: "Press \(talkKey) \(dictation.commandModifier.symbol) once and keep talking. Murmur "
+                                + "opens apps, clicks and types as you ask, and types answers on screen next to what "
+                                + "they're about. Esc twice stops it.",
+                            tested: on && ready,
+                            test: !on ? "Off for now. Turn it on here, or later in Settings."
+                                : ready ? "On. Press \(talkKey) \(dictation.commandModifier.symbol) to start it."
+                                : "On. Choose its model in Settings › Commands when you're done here.") {
+            Button(on ? "Turn off" : "Turn on") {
+                dictation.commandEngine = on ? .newBrain : .live
+            }
+            .buttonStyle(.murmurSecondaryCompact)
+        }
+    }
+
     var body: some View {
         // Redraws every second, so the speech model's progress shows.
         TimelineView(.periodic(from: .now, by: 1)) { _ in content }
@@ -1185,7 +1205,8 @@ private struct ShortcutStep: View {
                 ShortcutCard(number: "1", title: "Talk", detail: "Hold \(talkKey) and speak; let go and it's typed, or done "
                                  + "if you asked for something. Double-tap for hands-free.",
                              extras: [([talkKey, dictation.typingModifier.symbol], "Only type: always typed, never a command"),
-                                      ([talkKey, dictation.commandModifier.symbol], "Only a command: always done, never typed")],
+                                      ([talkKey, dictation.commandModifier.symbol], dictation.commandEngine == .live
+                                          ? "Starts Live mode (below)" : "Only a command: always done, never typed")],
                              tested: heard != nil,
                              test: heard.map { "Heard: “\($0.text)”" } ?? talkTest(dictation, key: talkKey)) {
                     HStack(spacing: 4) {
@@ -1201,6 +1222,7 @@ private struct ShortcutStep: View {
                     ShortcutRecorder(combo: state.model.hotkey, apply: { state.app.setHotkey($0) },
                                      listening: { state.app.hotkeyRecording($0) }, capSize: 13)
                 }
+                liveCard(dictation, talkKey: talkKey)
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 24)

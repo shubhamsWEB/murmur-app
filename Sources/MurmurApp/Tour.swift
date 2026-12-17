@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import MurmurScreenAgent
 import SwiftUI
 import VoiceKit
 
@@ -297,6 +298,13 @@ final class TourModel {
                  tryIt: "Select the text, hold \(key) \(command) and say “make it polite”.",
                  done: "Rewritten in place.",
                  practice: "hey can u send me the slides from yesterdays meeting when ur free"),
+            Step(id: "liveMode", section: .home, target: .liveMode,
+                 title: "Live: talk while I work",
+                 body: "Press \(key) \(command) once and keep talking. I open apps, click and type as you ask, and you "
+                     + "can add to it while I work. Ask about your screen and the answer types itself next to what it's "
+                     + "about. Esc twice, or a click on the orb, stops it."
+                     + (dictation.commandEngine == .live ? "" : " It's off for now: Turn on is right here."),
+                 art: .live, artHeight: 112),
             Step(id: "find", section: .home, target: .sidebarSearch,
                  title: "Find any file by describing it",
                  body: "Press \(search) anywhere: “the rent agreement from last year”. Return opens it.",
@@ -376,7 +384,7 @@ nonisolated enum TourTarget: String, Hashable, Sendable {
     case talk, ask, selection, writeTap, sidebarSearch, sidebarMeetings, meetingsPage, meetingsSearch, meetingsList
     case meetingOffer, meetingPanel, meetingTabLive, meetingTabNotes, meetingTabTranscript, meetingTabContext
     case sidebarMemory, remember, day, aiApps, modelCards, cloudPrivacy, speechModel
-    case sidebarCommands, commandsPage, sidebarSettings, grammar
+    case sidebarCommands, commandsPage, sidebarSettings, grammar, liveMode
 }
 
 /// The page's coordinate space (kept for the page; the tour itself measures in window coordinates: a named space on
@@ -857,7 +865,7 @@ private struct Waiting: View {
 /// A small drawing of the feature working, on a loop.
 struct TourArt: View {
     enum Kind {
-        case talk, rewrite, search, memory, aiApps, grammar
+        case talk, rewrite, search, memory, aiApps, grammar, live
     }
 
     let kind: Kind
@@ -894,6 +902,7 @@ struct TourArt: View {
         case .memory: MemoryArt(p: p)
         case .aiApps: AIAppsArt(p: p)
         case .grammar: GrammarArt(p: p)
+        case .live: LiveArt(p: p)
         }
     }
 }
@@ -1048,6 +1057,92 @@ private struct SearchArt: View {
         .padding(.horizontal, 8).frame(height: 26)
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(chosen ? Theme.accentTint : .clear))
         .opacity(shown)
+    }
+}
+
+/// Live mode: the orb hears a question about the code on screen, the line lights up, and the answer types itself
+/// beside it.
+private struct LiveArt: View {
+    let p: Double
+
+    var body: some View {
+        let asked = "why does this crash?"
+        let answer = "account is nil after you sign out"
+        let lit = ramp(p, 0.42, 0.5)
+        HStack(alignment: .top, spacing: 14) {
+            VStack(spacing: 6) {
+                LiveOrbSmall(p: p, listening: p > 0.06 && p < 0.36, working: p >= 0.36 && p < 0.5)
+                Text(typed(asked, ramp(p, 0.08, 0.34)))
+                    .font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.ink2)
+                    .lineLimit(1).frame(width: 118)
+            }
+            .padding(.top, 4)
+            ZStack(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: 5) {
+                    code("func signOut() {", width: 1, lit: 0)
+                    code("  session.clear()", width: 0.8, lit: 0)
+                    code("  render(account!)", width: 0.9, lit: lit)
+                    code("}", width: 0.2, lit: 0)
+                }
+                .padding(10)
+                .frame(width: 150, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.card))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.line))
+                HStack(spacing: 0) {
+                    Rectangle().fill(Theme.accent.opacity(0.8)).frame(width: 18, height: 1.5)
+                    HStack(alignment: .top, spacing: 5) {
+                        Circle().fill(Theme.accent).frame(width: 5, height: 5).padding(.top, 4)
+                        Text(typed(answer, ramp(p, 0.5, 0.82)))
+                            .font(.system(size: 10.5)).foregroundStyle(Theme.ink)
+                            .frame(width: 104, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.card))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.accent.opacity(0.55)))
+                    .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                }
+                .offset(x: 144, y: 34)
+                .opacity(ramp(p, 0.46, 0.54))
+            }
+            .frame(width: 290, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func code(_ text: String, width: Double, lit: Double) -> some View {
+        Text(text)
+            .font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.ink2)
+            .padding(.horizontal, 3)
+            .background(RoundedRectangle(cornerRadius: 3).fill(Theme.accent.opacity(0.22 * lit)))
+            .lineLimit(1)
+    }
+}
+
+/// The Live orb, small: a dark glass ball with a coral ring that turns while it works and pulses while it listens.
+private struct LiveOrbSmall: View {
+    let p: Double
+    let listening: Bool
+    let working: Bool
+
+    var body: some View {
+        let pulse = listening ? (sin(p * 50) + 1) / 2 : 0
+        ZStack {
+            Circle().fill(Theme.accent.opacity(0.18 + 0.2 * pulse)).frame(width: 52, height: 52).blur(radius: 6)
+            Circle()
+                .strokeBorder(AngularGradient(colors: [Theme.accent.opacity(0.15), Theme.accent,
+                                                       Color(red: 1, green: 0.88, blue: 0.78), Theme.accent.opacity(0.15)],
+                                              center: .center),
+                              lineWidth: 2.5)
+                .frame(width: 40, height: 40)
+                .rotationEffect(.degrees(working ? p * 1400 : p * 200))
+            Circle()
+                .fill(RadialGradient(colors: [Color(red: 0.26, green: 0.22, blue: 0.24), Color(red: 0.08, green: 0.06, blue: 0.07)],
+                                     center: UnitPoint(x: 0.34, y: 0.26), startRadius: 1, endRadius: 22))
+                .frame(width: 33, height: 33)
+            StarlingMark(.mono(Theme.accent), listening: listening).frame(width: 17, height: 17)
+        }
+        .frame(width: 56, height: 56)
     }
 }
 
