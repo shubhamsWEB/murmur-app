@@ -36,7 +36,8 @@ public final class MacLiveAgent {
     /// Murmur's key lookup by vendor ("openai", "gemini", "dashscope"). `speak`: play the model's voice.
     public func run(model: LiveModel, key: @escaping @Sendable (String) -> String?, host: ScreenAgentHost,
                     speak: Bool = false, delegate: MurmurDelegate? = nil, tools: MurmurTools? = nil,
-                    helperModel: String? = nil) async -> String?
+                    helperModel: String? = nil, memory: String? = nil,
+                    taskEnded: (@MainActor (String, String) async -> Void)? = nil) async -> String?
     {
         stop()
         guard ScreenCapturer.hasPermission else {
@@ -53,7 +54,8 @@ public final class MacLiveAgent {
         on = false
         // Murmur's own lines (open_app, search_files, set_volume …) for Live's act, as the new brain has them.
         MurmurLines.register(delegate != nil, tools: delegate == nil ? [] : (tools?.list.map(\.name) ?? []))
-        begin(model, host: host, speak: speak, delegate: delegate, tools: tools, helperModel: helperModel)
+        begin(model, host: host, speak: speak, delegate: delegate, tools: tools, helperModel: helperModel,
+              memory: memory, taskEnded: taskEnded)
         return await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
             if let outcome { c.resume(returning: outcome) } else { waiter = c }
         }
@@ -68,7 +70,8 @@ public final class MacLiveAgent {
     }
 
     private func begin(_ model: LiveModel, host: ScreenAgentHost, speak: Bool, delegate: MurmurDelegate?,
-                       tools: MurmurTools?, helperModel: String?) {
+                       tools: MurmurTools?, helperModel: String?, memory: String?,
+                       taskEnded: (@MainActor (String, String) async -> Void)?) {
         var env = SessionEnv()
         #if canImport(ImageIO)
         env.codec = ImageIOJPEGCodec()
@@ -120,13 +123,17 @@ public final class MacLiveAgent {
             end("Live mode couldn't start: \(error)")
             return
         }
+        // Each task, as it ends, goes to Murmur's own memory (what was asked, the pages it opened, what it found).
+        if let taskEnded {
+            session.onTaskEnd = { request, outcome in Task { @MainActor in await taskEnded(request, outcome) } }
+        }
         connection.local = { message in
             switch message {
             case .text(let text): inbox.push(.text(text))
             case .data(let data): inbox.push(.binary(data))
             }
         }
-        client.events = events(model, host: host)
+        client.events = events(model, host: host, memory: memory)
         self.client = client
         self.session = session
         self.inbox = inbox
@@ -138,10 +145,15 @@ public final class MacLiveAgent {
         client.start()
     }
 
-    private func events(_ model: LiveModel, host: ScreenAgentHost) -> SessionEvents {
+    private func events(_ model: LiveModel, host: ScreenAgentHost, memory: String?) -> SessionEvents {
         var e = SessionEvents()
         e.log = { line in host.log("live: \(line)") }
-        e.connected = { [weak self] _ in self?.client?.startLive(provider: model.spec) }
+        e.connected = { [weak self] _ in
+            // Murmur's memory first (what the user told it, what tasks found out, the last few requests): the brain
+            // keeps this session's earlier tasks for follow-ups only while it has some.
+            if let memory, !memory.isEmpty { self?.client?.setMemory(memory) }
+            self?.client?.startLive(provider: model.spec)
+        }
         e.disconnected = { [weak self] why in self?.finish("Live mode stopped: \(why)") }
         e.liveState = { [weak self] state in
             guard let self, self.client != nil else { return }

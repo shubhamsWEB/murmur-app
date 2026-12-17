@@ -133,6 +133,8 @@ public final class DictationController: ObservableObject {
     private var liveRunning: Bool { liveAgent.isRunning || sarvamLive.isRunning }
     /// The Live session's run, while one is up.
     private var liveTask: Task<Void, Never>?
+    /// The browser's pages when Live's last task ended (or Live began): what the next task opened is what's new.
+    private var livePages: [TaskMemory.Page] = []
     /// When Esc was last pressed during Live mode (Esc twice ends it).
     private var lastLiveEsc = Date.distantPast
     /// The standing test (`-debugTasks`): how its approvals are answered (nil outside it), and the answer shown.
@@ -2040,6 +2042,7 @@ extension DictationController {
         setLiveNoPrompts(true)
         liveTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            livePages = await Self.browserPages()
             // Murmur's tools too (open an app, find a file, the volume …): they run at once, not on the screen.
             let message = await liveAgent.run(model: model, key: { v in v == vendor ? Keychain.get(v) : nil },
                                               host: host, speak: speak,
@@ -2048,7 +2051,14 @@ extension DictationController {
                                                   return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
                                               }, tools: brainTools(for: ""),
                                               helperModel: model == .openai && RouterChoice.openai.hasKey
-                                                  ? OpenAIRouter.model : nil)
+                                                  ? OpenAIRouter.model : nil,
+                                              memory: Self.newBrainMemory(),
+                                              taskEnded: { [weak self] request, outcome in
+                                                  guard let self else { return }
+                                                  let before = livePages
+                                                  await rememberTask(request, before: before, answer: outcome)
+                                                  livePages = await Self.browserPages()
+                                              })
             liveTask = nil
             setLiveNoPrompts(false)
             log("live: ended\(message.map { ": \($0)" } ?? "")")
@@ -2339,10 +2349,13 @@ extension DictationController {
             log: { [weak self] line in self?.log(line) })
         // Sarvam-105B through Murmur Cloud takes the Murmur Cloud sign-in where a Sarvam key would go.
         let viaCloud = model.kind == .sarvam && model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString)
+        // The browser's pages now, to see afterwards what this task opened (and learn the user's own pages from it).
+        // Read alongside the brain's first model call, which comes long before its first step, so it adds no wait.
+        let pagesBefore = Task { @MainActor in self.newAgentBrainDryRun ? [] : await Self.browserPages() }
         let answer = await screenAgent.run(text, model: model, key: { vendor in
             if vendor == "sarvam", viaCloud { return MurmurCloud.token }
             return ["anthropic", "openai", "sarvam"].contains(vendor) ? Keychain.get(vendor) : nil
-        }, host: host, memory: Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
+        }, host: host, memory: viaCloud ? nil : Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
            delegate: { [weak self] request, shouldStop in
                guard let self else { return ("", "Murmur's agent isn't available") }
                return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
@@ -2350,6 +2363,7 @@ extension DictationController {
         log("command: new agent brain: \(answer.prefix(200))")
         hud.hide()
         testAnswer = answer
+        if !newAgentBrainDryRun { await rememberTask(text, before: await pagesBefore.value, answer: answer) }
         // In Live, only an answer is typed on screen: a problem (stopped, an error) or a bare "done" is a moment's line
         // under the orb, never a box.
         if liveBar.isVisible {
@@ -2445,8 +2459,37 @@ extension DictationController {
     /// Murmur's memory for the brain's memory slot: what you told Murmur and the patterns it noticed (the Memory
     /// page). The model is never Murmur Cloud here (see runOnNewAgentBrain), so memory may go with the request.
     static func newBrainMemory() -> String? {
-        let lines = (CommandMemory.toldFacts() + CommandMemory.learned()).map { "- \($0.text)" }
-        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+        var lines = (CommandMemory.toldFacts() + CommandMemory.learned()).map { "- \($0.text)" }
+        // Each Live request is its own brain run: what the last few did is how the next one follows on ("open my
+        // portfolio" after the one that found it on LinkedIn).
+        let recent = CommandMemory.recentTasks()
+        if !recent.isEmpty { lines.append("Earlier requests (oldest first):"); lines += recent.map { "- \($0)" } }
+        // Something, even with nothing kept yet: an empty memory means Memory is off, and the brain then forgets even
+        // this session's earlier tasks.
+        if lines.isEmpty { return CommandMemory.remembersCommands ? "- Nothing kept yet." : nil }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The pages open in the browser Murmur works in (all its windows), only if it's running (never launched for this).
+    static func browserPages() async -> [TaskMemory.Page] {
+        guard let browser = BrowserControl.target(), BrowserControl.running(browser.bundleID) != nil else { return [] }
+        return TaskMemory.pages(fromTabList: await BrowserControl.tabs(in: browser))
+    }
+
+    /// A finished brain or Live task: remembered as a command is (what was asked, the pages it opened, how it ended),
+    /// and what it showed about the user's own pages learned ("my portfolio" is the page it opened), so later
+    /// requests know without asking. Memory off: nothing.
+    func rememberTask(_ said: String, before: [TaskMemory.Page], answer: String) async {
+        guard CommandMemory.remembersCommands else { return }
+        let after = await Self.browserPages()
+        let seen = Set(before.map(\.url))
+        let opened = after.filter { !seen.contains($0.url) }
+        CommandMemory.recordTask(said: said, app: NSWorkspace.shared.frontmostApplication?.localizedName, pages: opened,
+                                 answer: LiveAnswerFilter.clean(answer))
+        for fact in TaskMemory.learned(said: said, before: before, after: after)
+        where CommandMemory.learn(subject: fact.subject, fact: fact.fact) {
+            log("memory: learned \(fact.subject) from what the task opened")
+        }
     }
 
     /// "https://api.sarvam.ai/v2/chat/completions" -> "https://api.sarvam.ai/v2" (the brain adds /chat/completions).
