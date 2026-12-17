@@ -419,11 +419,13 @@ impl Meeting {
     fn router(&self) -> ai::Router {
         let assistant = self.app.state::<Arc<Assistant>>();
         let chosen = self.settings().meeting_ai;
-        if chosen.trim().is_empty() {
-            assistant.router()
-        } else {
-            ai::for_provider(Provider::from_name(&chosen), &assistant.choices().ai)
+        let config = assistant.choices().ai;
+        // Meetings stay on this PC: never Murmur Cloud, even when commands use it.
+        let provider = if chosen.trim().is_empty() { config.provider } else { Provider::from_name(&chosen) };
+        if !provider.allowed_for_private_work() {
+            return ai::local(&config);
         }
+        if chosen.trim().is_empty() { assistant.router() } else { ai::for_provider(provider, &config) }
     }
 
     /// What the panel says answers come from.
@@ -542,6 +544,13 @@ impl Meeting {
             if speech != speech_choice {
                 state.problem = Some(format!("{} needs its API key: this meeting is transcribed by dictation's speech model.",
                                              if speech_choice == "sarvam" { "Sarvam" } else { "OpenAI" }));
+            }
+            // Dictation on Murmur Cloud: meetings use English on this PC instead, which has to be downloaded.
+            let dictation = self.app.state::<Dictation>().config().model;
+            if speech.is_empty() && dictation == crate::dictation::speech::Model::Sarvam && !cloud::has_key("sarvam")
+                && !crate::dictation::speech::default_folder(crate::dictation::speech::Model::English)
+                    .is_some_and(|folder| crate::dictation::speech::installed(crate::dictation::speech::Model::English, &folder)) {
+                state.problem = Some(crate::dictation::worker::NOT_ON_MURMUR_CLOUD.into());
             }
         }
         self.generation.fetch_add(1, Ordering::SeqCst);
@@ -836,13 +845,13 @@ impl Meeting {
                     return Ok(words);
                 }
             }
-            engine.words(&leveled.samples, piece.rate)
+            engine.words_for_meeting(&leveled.samples, piece.rate)
         };
         let result = match speech.as_str() {
             "sarvam" | "openai" => {
                 let cloud = if speech == "sarvam" {
                     let choice = self.app.state::<Dictation>().config().sarvam;
-                    ai::blocking(cloud::sarvam(&piece.samples, piece.rate, &choice))
+                    ai::blocking(cloud::sarvam(&piece.samples, piece.rate, &choice, false))
                 } else {
                     ai::blocking(cloud::openai(&piece.samples, piece.rate))
                 };
@@ -1571,7 +1580,13 @@ impl Meeting {
     pub fn snapshot(&self) -> Value {
         let settings = self.settings();
         let ai_name = self.ai_name();
-        let commands_ai = self.app.state::<Arc<Assistant>>().router().display(true);
+        let commands = self.app.state::<Arc<Assistant>>().router();
+        // Commands on Murmur Cloud: meetings use the model on this PC instead (`router`), and say so.
+        let commands_ai = if matches!(commands, ai::Router::Cloud { .. }) {
+            "the model on this PC, as meetings don't use Murmur Cloud".to_string()
+        } else {
+            commands.display(true)
+        };
         let state = self.state.lock().unwrap();
         json!({
             "running": state.running,

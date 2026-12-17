@@ -51,7 +51,7 @@ enum MessageIntent {
 
     private static let app = #"(whatsapp|slack|telegram|signal|imessage|messages|teams|discord)"#
     private static let boundary = #"(?:saying|that|to say|and say|asking|telling|to tell)"#
-    private static let name = #"([\p{L}][\p{L}' -]{0,50}?)"#
+    private static let name = #"([\p{L}][\p{L}\p{M}' -]{0,50}?)"#
 
     // Keep each form bounded by a message phrase. A broad “to <words>” matcher would risk treating message content
     // as a recipient, which is worse than leaving an uncommon phrasing to the normal tool flow. The forms that start
@@ -69,7 +69,7 @@ enum MessageIntent {
               recipient: 1, app: 2),
         // “Priya ko WhatsApp pe …”: one word, at the start. Longer, it took the word before the name as part of it
         // (“Abhi Priya ko …”); a full name here is left to the model.
-        .init(expression: #"^([\p{L}]+)\s+ko\s+"# + app + #"(?:\s+(?:pe|par|me|mein))?\b"#,
+        .init(expression: #"^([\p{L}\p{M}]+)\s+ko\s+"# + app + #"(?:\s+(?:pe|par|me|mein))?\b"#,
               recipient: 1, app: 2),
         // “WhatsApp pe Priya ko …”.
         .init(expression: #"\b"# + app + #"\s+(?:pe|par|me|mein)\s+"# + name + #"\s+ko\b"#,

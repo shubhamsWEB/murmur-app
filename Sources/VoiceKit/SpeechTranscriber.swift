@@ -127,6 +127,9 @@ public actor SpeechTranscriber {
     private var offline: ParakeetTranscriber?
     /// What happened with the last dictation's model, for the log ("Sarvam heard hi-IN", "offline: …").
     public private(set) var lastNote: String?
+    /// Something to tell you about the last dictation, in a line for the pill: Murmur Cloud couldn't take it (its
+    /// allowance is used up, it's offline…) and this Mac's English model typed it instead.
+    public private(set) var lastNotice: String?
 
     /// English or other languages on Parakeet Ultra, for the update from v2 or v3 (it downloads while the old one
     /// keeps working).
@@ -151,7 +154,8 @@ public actor SpeechTranscriber {
         case .hinglishApex:
             parakeet = nil; whisper = model.whisperSource.map(WhisperTranscriber.init(source:)); sarvam = nil
         case .sarvam:
-            parakeet = nil; whisper = nil; sarvam = SarvamTranscriber()
+            // Dictation's: your own Sarvam key, or Murmur Cloud's free plan without one.
+            parakeet = nil; whisper = nil; sarvam = SarvamTranscriber(cloud: true)
         }
     }
 
@@ -159,7 +163,7 @@ public actor SpeechTranscriber {
         get async {
             if let parakeet { return await parakeet.isReady }
             if let whisper { return await whisper.isReady }
-            if sarvam != nil { return SarvamTranscriber.hasKey }
+            if sarvam != nil { return SarvamTranscriber.hasAccess(cloud: true) }
             return false
         }
     }
@@ -167,7 +171,7 @@ public actor SpeechTranscriber {
     public func prepare(progress: (@Sendable (Double, Bool) -> Void)? = nil) async throws {
         if let parakeet { try await parakeet.prepare(progress: progress) }
         if let whisper { try await whisper.prepare(progress: progress) }
-        if sarvam != nil, !SarvamTranscriber.hasKey { throw SarvamTranscriber.Failure.noKey }
+        if sarvam != nil, !SarvamTranscriber.hasAccess(cloud: true) { throw SarvamTranscriber.Failure.noKey }
     }
 
     /// Timings of the last transcription, for the log (Whisper only).
@@ -179,6 +183,7 @@ public actor SpeechTranscriber {
     /// the audio (off only to compare with how it was).
     public func transcribe(_ samples: [Float], vocabulary: [String] = [], pad: Bool = true) async throws -> String {
         lastNote = nil
+        lastNotice = nil
         if let parakeet {
             let text = try await parakeet.transcribe(samples, vocabulary: vocabulary, pad: pad)
             let cuts = await parakeet.lastCuts
@@ -200,6 +205,16 @@ public actor SpeechTranscriber {
                 guard let offline else { throw SarvamTranscriber.Failure.unreachable }
                 try await offline.prepare(progress: nil)
                 lastNote = "Sarvam unreachable: transcribed on this Mac (English)"
+                return try await offline.transcribe(samples, pad: pad)
+            } catch SarvamTranscriber.Failure.cloud(let problem)
+                        where problem.fallsBackToThisMac && ParakeetTranscriber.isDownloaded(.english) {
+                // Murmur Cloud can't take it (the allowance, today's limit, offline, signed out): English on this Mac
+                // rather than losing what was said, and the pill says why.
+                if offline == nil { offline = ParakeetTranscriber(model: .english) }
+                guard let offline else { throw SarvamTranscriber.Failure.cloud(problem) }
+                try await offline.prepare(progress: nil)
+                lastNote = "Murmur Cloud: \(problem.kind.rawValue); transcribed on this Mac (English)"
+                lastNotice = problem.brief + " · typed on this Mac"
                 return try await offline.transcribe(samples, pad: pad)
             }
         }

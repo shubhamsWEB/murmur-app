@@ -1,0 +1,257 @@
+{
+ "module": "starling.telemetry",
+ "events": [
+  {
+   "t": 0.0,
+   "type": "start",
+   "fields": [],
+   "line": "{\"t\": 0.0, \"type\": \"start\"}"
+  },
+  {
+   "t": 1.23456789,
+   "type": "turn",
+   "fields": [
+    [
+     "n",
+     1
+    ],
+    [
+     "text",
+     "typed secret"
+    ],
+    [
+     "ok",
+     true
+    ],
+    [
+     "none",
+     null
+    ]
+   ],
+   "line": "{\"t\": 1.2346, \"type\": \"turn\", \"n\": 1, \"text\": \"typed secret\", \"ok\": true, \"none\": null}"
+  },
+  {
+   "t": 2.00005,
+   "type": "frame",
+   "fields": [
+    [
+     "w",
+     1280
+    ],
+    [
+     "h",
+     831
+    ],
+    [
+     "diff",
+     1.5
+    ],
+    [
+     "label",
+     "screen 1 of 2 (cursor here)"
+    ]
+   ],
+   "line": "{\"t\": 2.0, \"type\": \"frame\", \"w\": 1280, \"h\": 831, \"diff\": 1.5, \"label\": \"screen 1 of 2 (cursor here)\"}"
+  },
+  {
+   "t": 3.5,
+   "type": "unicode",
+   "fields": [
+    [
+     "text",
+     "é 😀   \u0001 \"q\" \\"
+    ]
+   ],
+   "line": "{\"t\": 3.5, \"type\": \"unicode\", \"text\": \"\\u00e9 \\ud83d\\ude00 \\u2028 \\u0001 \\\"q\\\" \\\\\"}"
+  },
+  {
+   "t": 4.0,
+   "type": "nested",
+   "fields": [
+    [
+     "cmd",
+     {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 2
+      }
+     }
+    ],
+    [
+     "list",
+     [
+      1,
+      2.0,
+      "x",
+      [],
+      {}
+     ]
+    ]
+   ],
+   "line": "{\"t\": 4.0, \"type\": \"nested\", \"cmd\": {\"verb\": \"click\", \"args\": {\"x\": 1, \"y\": 2}}, \"list\": [1, 2.0, \"x\", [], {}]}"
+  },
+  {
+   "t": 5.12345,
+   "type": "override",
+   "fields": [
+    [
+     "t",
+     99
+    ],
+    [
+     "type",
+     "other"
+    ]
+   ],
+   "line": "{\"t\": 99, \"type\": \"other\"}"
+  },
+  {
+   "t": 1e-05,
+   "type": "tiny",
+   "fields": [
+    [
+     "nan",
+     "nan"
+    ],
+    [
+     "inf",
+     "inf"
+    ],
+    [
+     "big",
+     12345678901234567890
+    ]
+   ],
+   "line": "{\"t\": 0.0, \"type\": \"tiny\", \"nan\": NaN, \"inf\": Infinity, \"big\": 12345678901234567890}"
+  },
+  {
+   "t": 123456.78915,
+   "type": "long",
+   "fields": [
+    [
+     "x",
+     "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    ]
+   ],
+   "line": "{\"t\": 123456.7891, \"type\": \"long\", \"x\": \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}"
+  }
+ ],
+ "read_run": [
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274223a20312e302c202274797065223a202262222c202278223a20317d0a",
+   "records": [
+    "{\"t\": 0.0, \"type\": \"a\"}",
+    "{\"t\": 1.0, \"type\": \"b\", \"x\": 1}"
+   ]
+  },
+  {
+   "hex": "efbbbf7b2274223a20302e302c202274797065223a202261227d0a",
+   "records": [
+    "{\"t\": 0.0, \"type\": \"a\"}"
+   ]
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0aefbbbf7b2274797065223a202262227d0a",
+   "error": "line 2: invalid JSON record",
+   "unterminated": false
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274223a20312e302c202274797065223a20226222",
+   "error": "line 2: invalid JSON record",
+   "unterminated": true
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274223a20312e302c202274797065223a202262227d",
+   "records": [
+    "{\"t\": 0.0, \"type\": \"a\"}",
+    "{\"t\": 1.0, \"type\": \"b\"}"
+   ]
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274657874223a2022c3",
+   "error": "line 2: invalid UTF-8",
+   "unterminated": true
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274657874223a2022ff227d0a",
+   "error": "line 2: invalid UTF-8",
+   "unterminated": false
+  },
+  {
+   "hex": "7b2274223a20302e302c202274797065223a202261227d0a7b2274657874223a2022c3227d0a",
+   "error": "line 2: invalid UTF-8",
+   "unterminated": false
+  },
+  {
+   "hex": "0a0a20200a7b2274797065223a202261227d0a0d0a090a",
+   "records": [
+    "{\"type\": \"a\"}"
+   ]
+  },
+  {
+   "hex": "7b2274797065223a20317d0a",
+   "error": "line 1: expected an event object with a string type",
+   "unterminated": false
+  },
+  {
+   "hex": "5b312c20325d0a",
+   "error": "line 1: expected an event object with a string type",
+   "unterminated": false
+  },
+  {
+   "hex": "2278220a",
+   "error": "line 1: expected an event object with a string type",
+   "unterminated": false
+  },
+  {
+   "hex": "7b226e6f223a202274797065227d0a",
+   "error": "line 1: expected an event object with a string type",
+   "unterminated": false
+  },
+  {
+   "hex": "6e6f74206a736f6e0a",
+   "error": "line 1: invalid JSON record",
+   "unterminated": false
+  },
+  {
+   "hex": "7b2274797065223a202261227d20747261696c696e670a",
+   "error": "line 1: invalid JSON record",
+   "unterminated": false
+  },
+  {
+   "hex": "",
+   "records": []
+  },
+  {
+   "hex": "efbbbf",
+   "records": []
+  },
+  {
+   "hex": "7b2274797065223a202261222c202274797065223a202262227d0a",
+   "records": [
+    "{\"type\": \"b\"}"
+   ]
+  },
+  {
+   "hex": "7b2274797065223a202261227d0d0a7b2274797065223a202262227d0d0a",
+   "records": [
+    "{\"type\": \"a\"}",
+    "{\"type\": \"b\"}"
+   ]
+  },
+  {
+   "hex": "7b2274797065223a20225c7530306539222c202276223a204e614e7d0a",
+   "records": [
+    "{\"type\": \"\\u00e9\", \"v\": NaN}"
+   ]
+  },
+  {
+   "hex": "7b2274797065223a202261227d0a0b0a7b2274797065223a202263227d",
+   "records": [
+    "{\"type\": \"a\"}",
+    "{\"type\": \"c\"}"
+   ]
+  }
+ ]
+}

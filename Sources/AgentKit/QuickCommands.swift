@@ -43,6 +43,9 @@ public enum QuickCommands {
         "stackoverflow": "https://stackoverflow.com", "hacker news": "https://news.ycombinator.com",
         "spotify": "https://open.spotify.com", "notion": "https://www.notion.so", "figma": "https://www.figma.com",
         "outlook": "https://outlook.live.com", "youtube music": "https://music.youtube.com",
+        // Groww: speech-to-text writes it "grow" or "grow.com" (17 Dec).
+        "groww": "https://groww.in", "grow": "https://groww.in", "zerodha": "https://kite.zerodha.com",
+        "kite": "https://kite.zerodha.com",
     ]
     static let sitePattern = sites.keys.sorted { $0.count > $1.count }
         .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
@@ -51,6 +54,24 @@ public enum QuickCommands {
     static let aboutTheOpenOne = #"\b(is|are|was|you|can|it|scroll|read|summari[sz]e|summary|explain|on screen|open in|opened)\b"#
 
     private static let rules: [(String, (Match) -> Action?)] = [
+        // "in the second window open youtube", "now in the top right window open instagram": a site in one of the
+        // windows Murmur tiled, in one step. Only a site it knows or an address; "my portfolio" goes to the model.
+        (#"^(?:(?:now|and|then|also|ok|okay|no|sorry)[, ]+)*(?:in|on) (?:the )?(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th|last|final|top left|top right|bottom left|bottom right|left|right)(?: \w+)? windows?[,]?(?: that is the \w+ windows?[,]?)? (?:open|load|show|go to|put) (.+?)$"#, { m in
+            guard WindowLayout.siteURL(m[2]) != nil else { return nil }
+            return Action(tool: "open_in_window", arguments: ["request": "\(m[1]) \(m[2])"]) }),
+        (#"^(?:(?:now|and|then|also)[, ]+)*(?:open|load|show|go to|put) (.+?) (?:in|on) (?:the )?(first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th|last|final|top left|top right|bottom left|bottom right|left|right)(?: \w+)? windows?$"#, { m in
+            guard WindowLayout.siteURL(m[1]) != nil else { return nil }
+            return Action(tool: "open_in_window", arguments: ["request": "\(m[2]) \(m[1])"]) }),
+        // "open four chrome tabs in the same screen", "4 chrome windows side by side", "split the screen between 2
+        // safari windows": windows tiled on one screen (never tabs in one window). First, before "open <app>".
+        (#"^(?:.*?\b(?:open|arrange|tile|put|show|split(?: the screen)?(?: between| into)?)\s+)?(?:me\s+)?(?:all\s+)?(?:the\s+)?(\d{1,2}|two|three|four|five|six|seven|eight|nine|do|teen|char|chaar|paanch)\s+(?:new\s+)?(?:(.+?)\s+)?(?:windows?|tabs?)\b(?:\s+(?:in|on|into)\s+(?:the\s+)?(?:same|one|single|a single|one single)\s+(?:screen|window|view|display|desktop|page|frame)|\s+side by side|\s+(?:in\s+)?(?:a\s+)?(?:grid|split(?:\s+(?:screen|view))?)|\s+(?:split|tiled?)|\s+together|\s+ek saath|\s+(?:ek|same)\s+(?:hi\s+)?(?:screen|window|view)\s*(?:pe|par|mein|me)?)(?:\s+(?:in|on|of|for)\s+(.+?))?\s*$"#, { m in
+            // The app before "tabs" ("4 chrome tabs"), after ("… in chrome"), or none: the app in front.
+            let app = !m[2].isEmpty ? m[2] : m[3]
+            return Action(tool: "arrange_windows", arguments: ["windows": "\(m[1]) \(app)".trimmingCharacters(in: .whitespaces)]) }),
+        // "open 4 new chrome windows", "open three safari windows": several windows of an app, laid out to be seen
+        // (never one window, never tabs).
+        (#"^(?:please\s+)?(?:open|launch|create|make)\s+(?:me\s+)?(2|3|4|5|6|two|three|four|five|six|do|teen|char|chaar)\s+(?:new\s+)?(.+?)\s+windows$"#, { m in
+            Action(tool: "arrange_windows", arguments: ["windows": "\(m[1]) \(m[2])"]) }),
         // "check for updates on my macbook", "update my mac", "is there a macos update"
         (#"^(?:check|look|search)(?: for)? (?:any |new |the )?(?:software |system |macos |mac ?os |mac )?updates?(?: (?:on|for) (?:my |the |this )?(?:mac|macbook|laptop|computer|system))?$|^(?:update|upgrade) (?:my |the |this )?(?:mac|macbook|macos|mac os|laptop|computer|system)$|^(?:is there|are there) (?:a |an |any )?(?:software |system |macos |mac )?updates?.*$"#, { _ in
             Action(tool: "open_settings", arguments: ["pane": "software update"]) }),
@@ -230,6 +251,12 @@ public enum QuickCommands {
         // difference", "find three alternatives, compare them and save it in notes": a later step the quick path
         // can't do. It would do the first part (a search) and drop the rest, so the agent does the whole request.
         if parts.contains(where: hasLaterStep) { return nil }
+        // "find my resume and open it", "search for the invoice and send that": a later part that points back at what
+        // an earlier one found. Alone it read as "open it" → iTerm (17 Dec); the agent does the whole request.
+        if parts.count > 1, parts.dropFirst().contains(where: {
+            $0.range(of: #"^\S+\s+(?:it|that|this|them|those|these|the file|the one|one of them)(?:\s|$)"#,
+                     options: .regularExpression) != nil
+        }) { return nil }
         var actions: [Action] = []
         for part in parts {
             guard let action = parse(part) else { return nil }
@@ -259,6 +286,15 @@ public enum QuickCommands {
                 guard let regex = try? NSRegularExpression(pattern: pattern),
                       let result = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
                       let action = make(Match(text: text, result: result)) else { continue }
+                // "in the first window open youtube in chrome": the window says where already.
+                if action.tool == "open_in_window" { return action }
+                // "open 4 tabs on the same screen in chrome": the browser is the app whose windows are tiled.
+                if action.tool == "arrange_windows" {
+                    let asked = WindowLayout.parse(action.arguments["windows"] ?? "")
+                    let app = asked.app.isEmpty ? (browser.isEmpty ? "Google Chrome" : browser) : asked.app
+                    let windows = "\(asked.count.map(String.init) ?? "") \(app)".trimmingCharacters(in: .whitespaces)
+                    return Action(tool: "arrange_windows", arguments: ["windows": windows])
+                }
                 // "search flights on chrome": with a browser named, a search means the web.
                 if action.tool == "search_files", let query = action.arguments["query"] {
                     var arguments = ["query": query]

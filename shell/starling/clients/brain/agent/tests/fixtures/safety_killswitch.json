@@ -1,0 +1,279 @@
+{
+ "module": "starling.safety.killswitch",
+ "default_window_s": 1.0,
+ "cases": [
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 10.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 10.9,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 10.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 11.0,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 10.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 11.0000001,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 1.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 2.5,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 3.2,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 5.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 4.9,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 5.5,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 5.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 5.0,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 0.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 0.5,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    },
+    {
+     "esc": 0.6,
+     "out": false,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    },
+    {
+     "esc": 0.7,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 0.25,
+   "steps": [
+    {
+     "esc": 0.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 0.3,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 0.5,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    },
+    {
+     "esc": 0.55,
+     "out": false,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 0.0,
+   "steps": [
+    {
+     "esc": 1.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": 1.0,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    },
+    {
+     "esc": 2.0,
+     "out": false,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 2.0,
+   "steps": [
+    {
+     "esc": -3.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "esc": -1.0,
+     "out": true,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    },
+    {
+     "esc": 100.0,
+     "out": false,
+     "stopped": true,
+     "reason": "Esc pressed twice"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "trigger": "first",
+     "stopped": true,
+     "reason": "first"
+    },
+    {
+     "esc": 0.0,
+     "out": false,
+     "stopped": true,
+     "reason": "first"
+    },
+    {
+     "esc": 0.1,
+     "out": true,
+     "stopped": true,
+     "reason": "first"
+    },
+    {
+     "trigger": "second",
+     "stopped": true,
+     "reason": "first"
+    }
+   ]
+  },
+  {
+   "window_s": 1.0,
+   "steps": [
+    {
+     "esc": 0.0,
+     "out": false,
+     "stopped": false,
+     "reason": null
+    },
+    {
+     "trigger": "stop",
+     "stopped": true,
+     "reason": "stop"
+    },
+    {
+     "esc": 0.5,
+     "out": true,
+     "stopped": true,
+     "reason": "stop"
+    },
+    {
+     "esc": 0.6,
+     "out": false,
+     "stopped": true,
+     "reason": "stop"
+    }
+   ]
+  }
+ ]
+}

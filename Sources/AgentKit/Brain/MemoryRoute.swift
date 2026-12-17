@@ -91,6 +91,11 @@ public enum MemoryRoute: Equatable, Sendable {
         let files = [" file ", " files ", " pdf ", " doc ", " document ", " folder ", " photo ", " photos ", " picture ",
                      " pictures ", " video ", " videos ", " screenshot ", " resume ", " invoice ", " spreadsheet "]
         if files.contains(where: text.contains), !mentionsMemory { return nil }
+        // "What's on my calendar today?", "any reminders tomorrow?": the calendar and Reminders answer that (the
+        // agent's calendar_events and reminders_list), not what Murmur saw. Memory said it had no calendar (17 Dec).
+        let calendarWords = [" calendar ", " agenda ", " schedule ", " appointment ", " appointments ", " reminder ",
+                             " reminders "]
+        if !mentionsMemory, calendarWords.contains(where: text.contains) { return nil }
         return .question
     }
 

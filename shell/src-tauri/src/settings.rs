@@ -68,6 +68,10 @@ pub struct Settings {
     /// commands told apart from dictation without Shift (on unless turned off). The keys themselves are in Windows'
     /// Credential Manager, not here.
     pub ai_provider: String,
+    /// What Murmur Cloud replaced, to go back to when it's turned off or signed out of: the commands' model and the
+    /// speech model ("" for none).
+    pub cloud_previous_provider: String,
+    pub cloud_previous_speech: String,
     pub local_model: String,
     pub anthropic_model: String,
     pub openai_model: String,
@@ -83,6 +87,15 @@ pub struct Settings {
     pub detect_commands_off: bool,
     /// Commands don't learn from their mistakes (they do unless this is turned on).
     pub learn_off: bool,
+    /// Every command goes to the new agent brain (screen_agent.rs): on unless this is turned on (Murmur's own agent).
+    pub new_agent_brain_off: bool,
+    /// Live mode (screen_agent.rs `run_live`): the dictation key with Alt starts a realtime voice session that acts
+    /// while you talk, instead of a command; off by default. Its model ("openai", "gemini", "qwen"; "" for Gemini
+    /// Live) and whether the model's voice is asked for. The keys are in the Credential Manager ("Murmur/gemini",
+    /// "Murmur/dashscope"; OpenAI's is the commands' "Murmur/openai").
+    pub live_mode: bool,
+    pub live_model: String,
+    pub live_speaks: bool,
     /// Murmur's windows show in screen sharing and recordings (they're left out unless this is turned on).
     pub show_in_sharing: bool,
     /// Meeting notes (meeting/mod.rs): offering them when a meeting app turns on the microphone (on unless turned off),
@@ -113,6 +126,9 @@ impl Settings {
             floating_button: !self.floating_button_off,
             keep_history: !self.history_off,
             keep_recordings: self.keep_recordings,
+            live_mode: self.live_mode,
+            live_model: crate::screen_agent::LiveModel::from_name(&self.live_model),
+            live_speaks: self.live_speaks,
             sarvam: crate::dictation::cloud::Sarvam {
                 output: crate::dictation::cloud::Output::from_name(&self.sarvam_output),
                 language: if self.sarvam_language == "unknown" { String::new() } else { self.sarvam_language.clone() },
@@ -139,6 +155,7 @@ impl Settings {
             styles: self.cleanup_styles.clone(),
             detect: !self.detect_commands_off,
             learn: !self.learn_off,
+            new_brain: !self.new_agent_brain_off,
         }
     }
 }

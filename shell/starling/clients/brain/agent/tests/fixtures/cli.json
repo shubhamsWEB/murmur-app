@@ -1,0 +1,754 @@
+{
+ "apply_key_envs": [
+  [
+   [],
+   {
+    "anthropic": [
+     "ANTHROPIC_API_KEY",
+     "CLAUDE_API_KEY"
+    ],
+    "dashscope": [
+     "DASHSCOPE_API_KEY"
+    ],
+    "deepgram": [
+     "DEEPGRAM_API_KEY"
+    ],
+    "deepseek": [
+     "DEEPSEEK_API_KEY"
+    ],
+    "dexter": [
+     "STARLING_DEXTER_KEY"
+    ],
+    "gemini": [
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY"
+    ],
+    "openai": [
+     "OPENAI_API_KEY"
+    ],
+    "openai-compatible": [
+     "OPENAI_COMPATIBLE_API_KEY"
+    ],
+    "openrouter": [
+     "OPENROUTER_API_KEY"
+    ],
+    "typesafe": [
+     "TYPESAFE_API_KEY"
+    ],
+    "vercel": [
+     "AI_GATEWAY_API_KEY"
+    ]
+   }
+  ],
+  [
+   [
+    "openai=MY_KEY"
+   ],
+   {
+    "anthropic": [
+     "ANTHROPIC_API_KEY",
+     "CLAUDE_API_KEY"
+    ],
+    "dashscope": [
+     "DASHSCOPE_API_KEY"
+    ],
+    "deepgram": [
+     "DEEPGRAM_API_KEY"
+    ],
+    "deepseek": [
+     "DEEPSEEK_API_KEY"
+    ],
+    "dexter": [
+     "STARLING_DEXTER_KEY"
+    ],
+    "gemini": [
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY"
+    ],
+    "openai": [
+     "MY_KEY",
+     "OPENAI_API_KEY"
+    ],
+    "openai-compatible": [
+     "OPENAI_COMPATIBLE_API_KEY"
+    ],
+    "openrouter": [
+     "OPENROUTER_API_KEY"
+    ],
+    "typesafe": [
+     "TYPESAFE_API_KEY"
+    ],
+    "vercel": [
+     "AI_GATEWAY_API_KEY"
+    ]
+   }
+  ],
+  [
+   [
+    " OpenAI = MY_KEY "
+   ],
+   {
+    "anthropic": [
+     "ANTHROPIC_API_KEY",
+     "CLAUDE_API_KEY"
+    ],
+    "dashscope": [
+     "DASHSCOPE_API_KEY"
+    ],
+    "deepgram": [
+     "DEEPGRAM_API_KEY"
+    ],
+    "deepseek": [
+     "DEEPSEEK_API_KEY"
+    ],
+    "dexter": [
+     "STARLING_DEXTER_KEY"
+    ],
+    "gemini": [
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY"
+    ],
+    "openai": [
+     "MY_KEY",
+     "OPENAI_API_KEY"
+    ],
+    "openai-compatible": [
+     "OPENAI_COMPATIBLE_API_KEY"
+    ],
+    "openrouter": [
+     "OPENROUTER_API_KEY"
+    ],
+    "typesafe": [
+     "TYPESAFE_API_KEY"
+    ],
+    "vercel": [
+     "AI_GATEWAY_API_KEY"
+    ]
+   }
+  ],
+  [
+   [
+    "openai"
+   ],
+   {
+    "exit": "--key-env expects VENDOR=ENV_NAME, got 'openai'"
+   }
+  ],
+  [
+   [
+    "openai="
+   ],
+   {
+    "exit": "--key-env expects VENDOR=ENV_NAME, got 'openai='"
+   }
+  ],
+  [
+   [
+    "=X"
+   ],
+   {
+    "": [
+     "X"
+    ],
+    "anthropic": [
+     "ANTHROPIC_API_KEY",
+     "CLAUDE_API_KEY"
+    ],
+    "dashscope": [
+     "DASHSCOPE_API_KEY"
+    ],
+    "deepgram": [
+     "DEEPGRAM_API_KEY"
+    ],
+    "deepseek": [
+     "DEEPSEEK_API_KEY"
+    ],
+    "dexter": [
+     "STARLING_DEXTER_KEY"
+    ],
+    "gemini": [
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY"
+    ],
+    "openai": [
+     "OPENAI_API_KEY"
+    ],
+    "openai-compatible": [
+     "OPENAI_COMPATIBLE_API_KEY"
+    ],
+    "openrouter": [
+     "OPENROUTER_API_KEY"
+    ],
+    "typesafe": [
+     "TYPESAFE_API_KEY"
+    ],
+    "vercel": [
+     "AI_GATEWAY_API_KEY"
+    ]
+   }
+  ],
+  [
+   [
+    "a=b=c"
+   ],
+   {
+    "a": [
+     "b=c"
+    ],
+    "anthropic": [
+     "ANTHROPIC_API_KEY",
+     "CLAUDE_API_KEY"
+    ],
+    "dashscope": [
+     "DASHSCOPE_API_KEY"
+    ],
+    "deepgram": [
+     "DEEPGRAM_API_KEY"
+    ],
+    "deepseek": [
+     "DEEPSEEK_API_KEY"
+    ],
+    "dexter": [
+     "STARLING_DEXTER_KEY"
+    ],
+    "gemini": [
+     "GEMINI_API_KEY",
+     "GOOGLE_API_KEY"
+    ],
+    "openai": [
+     "OPENAI_API_KEY"
+    ],
+    "openai-compatible": [
+     "OPENAI_COMPATIBLE_API_KEY"
+    ],
+    "openrouter": [
+     "OPENROUTER_API_KEY"
+    ],
+    "typesafe": [
+     "TYPESAFE_API_KEY"
+    ],
+    "vercel": [
+     "AI_GATEWAY_API_KEY"
+    ]
+   }
+  ]
+ ],
+ "vendor_has_key": [
+  [
+   {},
+   "openai:gpt",
+   false
+  ],
+  [
+   {},
+   "fake:demo",
+   true
+  ],
+  [
+   {},
+   "deepseek:x",
+   false
+  ],
+  [
+   {},
+   "structured:openai:x",
+   false
+  ],
+  [
+   {},
+   "jev:openrouter:a",
+   false
+  ],
+  [
+   {},
+   "ollama:l",
+   true
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "openai:gpt",
+   true
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "fake:demo",
+   true
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "deepseek:x",
+   false
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "structured:openai:x",
+   true
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "jev:openrouter:a",
+   false
+  ],
+  [
+   {
+    "OPENAI_API_KEY": "sk-1"
+   },
+   "ollama:l",
+   true
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "openai:gpt",
+   false
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "fake:demo",
+   true
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "deepseek:x",
+   true
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "structured:openai:x",
+   false
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "jev:openrouter:a",
+   false
+  ],
+  [
+   {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "ollama:l",
+   true
+  ]
+ ],
+ "serve_notes": [
+  {
+   "fields": {},
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model openrouter:google/gemini-3.1-flash-lite needs OPENROUTER_API_KEY, which is not set: tasks will fail until you export OPENROUTER_API_KEY=... before starting this brain, or pick another model. Keys saved in Starling.app reach only the brain the app starts"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "openai:gpt-6",
+    "decider": "openai-decisions:x"
+   },
+   "env": {
+    "OPENAI_API_KEY": "sk"
+   },
+   "notes": [
+    "model openai:gpt-6 uses OPENAI_API_KEY, from this environment"
+   ],
+   "decider": "openai-decisions:x",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "openai:gpt-6",
+    "decider": "openai-decisions:x"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai-decisions:x has no key, using the offline 'local' checker",
+    "model openai:gpt-6 needs OPENAI_API_KEY, which is not set: tasks will fail until you export OPENAI_API_KEY=... before starting this brain, or pick another model. Keys saved in Starling.app reach only the brain the app starts"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "openai:gpt-6"
+   },
+   "env": {
+    "STARLING_APP_KEYS": "OPENAI_API_KEY"
+   },
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model openai:gpt-6 needs OPENAI_API_KEY, which is not saved in Starling.app: tasks will fail until you paste it in Settings > Models or pick another model"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "openai:gpt-6"
+   },
+   "env": {
+    "OPENAI_API_KEY": "sk",
+    "STARLING_APP_KEYS": "OPENAI_API_KEY,X"
+   },
+   "notes": [
+    "model openai:gpt-6 uses OPENAI_API_KEY, from Starling.app (Keychain)"
+   ],
+   "decider": "openai:gpt-6-luna",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "openai:gpt-6"
+   },
+   "env": {
+    "OPENAI_API_KEY": "sk",
+    "STARLING_APP_KEYS": ""
+   },
+   "notes": [
+    "model openai:gpt-6 uses OPENAI_API_KEY, from this environment"
+   ],
+   "decider": "openai:gpt-6-luna",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "deepseek:deepseek-flash",
+    "stt": "openai:whisper"
+   },
+   "env": {
+    "DEEPSEEK_API_KEY": "d"
+   },
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "speech-to-text openai:whisper has no key, using deepseek:asr",
+    "model deepseek:deepseek-flash uses DEEPSEEK_API_KEY, from this environment"
+   ],
+   "decider": "local",
+   "stt": "deepseek:asr"
+  },
+  {
+   "fields": {
+    "provider": "deepseek:deepseek-flash",
+    "stt": "openai:whisper"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model deepseek:deepseek-flash needs DEEPSEEK_API_KEY, which is not set: tasks will fail until you export DEEPSEEK_API_KEY=... before starting this brain, or pick another model. Keys saved in Starling.app reach only the brain the app starts"
+   ],
+   "decider": "local",
+   "stt": "openai:whisper"
+  },
+  {
+   "fields": {
+    "provider": "anthropic:claude",
+    "stt": "openai:whisper"
+   },
+   "env": {
+    "ANTHROPIC_API_KEY": "a"
+   },
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model anthropic:claude uses ANTHROPIC_API_KEY, from this environment"
+   ],
+   "decider": "local",
+   "stt": "openai:whisper"
+  },
+  {
+   "fields": {
+    "provider": "fake:demo",
+    "stt": "whisper-local"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "speech-to-text whisper-local at http://127.0.0.1:8178/v1: audio stays on this Mac"
+   ],
+   "decider": "local",
+   "stt": "whisper-local"
+  },
+  {
+   "fields": {
+    "provider": "fake:demo",
+    "stt": "whisper-local"
+   },
+   "env": {
+    "STARLING_WHISPER_LOCAL_BASE_URL": "http://10.0.0.2:9/v1"
+   },
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "speech-to-text whisper-local is refused: local speech-to-text must listen on 127.0.0.1 (this Mac only), got host '10.0.0.2'"
+   ],
+   "decider": "local",
+   "stt": "whisper-local"
+  },
+  {
+   "fields": {
+    "provider": "fake:demo",
+    "stt": "whisper-local"
+   },
+   "env": {
+    "STARLING_WHISPER_LOCAL_BASE_URL": "http://[::1]:8/v1/"
+   },
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "speech-to-text whisper-local at http://[::1]:8/v1: audio stays on this Mac"
+   ],
+   "decider": "local",
+   "stt": "whisper-local"
+  },
+  {
+   "fields": {
+    "provider": "fake:demo",
+    "stt_language": "es"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "spoken language: Spanish (es)"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "fake:demo",
+    "stt_language": "sw"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "spoken language: sw (sw)"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "vercel:x"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model vercel:x needs AI_GATEWAY_API_KEY, which is not set: tasks will fail until you export AI_GATEWAY_API_KEY=... before starting this brain, or pick another model. Keys saved in Starling.app reach only the brain the app starts"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  },
+  {
+   "fields": {
+    "provider": "qwen:x"
+   },
+   "env": {},
+   "notes": [
+    "safety checker openai:gpt-6-luna has no key, using the offline 'local' checker",
+    "model qwen:x needs a dashscope key, which is not set: tasks will fail until you export a dashscope key=... before starting this brain, or pick another model. Keys saved in Starling.app reach only the brain the app starts"
+   ],
+   "decider": "local",
+   "stt": "openai:gpt-4o-mini-transcribe"
+  }
+ ],
+ "language": [
+  [
+   null,
+   "",
+   ""
+  ],
+  [
+   "",
+   "",
+   ""
+  ],
+  [
+   "auto",
+   "",
+   ""
+  ],
+  [
+   "detect",
+   "",
+   ""
+  ],
+  [
+   "ES",
+   "es",
+   "Spanish"
+  ],
+  [
+   "pt-BR",
+   "pt",
+   "Portuguese"
+  ],
+  [
+   "pt_BR",
+   "pt",
+   "Portuguese"
+  ],
+  [
+   " zh-hant ",
+   "zh",
+   "Chinese"
+  ],
+  [
+   "eng",
+   "eng",
+   "eng"
+  ],
+  [
+   "e",
+   {
+    "error": "ValueError",
+    "message": "unknown language 'e': use an ISO 639-1 code such as es, fr or pt-BR, or auto"
+   }
+  ],
+  [
+   "english",
+   {
+    "error": "ValueError",
+    "message": "unknown language 'english': use an ISO 639-1 code such as es, fr or pt-BR, or auto"
+   }
+  ],
+  [
+   "es1",
+   {
+    "error": "ValueError",
+    "message": "unknown language 'es1': use an ISO 639-1 code such as es, fr or pt-BR, or auto"
+   }
+  ],
+  [
+   "x-y",
+   {
+    "error": "ValueError",
+    "message": "unknown language 'x-y': use an ISO 639-1 code such as es, fr or pt-BR, or auto"
+   }
+  ]
+ ],
+ "loopback_url": [
+  [
+   "http://127.0.0.1:8080/v1",
+   "http://127.0.0.1:8080/v1"
+  ],
+  [
+   "http://127.0.0.1:8080/v1/",
+   "http://127.0.0.1:8080/v1"
+  ],
+  [
+   "https://127.9.9.9/v1",
+   "https://127.9.9.9/v1"
+  ],
+  [
+   "http://[::1]:9/x/",
+   "http://[::1]:9/x"
+  ],
+  [
+   "http://localhost:8080/v1",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text must listen on 127.0.0.1 (this Mac only), got host 'localhost'"
+   }
+  ],
+  [
+   "ftp://127.0.0.1/v1",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text URL must be http://127.0.0.1:PORT/v1, got 'ftp://127.0.0.1/v1'"
+   }
+  ],
+  [
+   "http://user:pw@127.0.0.1:1/v1",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text URL must not carry a user name or password"
+   }
+  ],
+  [
+   "http:///v1",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text URL must be http://127.0.0.1:PORT/v1, got 'http:///v1'"
+   }
+  ],
+  [
+   "http://10.0.0.1/v1",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text must listen on 127.0.0.1 (this Mac only), got host '10.0.0.1'"
+   }
+  ],
+  [
+   "HTTP://127.0.0.1:80/V1",
+   "http://127.0.0.1:80/V1"
+  ],
+  [
+   "not a url",
+   {
+    "error": "LocalURLError",
+    "message": "local speech-to-text URL must be http://127.0.0.1:PORT/v1, got 'not a url'"
+   }
+  ]
+ ],
+ "pointer_url": [
+  [
+   "dexter:ws://127.0.0.1:8770/ws",
+   {},
+   "ws://127.0.0.1:8770/ws"
+  ],
+  [
+   "dexter",
+   {},
+   {
+    "error": "PointerError",
+    "message": "pointer dexter needs STARLING_DEXTER_URL (for example ws://127.0.0.1:8770/ws)"
+   }
+  ],
+  [
+   "dexter",
+   {
+    "dexter_url": "ws://127.0.0.1:1/ws"
+   },
+   "ws://127.0.0.1:1/ws"
+  ],
+  [
+   "other",
+   {},
+   {
+    "error": "PointerError",
+    "message": "unknown pointer 'other' (use dexter or dexter:ws://host:port/ws)"
+   }
+  ],
+  [
+   "dexter:ws://10.0.0.1:1/ws",
+   {},
+   {
+    "error": "PointerError",
+    "message": "ws://10.0.0.1:1/ws would send app frames to another host unencrypted. Use wss:// or an SSH tunnel to a 127.0.0.1 port, or set STARLING_DEXTER_ALLOW_CLEARTEXT=1 on a network you trust"
+   }
+  ],
+  [
+   "dexter:ws://10.0.0.1:1/ws",
+   {
+    "dexter_allow_cleartext": true
+   },
+   "ws://10.0.0.1:1/ws"
+  ]
+ ]
+}

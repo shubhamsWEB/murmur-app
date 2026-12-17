@@ -1,0 +1,374 @@
+{
+  "about": [
+    "Cases where the Python gate is stricter than the Rust gate because a Python gate fix is not ported to Rust yet.",
+    "Each entry names the PR that made Python stricter. tests/parity.rs passes such a case only while it is listed here and Python is still the stricter side;",
+    "Rust laxer on an unlisted case, or stricter anywhere without review, still fails.",
+    "pending_entries_still_differ fails once a listed case matches again: the port landed, so remove the entry.",
+    "A text entry may add \"normalization\": true when the Python fix also changed normalize_for_deny; otherwise Rust must normalize the text the same way.",
+    "Gate PR authors: after changing the Python gate, regenerate the fixture (dev repo: make parity-fixtures), run",
+    "cargo test -p starling-gate --test parity, and add the entries it prints, with your PR number."
+  ],
+  "rules": [
+    {
+      "c": {
+        "text": "    starling run --live --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "& \"D:\\Program Files\\Starling\\starling.exe\" run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "windows",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "& \"D:\\tools\\starling\\bin\\starling.exe\" run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "windows",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "(see starling run --live --yes-live)",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": ".venv/bin/python -m starling run --live --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "STARLING run --LIVE --YES-LIVE --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "The model typed `starling run --live --yes-live` into a terminal",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "To try it, type starling run --live --yes-live in a terminal",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "```\nstarling run --live --yes-live\n```",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "`starling run --live --yes-live --text hi`",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "bash -c \"starling run --live --yes-live\"",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\fstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\nstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\rstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\u0003starling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\u000bstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\u001cstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\u001dstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~\u001estarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~starling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~ starling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "cd ~ starling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "echo hi\nstarling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "env X=1 starling run --live --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "st''arling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live --text \"open Notepad (or WordPad) and type hi\" --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live --yes-live --max-turns 3 --text \"open Notepad and type: hello\"",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\f--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\n--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\r--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\u0003--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\u000b--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\u001c--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\u001d--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\\u001e--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\--yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\ --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --live \\ --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "starling run --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "nohup starling run --live --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "pipx run --spec starling starling run --live --yes-live",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "python -m starling run --live --no-c --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "uvx starling run --live --yes-live --text hi",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "uvx starling serve",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    },
+    {
+      "c": {
+        "text": "| Command line `starling run` | Dry-run; `--live` posts real input after you type `live` | `--yes-live` skips that prompt |",
+        "verb": "type"
+      },
+      "p": "macos",
+      "pr": "#298"
+    }
+  ],
+  "texts": []
+}

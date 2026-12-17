@@ -41,6 +41,18 @@ const GET_BUT_NOT_READ: &[&str] = &["get-credential"];
 
 /// True when the command can run without asking: every part of its pipeline only reads, with nothing written to a
 /// file and no second command, script block that runs code, or call operator.
+/// A command that reaches the network (as the Mac's check): it could carry what Murmur knows somewhere.
+pub fn reaches_network(command: &str) -> bool {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i)\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|test-connection|test-netconnection|ping|tracert|pathping|nslookup|dig|resolve-dnsname|ssh|scp|sftp|ftp|telnet|nc|ncat|bitsadmin|certutil|start-bitstransfer|python3?|node|powershell|pwsh|start-process|start)\b",
+        )
+        .unwrap()
+    })
+    .is_match(command)
+}
+
 pub fn is_read_only(command: &str) -> bool {
     let text = command.trim();
     if text.is_empty() || text.contains('\n') {
@@ -188,6 +200,17 @@ mod tests {
                         "netsh wlan show interfaces", "git status", "systeminfo | findstr /C:\"Total Physical Memory\"",
                         "powercfg /a", "Get-CimInstance Win32_Battery | Select-Object EstimatedChargeRemaining"] {
             assert!(is_read_only(command), "{command}");
+        }
+    }
+
+    #[test]
+    fn commands_that_reach_the_network_are_known() {
+        for command in ["ping example.com", "nslookup example.com", "Resolve-DnsName example.com", "tracert 8.8.8.8",
+                        "curl https://x.y", "Invoke-WebRequest https://x.y", "Test-NetConnection x.y -Port 443"] {
+            assert!(reaches_network(command), "{command}");
+        }
+        for command in ["ipconfig", "Get-ChildItem C:\\", "systeminfo", "tasklist"] {
+            assert!(!reaches_network(command), "{command}");
         }
     }
 

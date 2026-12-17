@@ -1,0 +1,50 @@
+# Starling Windows and Linux clients (Rust). The macOS client is Swift (app/,
+# later clients/macos/). Build and test from the repo root with `make test-clients`.
+# The Rust brain is rebuilt here one part at a time (clients/brain/).
+#
+# Dependencies are pinned exactly here (`=x.y.z`) and every transitive one is
+# fixed with its checksum in Cargo.lock. Build with `--locked`.
+[workspace]
+resolver = "3"
+members = ["protocol", "core", "windows", "linux", "brain/pycompat", "brain/gate", "brain/lines", "brain/agent"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+starling-client-core = { path = "core" }
+starling-protocol = { path = "protocol" }
+starling-gate = { path = "brain/gate" }
+starling-pycompat = { path = "brain/pycompat" }
+starling-lines = { path = "brain/lines" }
+# Murmur: the rest of the brain, ported from Python (brain/agent).
+starling-brain = { path = "brain/agent" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+# Plain ws:// to a loopback brain; no TLS stack until a remote brain is supported.
+tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
+# The brain's deny patterns: regex for the linear-time parts, fancy-regex for
+# the look-around and possessive groups the Python patterns use (backtracking
+# like Python's re, with a backtrack limit; an exceeded limit denies).
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode", "perf"] }
+fancy-regex = { version = "=0.20.2", default-features = false, features = ["std", "unicode", "perf"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# The gate parity test (clients/brain/gate/tests/parity.rs) runs the deny
+# patterns about a million times; optimize the regex engines in test builds.
+[profile.dev.package.fancy-regex]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3

@@ -25,6 +25,10 @@ public enum MemoryRecall {
                              "this week", "on monday", "on tuesday", "on wednesday", "on thursday", "on friday",
                              "on saturday", "on sunday", "recap", "my day", "where did my time", "busy with", "been doing"]
 
+    /// What is planned rather than what was done: the calendar, meetings, reminders.
+    static let aboutSchedule = ["calendar", "schedule", "agenda", "meeting", "event", "appointment", "reminder",
+                                "what do i have", "coming up", "plans for", "free time", "am i free"]
+
     /// Telling people about something: posting, announcing, sharing, notifying, on a feed or in a chat.
     static let aboutSharing = [" notified", " notify", " posted", " post ", " posts", " posting", " shared", " share ",
                                " announced", " announce", " tweeted", " tweet", " told ", " tell ", " informed", " inform ",
@@ -180,7 +184,9 @@ public enum MemoryRecall {
             }
         }
         // "What did I do yesterday?", "what did I work on this morning?".
-        if says(question, aboutDoing), let span = span(of: question, now: now, calendar: calendar) {
+        // "What's on my calendar today", "my meetings tomorrow": the calendar's, not the day's work ("today" alone
+        // made it answer with minutes of work, 17 Dec).
+        if says(question, aboutDoing), !says(question, aboutSchedule), let span = span(of: question, now: now, calendar: calendar) {
             let episodes = graph.episodes(from: span.from, to: span.to).filter { $0.seconds >= 5 * 60 }
             guard !episodes.isEmpty else { return nil }
             let top = episodes.sorted { $0.seconds > $1.seconds }.prefix(6).sorted { $0.start < $1.start }

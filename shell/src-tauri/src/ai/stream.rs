@@ -43,6 +43,7 @@ impl Router {
             Router::Anthropic { model, .. } => format!("Claude ({})", if thorough { thorough_anthropic_model() } else { model.clone() }),
             Router::OpenAI { model } => format!("OpenAI ({model})"),
             Router::Sarvam { model } => format!("Sarvam ({model})"),
+            Router::Cloud { model } => format!("Murmur Cloud ({model})"),
             Router::Ollama { model } => format!("Local model ({model})"),
             Router::BuiltIn => "Local model (Murmur Agent)".to_string(),
         }
@@ -90,8 +91,9 @@ impl Router {
                 let headers = anthropic::headers(workspace)?;
                 lines(ANTHROPIC, &headers, &body, "Anthropic", piece, stop, anthropic_piece).await
             }
-            Router::OpenAI { model } | Router::Sarvam { model } => {
-                let sarvam = matches!(self, Router::Sarvam { .. });
+            Router::OpenAI { model } | Router::Sarvam { model } | Router::Cloud { model } => {
+                let sarvam = matches!(self, Router::Sarvam { .. } | Router::Cloud { .. });
+                let via_cloud = matches!(self, Router::Cloud { .. });
                 let user = match picture {
                     Some(picture) => json!({"role": "user", "content": [
                         {"type": "text", "text": prompt},
@@ -110,8 +112,9 @@ impl Router {
                 } else {
                     body["max_completion_tokens"] = json!(max_tokens.max(4000));
                 }
-                let (url, company) = if sarvam { (SARVAM, "Sarvam") } else { (OPENAI, "OpenAI") };
-                let headers = openai::headers(if sarvam { "sarvam" } else { "openai" })?;
+                let (url, company) = if via_cloud { (super::cloud::chat_url(), "Murmur Cloud") }
+                    else if sarvam { (SARVAM, "Sarvam") } else { (OPENAI, "OpenAI") };
+                let headers = openai::headers(if via_cloud { super::cloud::TOKEN_ACCOUNT } else if sarvam { "sarvam" } else { "openai" })?;
                 let mut wrote = false;
                 let first = lines(url, &headers, &body, company, &mut |new: &str| {
                     wrote = true;
@@ -170,11 +173,17 @@ async fn lines(url: &str, headers: &[(String, String)], body: &Value, provider: 
         request = request.header(name.as_str(), value.as_str());
     }
     let mut response = request.send().await.map_err(|_| {
-        if provider == "Ollama" { AiError::OllamaNotRunning } else { AiError::Unreachable(provider) }
+        if provider == "Ollama" { AiError::OllamaNotRunning }
+        else if provider == "Murmur Cloud" { AiError::Cloud(super::cloud::Problem::unreachable()) }
+        else { AiError::Unreachable(provider) }
     })?;
     let code = response.status().as_u16();
     if code != 200 {
         let text = response.text().await.unwrap_or_default();
+        // Murmur Cloud: its refusal in the app's words (a sign-in that stopped working ends here).
+        if provider == "Murmur Cloud" {
+            return Err(AiError::Cloud(super::cloud::noted(super::cloud::Problem::from_body(code, &text))));
+        }
         let json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
         let detail = json["error"]["message"].as_str().or_else(|| json["error"].as_str()).map(String::from)
             .unwrap_or_else(|| super::cut(&text, 300));

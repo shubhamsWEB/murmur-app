@@ -161,7 +161,9 @@ public enum Grounding {
         guard !candidates.isEmpty else { return Result(text: text, fixes: fixes) }
         // The words as said, with where each is in the text.
         func tokens(_ text: String) -> [(word: String, range: Range<String.Index>)] {
-            guard let regex = try? NSRegularExpression(pattern: #"[\p{L}\p{N}'’]+"#) else { return [] }
+            // Marks (Hindi vowel signs, viramas) and joiners belong to the word: without them a Devanagari word was cut
+            // mid-letter, and looking one character back from there crashed.
+            guard let regex = try? NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}'’\u200C\u200D]+"#) else { return [] }
             return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
                 Range(match.range, in: text).map { (String(text[$0]), $0) }
             }
@@ -171,11 +173,14 @@ public enum Grounding {
         // the message is the user's words, kept as they are).
         let all = tokens(text)
         func joined(_ token: (word: String, range: Range<String.Index>)) -> Bool {
-            let before = token.range.lowerBound > text.startIndex ? text[text.index(before: token.range.lowerBound)] : " "
-            let after = token.range.upperBound < text.endIndex ? text[token.range.upperBound] : " "
-            return "./@_:\\#=".contains(before) || "/@_\\#=".contains(after)
-                || (after == "." && token.range.upperBound < text.index(before: text.endIndex)
-                    && !text[text.index(after: token.range.upperBound)].isWhitespace)
+            // The neighbours a scalar at a time: a token's ends need not fall between whole characters, and stepping
+            // by characters from inside one traps.
+            let scalars = text.unicodeScalars, lower = token.range.lowerBound, upper = token.range.upperBound
+            let before: Character = lower > scalars.startIndex ? Character(scalars[scalars.index(before: lower)]) : " "
+            let after: Character = upper < scalars.endIndex ? Character(scalars[upper]) : " "
+            let next: Character = after == "." && scalars.index(after: upper) < scalars.endIndex
+                ? Character(scalars[scalars.index(after: upper)]) : " "
+            return "./@_:\\#=".contains(before) || "/@_\\#=".contains(after) || (after == "." && !next.isWhitespace)
         }
         let sending: Set<String> = ["tell", "message", "text", "send", "email", "mail", "reply", "write", "say", "ask", "whatsapp", "dm", "post"]
         var end = min(all.count, 40)
@@ -200,6 +205,11 @@ public enum Grounding {
                 let saidKey = key(said.joined())
                 // Already a name memory holds, as said: right, nothing to do.
                 if known.contains(saidKey) { for index in span { taken[index] = true }; continue }
+                // A site said by name is that site, never a misheard person ("open Grow" isn't "Gaurav Mehta").
+                if QuickCommands.sites[said.joined(separator: " ").lowercased()] != nil {
+                    for index in span { taken[index] = true }
+                    continue
+                }
                 // A name may hold a small word ("Bank of America") but never starts or ends with one: "to Tana" is
                 // "to" and a name, and only the name is misheard.
                 guard saidKey.count >= 4, !small.contains(said[0].lowercased()),

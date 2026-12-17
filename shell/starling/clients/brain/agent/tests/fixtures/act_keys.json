@@ -1,0 +1,5184 @@
+{
+ "module": "starling.act.keys",
+ "key_codes": [
+  [
+   "a",
+   0
+  ],
+  [
+   "s",
+   1
+  ],
+  [
+   "d",
+   2
+  ],
+  [
+   "f",
+   3
+  ],
+  [
+   "h",
+   4
+  ],
+  [
+   "g",
+   5
+  ],
+  [
+   "z",
+   6
+  ],
+  [
+   "x",
+   7
+  ],
+  [
+   "c",
+   8
+  ],
+  [
+   "v",
+   9
+  ],
+  [
+   "b",
+   11
+  ],
+  [
+   "q",
+   12
+  ],
+  [
+   "w",
+   13
+  ],
+  [
+   "e",
+   14
+  ],
+  [
+   "r",
+   15
+  ],
+  [
+   "y",
+   16
+  ],
+  [
+   "t",
+   17
+  ],
+  [
+   "o",
+   31
+  ],
+  [
+   "u",
+   32
+  ],
+  [
+   "i",
+   34
+  ],
+  [
+   "p",
+   35
+  ],
+  [
+   "l",
+   37
+  ],
+  [
+   "j",
+   38
+  ],
+  [
+   "k",
+   40
+  ],
+  [
+   "n",
+   45
+  ],
+  [
+   "m",
+   46
+  ],
+  [
+   "1",
+   18
+  ],
+  [
+   "2",
+   19
+  ],
+  [
+   "3",
+   20
+  ],
+  [
+   "4",
+   21
+  ],
+  [
+   "6",
+   22
+  ],
+  [
+   "5",
+   23
+  ],
+  [
+   "9",
+   25
+  ],
+  [
+   "7",
+   26
+  ],
+  [
+   "8",
+   28
+  ],
+  [
+   "0",
+   29
+  ],
+  [
+   "=",
+   24
+  ],
+  [
+   "+",
+   24
+  ],
+  [
+   "-",
+   27
+  ],
+  [
+   "]",
+   30
+  ],
+  [
+   "[",
+   33
+  ],
+  [
+   "'",
+   39
+  ],
+  [
+   ";",
+   41
+  ],
+  [
+   "\\",
+   42
+  ],
+  [
+   ",",
+   43
+  ],
+  [
+   "/",
+   44
+  ],
+  [
+   ".",
+   47
+  ],
+  [
+   "`",
+   50
+  ],
+  [
+   "return",
+   36
+  ],
+  [
+   "tab",
+   48
+  ],
+  [
+   "space",
+   49
+  ],
+  [
+   "delete",
+   51
+  ],
+  [
+   "escape",
+   53
+  ],
+  [
+   "forwarddelete",
+   117
+  ],
+  [
+   "home",
+   115
+  ],
+  [
+   "end",
+   119
+  ],
+  [
+   "pageup",
+   116
+  ],
+  [
+   "pagedown",
+   121
+  ],
+  [
+   "left",
+   123
+  ],
+  [
+   "right",
+   124
+  ],
+  [
+   "down",
+   125
+  ],
+  [
+   "up",
+   126
+  ],
+  [
+   "help",
+   114
+  ],
+  [
+   "capslock",
+   57
+  ],
+  [
+   "f1",
+   122
+  ],
+  [
+   "f2",
+   120
+  ],
+  [
+   "f3",
+   99
+  ],
+  [
+   "f4",
+   118
+  ],
+  [
+   "f5",
+   96
+  ],
+  [
+   "f6",
+   97
+  ],
+  [
+   "f7",
+   98
+  ],
+  [
+   "f8",
+   100
+  ],
+  [
+   "f9",
+   101
+  ],
+  [
+   "f10",
+   109
+  ],
+  [
+   "f11",
+   103
+  ],
+  [
+   "f12",
+   111
+  ],
+  [
+   "volumeup",
+   72
+  ],
+  [
+   "volumedown",
+   73
+  ],
+  [
+   "mute",
+   74
+  ],
+  [
+   "cmd",
+   55
+  ],
+  [
+   "shift",
+   56
+  ],
+  [
+   "option",
+   58
+  ],
+  [
+   "control",
+   59
+  ],
+  [
+   "fn",
+   63
+  ],
+  [
+   "rightcmd",
+   54
+  ],
+  [
+   "rightshift",
+   60
+  ],
+  [
+   "rightoption",
+   61
+  ],
+  [
+   "rightcontrol",
+   62
+  ]
+ ],
+ "aliases": [
+  [
+   "command",
+   "cmd"
+  ],
+  [
+   "meta",
+   "cmd"
+  ],
+  [
+   "super",
+   "cmd"
+  ],
+  [
+   "win",
+   "cmd"
+  ],
+  [
+   "⌘",
+   "cmd"
+  ],
+  [
+   "rightwin",
+   "rightcmd"
+  ],
+  [
+   "rightalt",
+   "rightoption"
+  ],
+  [
+   "rightctrl",
+   "rightcontrol"
+  ],
+  [
+   "alt",
+   "option"
+  ],
+  [
+   "opt",
+   "option"
+  ],
+  [
+   "⌥",
+   "option"
+  ],
+  [
+   "ctrl",
+   "control"
+  ],
+  [
+   "ctl",
+   "control"
+  ],
+  [
+   "⌃",
+   "control"
+  ],
+  [
+   "⇧",
+   "shift"
+  ],
+  [
+   "enter",
+   "return"
+  ],
+  [
+   "ret",
+   "return"
+  ],
+  [
+   "↩",
+   "return"
+  ],
+  [
+   "esc",
+   "escape"
+  ],
+  [
+   "backspace",
+   "delete"
+  ],
+  [
+   "bksp",
+   "delete"
+  ],
+  [
+   "del",
+   "forwarddelete"
+  ],
+  [
+   "pgup",
+   "pageup"
+  ],
+  [
+   "pgdn",
+   "pagedown"
+  ],
+  [
+   "page_up",
+   "pageup"
+  ],
+  [
+   "page_down",
+   "pagedown"
+  ],
+  [
+   "arrowleft",
+   "left"
+  ],
+  [
+   "arrowright",
+   "right"
+  ],
+  [
+   "arrowup",
+   "up"
+  ],
+  [
+   "arrowdown",
+   "down"
+  ],
+  [
+   "spacebar",
+   "space"
+  ],
+  [
+   "minus",
+   "-"
+  ],
+  [
+   "equal",
+   "="
+  ],
+  [
+   "equals",
+   "="
+  ],
+  [
+   "comma",
+   ","
+  ],
+  [
+   "period",
+   "."
+  ],
+  [
+   "slash",
+   "/"
+  ],
+  [
+   "backslash",
+   "\\"
+  ],
+  [
+   "semicolon",
+   ";"
+  ],
+  [
+   "quote",
+   "'"
+  ],
+  [
+   "backtick",
+   "`"
+  ],
+  [
+   "grave",
+   "`"
+  ],
+  [
+   "plus",
+   "+"
+  ]
+ ],
+ "modifier_flags": [
+  [
+   "shift",
+   131072
+  ],
+  [
+   "control",
+   262144
+  ],
+  [
+   "option",
+   524288
+  ],
+  [
+   "cmd",
+   1048576
+  ],
+  [
+   "fn",
+   8388608
+  ],
+  [
+   "rightshift",
+   131072
+  ],
+  [
+   "rightcontrol",
+   262144
+  ],
+  [
+   "rightoption",
+   524288
+  ],
+  [
+   "rightcmd",
+   1048576
+  ]
+ ],
+ "modifiers": [
+  "cmd",
+  "control",
+  "fn",
+  "option",
+  "rightcmd",
+  "rightcontrol",
+  "rightoption",
+  "rightshift",
+  "shift"
+ ],
+ "cases": [
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "a",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "s",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "d",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "h",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "g",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "z",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "x",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "c",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "v",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "b",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "q",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "w",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "e",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "r",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "y",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "t",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "o",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "u",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "i",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "p",
+   "out": "p"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "l",
+   "out": "l"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "j",
+   "out": "j"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "k",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "n",
+   "out": "n"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "m",
+   "out": "m"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "1",
+   "out": "1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "2",
+   "out": "2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "3",
+   "out": "3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "4",
+   "out": "4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "6",
+   "out": "6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "5",
+   "out": "5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "9",
+   "out": "9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "7",
+   "out": "7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "8",
+   "out": "8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "0",
+   "out": "0"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "=",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "]",
+   "out": "]"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "[",
+   "out": "["
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "'",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ";",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "\\",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ",",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "/",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ".",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "`",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "return",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "tab",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "space",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "delete",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "escape",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "forwarddelete",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "home",
+   "out": "home"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "end",
+   "out": "end"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "pageup",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "pagedown",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "left",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "right",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "down",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "up",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "help",
+   "out": "help"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "capslock",
+   "out": "capslock"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f1",
+   "out": "f1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f2",
+   "out": "f2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f3",
+   "out": "f3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f4",
+   "out": "f4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f5",
+   "out": "f5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f6",
+   "out": "f6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f7",
+   "out": "f7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f8",
+   "out": "f8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f9",
+   "out": "f9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f10",
+   "out": "f10"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f11",
+   "out": "f11"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "volumeup",
+   "out": "volumeup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "volumedown",
+   "out": "volumedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "mute",
+   "out": "mute"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "cmd",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "shift",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "option",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "control",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "fn",
+   "out": "fn"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightcmd",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightshift",
+   "out": "rightshift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightoption",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightcontrol",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "command",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "meta",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "super",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "win",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightwin",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightalt",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "rightctrl",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "alt",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "opt",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ctrl",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ctl",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "enter",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ret",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "esc",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "backspace",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "bksp",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "del",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "pgup",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "pgdn",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "page_up",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "page_down",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "arrowleft",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "arrowright",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "arrowup",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "arrowdown",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "spacebar",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "minus",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "equal",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "equals",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "comma",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "period",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "slash",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "backslash",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "semicolon",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "quote",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "backtick",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "grave",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "plus",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "A",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "S",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "D",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "H",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "G",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Z",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "X",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "C",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "V",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "B",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Q",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "W",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "E",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "R",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Y",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "T",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "O",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "U",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "I",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "P",
+   "out": "p"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "L",
+   "out": "l"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "J",
+   "out": "j"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "N",
+   "out": "n"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "M",
+   "out": "m"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "1",
+   "out": "1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "2",
+   "out": "2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "3",
+   "out": "3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "4",
+   "out": "4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "6",
+   "out": "6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "5",
+   "out": "5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "9",
+   "out": "9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "7",
+   "out": "7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "8",
+   "out": "8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "0",
+   "out": "0"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "=",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "]",
+   "out": "]"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "[",
+   "out": "["
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "'",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ";",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "\\",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ",",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "/",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": ".",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "`",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RETURN",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "TAB",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SPACE",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "DELETE",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ESCAPE",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "FORWARDDELETE",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "HOME",
+   "out": "home"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "END",
+   "out": "end"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PAGEUP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PAGEDOWN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "LEFT",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHT",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "DOWN",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "UP",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "HELP",
+   "out": "help"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "CAPSLOCK",
+   "out": "capslock"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F1",
+   "out": "f1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F2",
+   "out": "f2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F3",
+   "out": "f3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F4",
+   "out": "f4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F5",
+   "out": "f5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F6",
+   "out": "f6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F7",
+   "out": "f7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F8",
+   "out": "f8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F9",
+   "out": "f9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F10",
+   "out": "f10"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F11",
+   "out": "f11"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "VOLUMEUP",
+   "out": "volumeup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "VOLUMEDOWN",
+   "out": "volumedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "MUTE",
+   "out": "mute"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "CMD",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SHIFT",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "OPTION",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "CONTROL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "FN",
+   "out": "fn"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTCMD",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTSHIFT",
+   "out": "rightshift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTOPTION",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTCONTROL",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "COMMAND",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "META",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SUPER",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "WIN",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTWIN",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTALT",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RIGHTCTRL",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ALT",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "OPT",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "CTRL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "CTL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ENTER",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "RET",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ESC",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "BACKSPACE",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "BKSP",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "DEL",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PGUP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PGDN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PAGE_UP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PAGE_DOWN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ARROWLEFT",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ARROWRIGHT",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ARROWUP",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ARROWDOWN",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SPACEBAR",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "MINUS",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "EQUAL",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "EQUALS",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "COMMA",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PERIOD",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SLASH",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "BACKSLASH",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "SEMICOLON",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "QUOTE",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "BACKTICK",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "GRAVE",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "PLUS",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  a\t",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  s\t",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  d\t",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  f\t",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  h\t",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  g\t",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  z\t",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  x\t",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  c\t",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  v\t",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  b\t",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  q\t",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  w\t",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  e\t",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  r\t",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  y\t",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  t\t",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  o\t",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  u\t",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "  i\t",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": " ",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "\t",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Delete",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "DEL",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Backspace",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ß",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "İ",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ı",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "cmd ",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": " Ctrl ",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": " cmd ",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": " shift",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "nope",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "f13",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "F12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Return",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "mouse",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "all",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "++",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "plus",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "minus",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "a b",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "ctrl+a",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "\u001ccmd\u001c",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "tab",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "１",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": false,
+   "arg": "Ａ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": " ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "+",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "+++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd++",
+   "out": [
+    "cmd",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+plus",
+   "out": [
+    "cmd",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "plus",
+   "out": [
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+shift+t",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl+alt+del",
+   "out": [
+    "control",
+    "option",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+nope",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "+cmd",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd + shift + t",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": " cmd+a ",
+   "out": [
+    "cmd",
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "CMD+SHIFT+T",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl+alt+delete",
+   "out": [
+    "control",
+    "option",
+    "delete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+delete",
+   "out": [
+    "cmd",
+    "delete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "a",
+   "out": [
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "a+b+c",
+   "out": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd++a",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "shift+=",
+   "out": [
+    "shift",
+    "="
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "shift++",
+   "out": [
+    "shift",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+shift++",
+   "out": [
+    "cmd",
+    "shift",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl + + ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "rightcmd+delete",
+   "out": [
+    "rightcmd",
+    "delete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+a+delete",
+   "out": [
+    "cmd",
+    "a",
+    "delete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+option+escape",
+   "out": [
+    "cmd",
+    "option",
+    "escape"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "win+r",
+   "out": [
+    "cmd",
+    "r"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "super+l",
+   "out": [
+    "cmd",
+    "l"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "meta+space",
+   "out": [
+    "cmd",
+    "space"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "fn+f1",
+   "out": [
+    "fn",
+    "f1"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl+pgdn",
+   "out": [
+    "control",
+    "pagedown"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl +a",
+   "out": [
+    "control",
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "K+cmd",
+   "out": [
+    "k",
+    "cmd"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+K",
+   "out": [
+    "cmd",
+    "k"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "control+option+command+shift",
+   "out": [
+    "control",
+    "option",
+    "cmd",
+    "shift"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "a  +  b",
+   "out": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+ +",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl+-",
+   "out": [
+    "control",
+    "-"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "ctrl+minus",
+   "out": [
+    "control",
+    "-"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": false,
+   "arg": "cmd+, ",
+   "out": [
+    "cmd",
+    ","
+   ]
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "a",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "s",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "d",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "h",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "g",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "z",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "x",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "c",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "v",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "b",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "q",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "w",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "e",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "r",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "y",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "t",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "o",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "u",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "i",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "p",
+   "out": "p"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "l",
+   "out": "l"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "j",
+   "out": "j"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "k",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "n",
+   "out": "n"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "m",
+   "out": "m"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "1",
+   "out": "1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "2",
+   "out": "2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "3",
+   "out": "3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "4",
+   "out": "4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "6",
+   "out": "6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "5",
+   "out": "5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "9",
+   "out": "9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "7",
+   "out": "7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "8",
+   "out": "8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "0",
+   "out": "0"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "=",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "]",
+   "out": "]"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "[",
+   "out": "["
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "'",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ";",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "\\",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ",",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "/",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ".",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "`",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "return",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "tab",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "space",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "delete",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "escape",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "forwarddelete",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "home",
+   "out": "home"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "end",
+   "out": "end"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "pageup",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "pagedown",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "left",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "right",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "down",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "up",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "help",
+   "out": "help"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "capslock",
+   "out": "capslock"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f1",
+   "out": "f1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f2",
+   "out": "f2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f3",
+   "out": "f3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f4",
+   "out": "f4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f5",
+   "out": "f5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f6",
+   "out": "f6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f7",
+   "out": "f7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f8",
+   "out": "f8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f9",
+   "out": "f9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f10",
+   "out": "f10"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f11",
+   "out": "f11"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "volumeup",
+   "out": "volumeup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "volumedown",
+   "out": "volumedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "mute",
+   "out": "mute"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "cmd",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "shift",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "option",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "control",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "fn",
+   "out": "fn"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightcmd",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightshift",
+   "out": "rightshift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightoption",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightcontrol",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "command",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "meta",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "super",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "win",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightwin",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightalt",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "rightctrl",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "alt",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "opt",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ctrl",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ctl",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "enter",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ret",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "esc",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "backspace",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "bksp",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "del",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "pgup",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "pgdn",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "page_up",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "page_down",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "arrowleft",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "arrowright",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "arrowup",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "arrowdown",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "spacebar",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "minus",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "equal",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "equals",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "comma",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "period",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "slash",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "backslash",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "semicolon",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "quote",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "backtick",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "grave",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "plus",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "A",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "S",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "D",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "H",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "G",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Z",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "X",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "C",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "V",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "B",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Q",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "W",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "E",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "R",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Y",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "T",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "O",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "U",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "I",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "P",
+   "out": "p"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "L",
+   "out": "l"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "J",
+   "out": "j"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "N",
+   "out": "n"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "M",
+   "out": "m"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "1",
+   "out": "1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "2",
+   "out": "2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "3",
+   "out": "3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "4",
+   "out": "4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "6",
+   "out": "6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "5",
+   "out": "5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "9",
+   "out": "9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "7",
+   "out": "7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "8",
+   "out": "8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "0",
+   "out": "0"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "=",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "]",
+   "out": "]"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "[",
+   "out": "["
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "'",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ";",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "\\",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ",",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "/",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": ".",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "`",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RETURN",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "TAB",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SPACE",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "DELETE",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ESCAPE",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "FORWARDDELETE",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "HOME",
+   "out": "home"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "END",
+   "out": "end"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PAGEUP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PAGEDOWN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "LEFT",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHT",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "DOWN",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "UP",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "HELP",
+   "out": "help"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "CAPSLOCK",
+   "out": "capslock"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F1",
+   "out": "f1"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F2",
+   "out": "f2"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F3",
+   "out": "f3"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F4",
+   "out": "f4"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F5",
+   "out": "f5"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F6",
+   "out": "f6"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F7",
+   "out": "f7"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F8",
+   "out": "f8"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F9",
+   "out": "f9"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F10",
+   "out": "f10"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F11",
+   "out": "f11"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "VOLUMEUP",
+   "out": "volumeup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "VOLUMEDOWN",
+   "out": "volumedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "MUTE",
+   "out": "mute"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "CMD",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SHIFT",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "OPTION",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "CONTROL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "FN",
+   "out": "fn"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTCMD",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTSHIFT",
+   "out": "rightshift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTOPTION",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTCONTROL",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "COMMAND",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "META",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SUPER",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "WIN",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTWIN",
+   "out": "rightcmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTALT",
+   "out": "rightoption"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RIGHTCTRL",
+   "out": "rightcontrol"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ALT",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "OPT",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "CTRL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "CTL",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ENTER",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "RET",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ESC",
+   "out": "escape"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "BACKSPACE",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "BKSP",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "DEL",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PGUP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PGDN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PAGE_UP",
+   "out": "pageup"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PAGE_DOWN",
+   "out": "pagedown"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ARROWLEFT",
+   "out": "left"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ARROWRIGHT",
+   "out": "right"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ARROWUP",
+   "out": "up"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ARROWDOWN",
+   "out": "down"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SPACEBAR",
+   "out": "space"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "MINUS",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "EQUAL",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "EQUALS",
+   "out": "="
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "COMMA",
+   "out": ","
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PERIOD",
+   "out": "."
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SLASH",
+   "out": "/"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "BACKSLASH",
+   "out": "\\"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "SEMICOLON",
+   "out": ";"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "QUOTE",
+   "out": "'"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "BACKTICK",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "GRAVE",
+   "out": "`"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "PLUS",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  a\t",
+   "out": "a"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  s\t",
+   "out": "s"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  d\t",
+   "out": "d"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  f\t",
+   "out": "f"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  h\t",
+   "out": "h"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  g\t",
+   "out": "g"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  z\t",
+   "out": "z"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  x\t",
+   "out": "x"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  c\t",
+   "out": "c"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  v\t",
+   "out": "v"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  b\t",
+   "out": "b"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  q\t",
+   "out": "q"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  w\t",
+   "out": "w"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  e\t",
+   "out": "e"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  r\t",
+   "out": "r"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  y\t",
+   "out": "y"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  t\t",
+   "out": "t"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  o\t",
+   "out": "o"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  u\t",
+   "out": "u"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "  i\t",
+   "out": "i"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": " ",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "\t",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Delete",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "DEL",
+   "out": "forwarddelete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Backspace",
+   "out": "delete"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "K",
+   "out": "k"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ß",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "İ",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ı",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "cmd ",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": " Ctrl ",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": " cmd ",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": " shift",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "nope",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "f13",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "F12",
+   "out": "f12"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Return",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌘",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌥",
+   "out": "option"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⌃",
+   "out": "control"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "⇧",
+   "out": "shift"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "↩",
+   "out": "return"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "mouse",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "all",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "++",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "+",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "-",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "plus",
+   "out": "+"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "minus",
+   "out": "-"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "a b",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "ctrl+a",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "\u001ccmd\u001c",
+   "out": "cmd"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "tab",
+   "out": "tab"
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "１",
+   "out": null
+  },
+  {
+   "fn": "normalize_key",
+   "windows": true,
+   "arg": "Ａ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": " ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "+",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "+++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd++",
+   "out": [
+    "cmd",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+++",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+plus",
+   "out": [
+    "cmd",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "plus",
+   "out": [
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+shift+t",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl+alt+del",
+   "out": [
+    "control",
+    "option",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+nope",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "+cmd",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd + shift + t",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": " cmd+a ",
+   "out": [
+    "cmd",
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "CMD+SHIFT+T",
+   "out": [
+    "cmd",
+    "shift",
+    "t"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl+alt+delete",
+   "out": [
+    "control",
+    "option",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+delete",
+   "out": [
+    "cmd",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "a",
+   "out": [
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "a+b+c",
+   "out": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd++a",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "shift+=",
+   "out": [
+    "shift",
+    "="
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "shift++",
+   "out": [
+    "shift",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+shift++",
+   "out": [
+    "cmd",
+    "shift",
+    "+"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl + + ",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "rightcmd+delete",
+   "out": [
+    "rightcmd",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+a+delete",
+   "out": [
+    "cmd",
+    "a",
+    "forwarddelete"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+option+escape",
+   "out": [
+    "cmd",
+    "option",
+    "escape"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "win+r",
+   "out": [
+    "cmd",
+    "r"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "super+l",
+   "out": [
+    "cmd",
+    "l"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "meta+space",
+   "out": [
+    "cmd",
+    "space"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "fn+f1",
+   "out": [
+    "fn",
+    "f1"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl+pgdn",
+   "out": [
+    "control",
+    "pagedown"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl +a",
+   "out": [
+    "control",
+    "a"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "K+cmd",
+   "out": [
+    "k",
+    "cmd"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+K",
+   "out": [
+    "cmd",
+    "k"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "control+option+command+shift",
+   "out": [
+    "control",
+    "option",
+    "cmd",
+    "shift"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "a  +  b",
+   "out": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+ +",
+   "out": null
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl+-",
+   "out": [
+    "control",
+    "-"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "ctrl+minus",
+   "out": [
+    "control",
+    "-"
+   ]
+  },
+  {
+   "fn": "parse_combo",
+   "windows": true,
+   "arg": "cmd+, ",
+   "out": [
+    "cmd",
+    ","
+   ]
+  }
+ ],
+ "flags_for": [
+  {
+   "keys": [],
+   "out": 0
+  },
+  {
+   "keys": [
+    "cmd"
+   ],
+   "out": 1048576
+  },
+  {
+   "keys": [
+    "cmd",
+    "shift"
+   ],
+   "out": 1179648
+  },
+  {
+   "keys": [
+    "t"
+   ],
+   "out": 0
+  },
+  {
+   "keys": [
+    "rightcmd",
+    "cmd"
+   ],
+   "out": 1048576
+  },
+  {
+   "keys": [
+    "shift",
+    "control",
+    "option",
+    "cmd",
+    "fn",
+    "rightshift",
+    "rightcontrol",
+    "rightoption",
+    "rightcmd"
+   ],
+   "out": 10354688
+  },
+  {
+   "keys": [
+    "fn",
+    "a",
+    "option"
+   ],
+   "out": 8912896
+  }
+ ]
+}

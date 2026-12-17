@@ -174,7 +174,8 @@
         <div class="card rows">
           <div class="srow"><div class="stext"><b>Dictation</b>
             <span>Hold the dictation key and talk; let go and the words are typed where you're typing. Speech is turned
-              into text on this PC (unless you choose Sarvam, online): nothing you say leaves it.</span></div>
+              into text on this PC (unless you choose Sarvam, online, with your key or Murmur Cloud): nothing you say leaves
+              it.</span></div>
             <label class="switch"><input type="checkbox" id="dictation-on"><span></span></label></div>
           <div class="srow"><div class="stext"><b>Dictation key</b>
             <span>With <b>Alt</b> too, what you say is a command; with <b>Shift</b>, it's typed as you said it. Hold them
@@ -239,6 +240,7 @@
             <span class="problem" id="ai-last-error" hidden></span></div>
             <select class="field" id="ai-provider">
               <option value="local">On this PC</option>
+              <option value="cloud">Murmur Cloud (free)</option>
               <option value="anthropic">Claude (Anthropic)</option>
               <option value="openai">OpenAI</option>
               <option value="sarvam">Sarvam (India)</option>
@@ -270,6 +272,70 @@
               rule for next time. Rules that don't help are turned off. Kept on this PC.</span></div>
             <label class="switch"><input type="checkbox" id="ai-learn"><span></span></label></div>
           <div class="list" id="ai-learned"></div>
+          <!-- Who carries out commands (assistant.js): Murmur's agent, the new agent brain (screen_agent.rs) or Live
+               mode (realtime voice). Dictation is the same with all three. -->
+          <div class="srow"><div class="stext"><b>Use the new agent brain</b>
+            <span id="ai-engine-about"></span></div>
+            <select class="field" id="ai-engine">
+              <option value="off">Murmur's agent</option>
+              <option value="brain">The new agent brain</option>
+              <option value="live">Live mode (realtime voice)</option>
+            </select></div>
+          <div class="srow sub" id="ai-live-model-row" hidden><div class="stext"><b>Live mode model</b>
+            <span id="ai-live-key-about"></span>
+            <span class="note" id="ai-live-key-result" hidden></span></div>
+            <div class="sctl"><select class="field" id="ai-live-model"></select>
+              <input class="field" id="ai-live-key" type="password" autocomplete="off" spellcheck="false">
+              <button class="secondary" id="ai-live-key-save">Save</button></div></div>
+          <div class="srow sub" id="ai-live-speaks-row" hidden><div class="stext"><b>Live mode speaks</b>
+            <span>The model answers out loud. Off: what it says shows in the pill.</span></div>
+            <label class="switch"><input type="checkbox" id="ai-live-speaks"><span></span></label></div>
+        </div>
+
+        <!-- Murmur Cloud (assistant.js; src-tauri/src/ai/cloud.rs): an option. Murmur runs on this PC without it. -->
+        <span class="section-label">Murmur Cloud (optional)</span>
+        <div class="card rows">
+          <div class="srow promise"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/>
+              <path d="M8.5 10.5 V8 a3.5 3.5 0 0 1 7 0 V10.5"/></svg>
+            <div class="stext"><b id="cloud-promise">Everything stays on this PC.</b>
+            <span id="cloud-only"></span>
+            <span id="cloud-goes"></span></div></div>
+          <div class="srow" id="cloud-signed-out"><div class="stext"><b id="cloud-step">Sign in with your email</b>
+            <span id="cloud-step-about"></span>
+            <span class="problem" id="cloud-problem" role="alert" hidden></span>
+            <span id="cloud-note" role="status" hidden></span></div>
+            <div class="sctl">
+              <input class="field" id="cloud-email" type="email" placeholder="you@example.com" autocomplete="email"
+                spellcheck="false" aria-label="Email address">
+              <input class="field" id="cloud-code" inputmode="numeric" placeholder="Six-digit code"
+                autocomplete="one-time-code" spellcheck="false" aria-label="Six-digit code" hidden>
+              <button class="secondary" id="cloud-send">Email Me a Code</button>
+              <button class="secondary" id="cloud-verify" hidden>Sign In</button>
+              <button class="secondary" id="cloud-cancel-send" hidden>Cancel</button></div></div>
+          <div class="srow sub" id="cloud-other-row" hidden><div class="stext">
+            <span><button class="link inline" id="cloud-resend">Resend Code</button> ·
+              <button class="link inline" id="cloud-other">Change Email</button> ·
+              <button class="link inline" id="cloud-cancel">Cancel</button></span></div></div>
+          <div class="srow" id="cloud-signed-in" hidden><div class="stext"><b id="cloud-who"></b>
+            <span id="cloud-allowance"></span>
+            <span class="thin" id="cloud-bar" hidden><span id="cloud-fill"></span></span>
+            <span id="cloud-usage" hidden></span>
+            <span class="problem" id="cloud-account-problem" role="alert" hidden></span></div>
+            <div class="sctl"><button class="secondary" id="cloud-refresh">Refresh</button>
+              <button class="secondary" id="cloud-sign-out">Sign Out</button></div></div>
+          <!-- Signing in chooses nothing: each job uses Murmur Cloud only once it's turned on here (or in setup). -->
+          <div class="srow sub" id="cloud-use-dictation-row" hidden><div class="stext"><b>Use for dictation</b>
+            <span id="cloud-use-dictation-about"></span></div>
+            <label class="switch"><input type="checkbox" id="cloud-use-dictation" aria-label="Use Murmur Cloud for dictation"><span></span></label></div>
+          <div class="srow sub" id="cloud-use-commands-row" hidden><div class="stext"><b>Use for commands</b>
+            <span id="cloud-use-commands-about"></span></div>
+            <label class="switch"><input type="checkbox" id="cloud-use-commands" aria-label="Use Murmur Cloud for commands"><span></span></label></div>
+          <div class="srow sub" id="cloud-delete-row" hidden><div class="stext"><b>Delete my Murmur Cloud account</b>
+            <span id="cloud-delete-about">Deletes the account, the devices signed in to it and its usage on Murmur Cloud,
+              and signs you out here. Nothing on this PC is deleted.</span></div>
+            <div class="sctl"><button class="secondary" id="cloud-delete">Delete Account…</button>
+              <button class="secondary" id="cloud-delete-cancel" hidden>Cancel</button>
+              <button class="danger" id="cloud-delete-confirm" hidden>Delete Account</button></div></div>
         </div>
 
         <span class="section-label">Recordings and history</span>
@@ -408,7 +474,9 @@
         </div>
         <span class="section-label">Privacy</span>
         <p class="note">Murmur turns speech into text and reads the folders you choose on this PC. It goes online only to
-          download its models, once, and to check for updates, which sends nothing about you or your files.</p>
+          download its models, once, and to check for updates, which sends nothing about you or your files. Murmur
+          Cloud is optional: if you sign in and choose it, what you say to dictate and your commands go through it to
+          Sarvam; your files, the search index, memory and meetings never go to it.</p>
         <p class="note"><span id="version"></span> <button class="link inline" id="licenses" hidden>Licenses</button></p>
       </div>
     </section>

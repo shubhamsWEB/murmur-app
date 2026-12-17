@@ -33,7 +33,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
 
     public var tools: Set<String> {
         switch self {
-        case .apps: return ["quit_app", "hide_app", "find_apps", "list_running_apps", "open_folder", "open_settings"]
+        case .apps: return ["quit_app", "hide_app", "arrange_windows", "open_in_window", "find_apps", "list_running_apps", "open_folder", "open_settings"]
         case .system:
             return ["set_volume", "change_volume", "mute", "brightness", "set_brightness", "lock_screen", "media_control",
                     "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut"]

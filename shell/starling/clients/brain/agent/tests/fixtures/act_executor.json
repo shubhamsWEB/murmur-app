@@ -1,0 +1,4161 @@
+{
+ "module": "starling.act.executor",
+ "scenarios": [
+  {
+   "name": "dry click",
+   "live": false,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "click 10 10",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 10 10"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "say \"hi\"",
+     "command": {
+      "verb": "say",
+      "args": {
+       "text": "hi"
+      },
+      "raw": "say \"hi\""
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "stop",
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "click 10 10",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 10 10"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": "stopped by kill switch",
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "live click",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "click 10 10",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 10 10"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "move 20 20",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 20,
+       "y": 20
+      },
+      "raw": "move 20 20"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 24.2,
+        "y": 24.2,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 24.2,
+       "y": 24.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       24.2,
+       24.2
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "double 5 5",
+     "command": {
+      "verb": "double",
+      "args": {
+       "x": 5,
+       "y": 5
+      },
+      "raw": "double 5 5"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 2,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 2,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       6.5,
+       6.5
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [],
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       6.5,
+       6.5
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "no frame",
+   "live": false,
+   "frame": null,
+   "steps": [
+    {
+     "step": "click 10 10",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 10 10"
+     },
+     "result": {
+      "events": [],
+      "error": "pointer command without a frame mapping",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "press cmd+a",
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "a"
+       ]
+      },
+      "raw": "press cmd+a"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 55,
+        "key": "cmd",
+        "flags": 1048576,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 0,
+        "key": "a",
+        "flags": 1048576,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 0,
+        "key": "a",
+        "flags": 1048576,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 55,
+        "key": "cmd",
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "wait 5",
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 5
+      },
+      "raw": "wait 5"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 5
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "type \"hi\"",
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "hi"
+      },
+      "raw": "type \"hi\""
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "unicode",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": "hi",
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "hi",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "move 1 1",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 1,
+       "y": 1
+      },
+      "raw": "move 1 1"
+     },
+     "result": {
+      "events": [],
+      "error": "pointer command without a frame mapping",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "zero frame",
+   "live": false,
+   "frame": {
+    "width": 0,
+    "height": 0,
+    "display": null
+   },
+   "steps": [
+    {
+     "step": "click 1 1",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1 1"
+     },
+     "result": {
+      "events": [],
+      "error": "float division by zero",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "press a",
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 0,
+        "key": "a",
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 0,
+        "key": "a",
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "elements",
+   "live": false,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "press #3",
+     "command": {
+      "verb": "el_press",
+      "args": {
+       "id": 3
+      },
+      "raw": "press #3"
+     },
+     "result": {
+      "events": [],
+      "error": "element commands need a client with an element table",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "open \"Safari\"",
+     "command": {
+      "verb": "open",
+      "args": {
+       "text": "Safari"
+      },
+      "raw": "open \"Safari\""
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "copy 0 0 10 10",
+     "command": {
+      "verb": "copy",
+      "args": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10
+      },
+      "raw": "copy 0 0 10 10"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "inspect 0 0 10 10",
+     "command": {
+      "verb": "inspect",
+      "args": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10
+      },
+      "raw": "inspect 0 0 10 10"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "done",
+     "command": {
+      "verb": "done",
+      "args": {
+       "text": ""
+      },
+      "raw": "done"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "live open copy",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "open \"Safari\"",
+     "command": {
+      "verb": "open",
+      "args": {
+       "text": "Safari"
+      },
+      "raw": "open \"Safari\""
+     },
+     "result": {
+      "events": [],
+      "error": "open needs the Starling app client",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "copy 0 0 10 10",
+     "command": {
+      "verb": "copy",
+      "args": {
+       "x": 0,
+       "y": 0,
+       "w": 10,
+       "h": 10
+      },
+      "raw": "copy 0 0 10 10"
+     },
+     "result": {
+      "events": [],
+      "error": "copy needs the Starling app client",
+      "injected": false,
+      "posted": false
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "note \"x\"",
+     "command": {
+      "verb": "note",
+      "args": {
+       "text": "x"
+      },
+      "raw": "note \"x\""
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "hold mouse drag",
+   "live": false,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "move 10 72",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 10,
+       "y": 72
+      },
+      "raw": "move 10 72"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 85.7,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold mouse",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "left",
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": [
+       12.4,
+       85.7
+      ]
+     }
+    },
+    {
+     "step": "move 70 74",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 70,
+       "y": 74
+      },
+      "raw": "move 70 74"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_drag",
+        "x": 83.3,
+        "y": 88.0,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_drag",
+       "x": 83.3,
+       "y": 88.0,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "left",
+      "pointer": [
+       83.3,
+       88.0
+      ],
+      "pressed_at": [
+       12.4,
+       85.7
+      ]
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "mouse_drag",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "mouse_drag",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "move 5 5",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 5,
+       "y": 5
+      },
+      "raw": "move 5 5"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 6.5,
+        "y": 6.5,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 6.5,
+       "y": 6.5,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       6.5,
+       6.5
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "live hold mouse drag",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "move 10 72",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 10,
+       "y": 72
+      },
+      "raw": "move 10 72"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 85.7,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold mouse",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "left",
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": [
+       12.4,
+       85.7
+      ]
+     }
+    },
+    {
+     "step": "move 70 74",
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 70,
+       "y": 74
+      },
+      "raw": "move 70 74"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_drag",
+        "x": 83.3,
+        "y": 88.0,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_drag",
+       "x": 83.3,
+       "y": 88.0,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "left",
+      "pointer": [
+       83.3,
+       88.0
+      ],
+      "pressed_at": [
+       12.4,
+       85.7
+      ]
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "mouse_drag",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "mouse_drag",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 85.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       85.7
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "hold mouse at a point",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "hold mouse",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "left",
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "click 3 3",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 3,
+       "y": 3,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 3 3"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 4.1,
+        "y": 4.1,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 4.1,
+        "y": 4.1,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 4.1,
+        "y": 4.1,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       4.1,
+       4.1
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold mouse right",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "right",
+       "modifier": false
+      },
+      "raw": "hold mouse right"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_down",
+        "x": null,
+        "y": null,
+        "button": "right",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": "right",
+      "pointer": [
+       4.1,
+       4.1
+      ],
+      "pressed_at": [
+       4.1,
+       4.1
+      ]
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "mouse_drag",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "mouse_drag",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       4.1,
+       4.1
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "hold keys",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "hold shift",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 56,
+        "key": "shift",
+        "flags": 131072,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold cmd",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 55,
+        "key": "cmd",
+        "flags": 1179648,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "click 1 1",
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1 1"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 1.8,
+        "y": 1.8,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 1179648,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 1.8,
+        "y": 1.8,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 1179648,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_up",
+        "x": 1.8,
+        "y": 1.8,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 1179648,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": null,
+      "pointer": [
+       1.8,
+       1.8
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release cmd",
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "release cmd"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 55,
+        "key": "cmd",
+        "flags": 131072,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": [
+       1.8,
+       1.8
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       1.8,
+       1.8
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "hold twice",
+   "live": false,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "hold shift",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 56,
+        "key": "shift",
+        "flags": 131072,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold shift",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release shift",
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "release shift"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 56,
+        "key": "shift",
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release shift",
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "release shift"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release all",
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "all"
+      },
+      "raw": "release all"
+     },
+     "result": {
+      "events": [],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "release all line",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "hold option",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "option",
+       "modifier": true
+      },
+      "raw": "hold option"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 58,
+        "key": "option",
+        "flags": 524288,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "option"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold mouse",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 524288,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "option"
+      ],
+      "button": "left",
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release all",
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "all"
+      },
+      "raw": "release all"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "key_up",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 58,
+        "key": "option",
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [],
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "drag",
+   "live": false,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "drag 0 0 100 100",
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 0,
+       "y1": 0,
+       "x2": 100,
+       "y2": 100
+      },
+      "raw": "drag 0 0 100 100"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 0.6,
+        "y": 0.6,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "mouse_down",
+        "x": 0.6,
+        "y": 0.6,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 50
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 15.3625,
+        "y": 15.375,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 30.125000000000004,
+        "y": 30.150000000000002,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 44.8875,
+        "y": 44.925000000000004,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 59.650000000000006,
+        "y": 59.7,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 74.4125,
+        "y": 74.475,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 89.175,
+        "y": 89.25,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 103.9375,
+        "y": 104.02499999999999,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_drag",
+        "x": 118.7,
+        "y": 118.8,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 12
+       },
+       {
+        "kind": "mouse_up",
+        "x": 118.7,
+        "y": 118.8,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 0.6,
+       "y": 0.6,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_down",
+       "x": 0.6,
+       "y": 0.6,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 15.3625,
+       "y": 15.375,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 30.125000000000004,
+       "y": 30.150000000000002,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 44.8875,
+       "y": 44.925000000000004,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 59.650000000000006,
+       "y": 59.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 74.4125,
+       "y": 74.475,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 89.175,
+       "y": 89.25,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 103.9375,
+       "y": 104.02499999999999,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "mouse_up",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       118.7,
+       118.8
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "live type",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\""
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "unicode",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": "xxxxxxxxxxxxxxxxxxxx",
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "unicode",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": "xxxxxxxxxxxxxxxxxxxx",
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "unicode",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": "xxxxx",
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "type \"y\"",
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "y"
+      },
+      "raw": "type \"y\""
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "unicode",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": "y",
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "y",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "stopped before",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "hold shift",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 56,
+        "key": "shift",
+        "flags": 131072,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "stop",
+     "posted": [],
+     "state": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "type \"abc\"",
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "abc"
+      },
+      "raw": "type \"abc\""
+     },
+     "result": {
+      "events": [],
+      "error": "stopped by kill switch",
+      "injected": false,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "press a",
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a"
+     },
+     "result": {
+      "events": [],
+      "error": "stopped by kill switch",
+      "injected": false,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [],
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "scroll",
+   "live": true,
+   "frame": {
+    "width": 1280,
+    "height": 831,
+    "display": {
+     "display_id": 1,
+     "x": 0,
+     "y": 0,
+     "width_pt": 1512,
+     "height_pt": 982,
+     "scale": 2.0,
+     "is_main": true
+    }
+   },
+   "steps": [
+    {
+     "step": "scroll 10 10 0 400",
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "dx": 0,
+       "dy": 400
+      },
+      "raw": "scroll 10 10 0 400"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "scroll",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": -10,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "scroll",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -10,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "scroll 10 10 -3 3",
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "dx": -3,
+       "dy": 3
+      },
+      "raw": "scroll 10 10 -3 3"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "mouse_move",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       },
+       {
+        "kind": "scroll",
+        "x": 12.4,
+        "y": 12.4,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 1,
+        "dy": -1,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      },
+      {
+       "kind": "scroll",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 1,
+       "dy": -1,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": [
+       12.4,
+       12.4
+      ],
+      "pressed_at": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "wait",
+   "live": true,
+   "frame": null,
+   "steps": [
+    {
+     "step": "wait 1",
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 1
+      },
+      "raw": "wait 1"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "sleep",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": null,
+        "key": null,
+        "flags": 0,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 1
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "hold cmd",
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd"
+     },
+     "result": {
+      "events": [
+       {
+        "kind": "key_down",
+        "x": null,
+        "y": null,
+        "button": "left",
+        "click_state": 1,
+        "keycode": 55,
+        "key": "cmd",
+        "flags": 1048576,
+        "text": null,
+        "dx": 0,
+        "dy": 0,
+        "ms": 0
+       }
+      ],
+      "error": null,
+      "injected": true,
+      "posted": true
+     },
+     "posted": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    },
+    {
+     "step": "release_all",
+     "released": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "posted": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0
+      }
+     ],
+     "state": {
+      "keys": [],
+      "button": null,
+      "pointer": null,
+      "pressed_at": null
+     }
+    }
+   ]
+  }
+ ]
+}

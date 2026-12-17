@@ -9,6 +9,7 @@ const invoke = (command, args) => tauri.core.invoke(command, args);
 const $ = (id) => document.getElementById(id);
 
 let info = null;          // assistant_info
+let live = null;          // dictation_info's Live mode part: liveMode, liveModel, liveSpeaks, liveRunning, liveModels
 let models = undefined;   // Ollama's models (null: it isn't running; undefined: not asked yet)
 
 function element(tag, className, text) {
@@ -33,7 +34,7 @@ async function set(choice, value) {
   await load();
 }
 
-const company = { anthropic: "Anthropic", openai: "OpenAI", sarvam: "Sarvam" };
+const company = { anthropic: "Anthropic", openai: "OpenAI", sarvam: "Sarvam", cloud: "Murmur Cloud" };
 const modelKey = { anthropic: "anthropicModel", openai: "openaiModel", sarvam: "sarvamModel" };
 const keyPage = {
   anthropic: "console.anthropic.com → API Keys",
@@ -71,10 +72,16 @@ function render() {
 
   const provider = info.provider;
   $("ai-provider").value = provider;
+  const signedIn = info.cloud && info.cloud.signedIn;
   $("ai-model-about").textContent = provider === "local"
     ? "The model runs on this PC: nothing you say leaves it. Commands and clean-up are quicker with a cloud model."
-    : `What you say as a command, and dictation to tidy, go to ${company[provider]} with your key. ` +
-      "Without a working key, the model on this PC is used.";
+    : provider === "cloud"
+      ? (signedIn
+        ? "Commands, and dictation to tidy, go through Murmur Cloud to Sarvam 105B, free each month. What Murmur "
+          + "remembers, your files and meetings are never sent to it."
+        : "Sign in under Murmur Cloud below to use it. Until then, the model on this PC is used.")
+      : `What you say as a command, and dictation to tidy, go to ${company[provider]} with your key. ` +
+        "Without a working key, the model on this PC is used.";
   const problem = info.lastError && provider !== "local" ? info.lastError : "";
   $("ai-last-error").textContent = problem;
   $("ai-last-error").hidden = !problem;
@@ -83,8 +90,9 @@ function render() {
   $("ai-local-row").hidden = provider !== "local";
   renderLocalModel();
 
-  // A cloud model: its key (masked once saved), the workspace (Anthropic), and the model's name.
-  const cloud = provider !== "local";
+  // A cloud model: its key (masked once saved), the workspace (Anthropic), and the model's name. Murmur Cloud has
+  // neither: it's signed in to below.
+  const cloud = provider !== "local" && provider !== "cloud";
   $("ai-key-row").hidden = !cloud;
   $("ai-cloud-model-row").hidden = !cloud;
   $("ai-workspace-row").hidden = provider !== "anthropic";
@@ -125,6 +133,7 @@ function render() {
 
   // What commands learned from their mistakes: the rule in use, why, and how it's done; forget any.
   $("ai-learn").checked = info.learn !== false;
+  renderEngine();
   const learned = info.learned || [];
   $("ai-learned").replaceChildren(...learned.map((problem) => {
     const row = element("div", "row");
@@ -259,9 +268,306 @@ function showResult(problem, saved) {
 }
 
 async function load() {
-  info = await invoke("assistant_info").catch(() => null);
+  [info, live] = await Promise.all([invoke("assistant_info").catch(() => null), invoke("dictation_info").catch(() => null)]);
   render();
+  renderCloud();
 }
+
+// MARK: Who carries out commands: Murmur's agent, the new agent brain, or Live mode (one at a time).
+
+const engineAbout = {
+  off: "Murmur's own agent carries out commands, as always.",
+  brain: "Every command goes to the new agent, which looks at your screen and works it step by step with the AI above "
+    + "(not Murmur Cloud, which never gets screen pictures). Dictation doesn't change. Press Esc twice to stop it.",
+  live: "Hold Alt with the dictation key to talk with the model while it works on your screen; press the key again or "
+    + "Esc twice to end it. Only with your own key, never Murmur Cloud. Dictation doesn't change.",
+};
+const liveKeyPage = {
+  openai: "platform.openai.com → API keys (the same key as OpenAI for commands)",
+  gemini: "aistudio.google.com → Get API key",
+  qwen: "DashScope (Alibaba Cloud Model Studio) → API keys",
+};
+
+function engine() {
+  if (live && live.liveMode) return "live";
+  return info && info.newBrain ? "brain" : "off";
+}
+
+function renderEngine() {
+  const chosen = engine();
+  $("ai-engine").value = chosen;
+  $("ai-engine-about").textContent = engineAbout[chosen];
+  const on = chosen === "live" && live;
+  $("ai-live-model-row").hidden = !on;
+  $("ai-live-speaks-row").hidden = !on;
+  if (!on) return;
+  const models = live.liveModels || [];
+  $("ai-live-model").replaceChildren(...models.map((m) => {
+    const option = element("option", null, m.title);
+    option.value = m.id;
+    return option;
+  }));
+  $("ai-live-model").value = live.liveModel;
+  const current = models.find((m) => m.id === live.liveModel);
+  // The key is never shown back: only whether one is saved, and where to get one.
+  $("ai-live-key").placeholder = current && current.hasKey ? "Key saved · paste a new one to replace it" : "Paste the key";
+  $("ai-live-key-about").textContent = (current && current.hasKey ? "Key saved in Windows' Credential Manager. " : "No key yet. ")
+    + `Get one at ${liveKeyPage[live.liveModel] || "the provider's site"}.`;
+  $("ai-live-speaks").checked = live.liveSpeaks === true;
+}
+
+async function setDictation(choice, value) {
+  $("problem").hidden = true;
+  try {
+    await invoke("set_dictation", { choice, value });
+  } catch (error) {
+    fail(error);
+  }
+}
+
+// MARK: Murmur Cloud: an option, signed in to with an emailed code. Nothing in Murmur needs it, and signing in
+// chooses nothing: dictation and commands use it only where it's turned on below.
+
+let cloud = null;          // cloud_status: signedIn, email, allowance (or allowanceProblem), uses, and the words
+let codeSent = false;
+let cloudBusy = false;     // a request is out (sending, signing in, refreshing, deleting)
+let cloudRequest = 0;      // which request is current: a cancelled one's answer is ignored
+let resendAt = 0;          // when Resend may be pressed again (ms)
+let resendTimer = null;
+let lastTried = "";        // the code last sent to be checked, so a pasted one isn't sent twice
+let confirmingDelete = false;
+const RESEND_WAIT = 30_000;
+const emailShape = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
+async function loadCloud() {
+  const status = await invoke("cloud_status").catch(() => null);
+  if (status) cloud = status;
+  renderCloud();
+}
+
+function show(id, on) { $(id).hidden = !on; }
+
+function renderCloud() {
+  if (!cloud) return;
+  $("cloud-promise").textContent = cloud.promise;
+  $("cloud-only").textContent = cloud.only;
+  $("cloud-goes").textContent = cloud.goes;
+  const signedIn = cloud.signedIn;
+  show("cloud-signed-out", !signedIn);
+  show("cloud-other-row", !signedIn && codeSent);
+  show("cloud-signed-in", signedIn);
+  for (const id of ["cloud-use-dictation-row", "cloud-use-commands-row", "cloud-delete-row"]) show(id, signedIn);
+  if (!signedIn) {
+    confirmingDelete = false;
+    const email = $("cloud-email").value.trim();
+    $("cloud-step").textContent = codeSent ? `Enter the code sent to ${email}` : "Sign in with your email";
+    $("cloud-step-about").textContent = codeSent
+      ? "It works for 10 minutes. Not in your inbox? Check your spam or junk folder."
+      : `${cloud.what} We'll email you a six-digit code. No password.`;
+    show("cloud-email", !codeSent);
+    show("cloud-send", !codeSent);
+    show("cloud-cancel-send", !codeSent && cloudBusy);
+    show("cloud-code", codeSent);
+    show("cloud-verify", codeSent);
+    $("cloud-email").disabled = cloudBusy;
+    $("cloud-code").disabled = cloudBusy;
+    $("cloud-send").disabled = cloudBusy || !email;
+    $("cloud-send").textContent = cloudBusy && !codeSent ? "Sending…" : "Email Me a Code";
+    $("cloud-verify").disabled = cloudBusy || $("cloud-code").value.length !== 6;
+    $("cloud-verify").textContent = cloudBusy && codeSent ? "Signing In…" : "Sign In";
+    $("cloud-other").disabled = cloudBusy;
+    renderResend();
+    if (!codeSent && !email && cloud.email) $("cloud-email").value = cloud.email;
+    return;
+  }
+  $("cloud-who").textContent = `Signed in as ${cloud.email || "you"}`;
+  const allowance = cloud.allowance;
+  $("cloud-allowance").textContent = allowance
+    ? (allowance.usedUp
+      ? `This month's free allowance is used up · renews ${allowance.renewsOn}. Until then, dictation and commands `
+        + "use the models on this PC."
+      : `${allowance.leftPercent}% of this month's free allowance left · renews ${allowance.renewsOn}`)
+    : cloud.allowanceProblem ? `Couldn't check this month's allowance. ${cloud.allowanceProblem}`
+    : "Checking this month's allowance…";
+  show("cloud-bar", Boolean(allowance));
+  $("cloud-fill").style.width = allowance ? `${Math.max(0, Math.min(100, allowance.leftPercent))}%` : "0";
+  show("cloud-usage", Boolean(allowance));
+  if (allowance) {
+    $("cloud-usage").textContent = `${allowance.speechMinutes} min of dictation · ${allowance.requests} `
+      + `${allowance.requests === 1 ? "request" : "requests"} this month`;
+  }
+  $("cloud-refresh").disabled = cloudBusy;
+  $("cloud-refresh").textContent = cloudBusy && !confirmingDelete ? "Checking…" : "Refresh";
+  $("cloud-sign-out").disabled = cloudBusy;
+  // What uses it: each on only once it's turned on.
+  const uses = cloud.uses || {};
+  $("cloud-use-dictation").checked = Boolean(uses.dictation);
+  $("cloud-use-dictation").disabled = Boolean(cloud.ownSarvamKey);
+  $("cloud-use-dictation-about").textContent = cloud.ownSarvamKey
+    ? "Your own Sarvam key is saved, so Sarvam speech uses it and not Murmur Cloud."
+    : cloud.dictationUse;
+  $("cloud-use-commands").checked = Boolean(uses.commands);
+  $("cloud-use-commands-about").textContent = `${cloud.commandsUse} ${cloud.fallback}`;
+  show("cloud-delete", !confirmingDelete);
+  show("cloud-delete-cancel", confirmingDelete);
+  show("cloud-delete-confirm", confirmingDelete);
+  $("cloud-delete-about").textContent = confirmingDelete
+    ? "Delete your Murmur Cloud account? Murmur Cloud deletes it, the devices signed in to it and its usage, and "
+      + "signs you out here. Dictation and commands go back to this PC. This can't be undone."
+    : "Deletes the account, the devices signed in to it and its usage on Murmur Cloud, and signs you out here. "
+      + "Nothing on this PC is deleted.";
+  $("cloud-delete-confirm").disabled = cloudBusy;
+  $("cloud-delete-confirm").textContent = cloudBusy && confirmingDelete ? "Deleting…" : "Delete Account";
+}
+
+/// Resend, after a 30-second wait (the seconds left on the button).
+function renderResend() {
+  const wait = Math.ceil((resendAt - Date.now()) / 1000);
+  $("cloud-resend").disabled = cloudBusy || wait > 0;
+  $("cloud-resend").textContent = wait > 0 ? `Resend Code (${wait} s)` : "Resend Code";
+  clearTimeout(resendTimer);
+  if (wait > 0 && codeSent) resendTimer = setTimeout(renderResend, 1000);
+}
+
+function cloudProblem(text, where = "cloud-problem") {
+  $(where).textContent = text || "";
+  $(where).hidden = !text;
+}
+
+function cloudNote(text) {
+  $("cloud-note").textContent = text || "";
+  $("cloud-note").hidden = !text;
+}
+
+/// Runs one request: busy while it goes, its problem in words when it fails; a cancelled one's answer is ignored.
+async function cloudDo(work, where = "cloud-problem") {
+  const mine = ++cloudRequest;
+  cloudBusy = true;
+  cloudProblem("", where);
+  renderCloud();
+  try {
+    await work(() => mine === cloudRequest);
+  } catch (error) {
+    if (mine === cloudRequest) cloudProblem(String(error), where);
+  }
+  if (mine === cloudRequest) {
+    cloudBusy = false;
+    renderCloud();
+  }
+}
+
+async function sendCode(again) {
+  const email = $("cloud-email").value.trim();
+  if (!emailShape.test(email)) {
+    cloudProblem("Enter a full email address, like name@example.com.");
+    $("cloud-email").focus();
+    return;
+  }
+  cloudNote("");
+  await cloudDo(async (current) => {
+    await invoke("cloud_send_code", { email });
+    if (!current()) return;
+    codeSent = true;
+    lastTried = "";
+    resendAt = Date.now() + RESEND_WAIT;
+    $("cloud-code").value = "";
+    if (again) cloudNote("A new code is on its way. Only the newest code works.");
+  });
+  if (codeSent) $("cloud-code").focus();
+}
+
+async function verifyCode() {
+  const code = $("cloud-code").value;
+  if (code.length !== 6) {
+    cloudProblem("Enter the six-digit code from the email.");
+    return;
+  }
+  lastTried = code;
+  cloudNote("");
+  await cloudDo(async (current) => {
+    try {
+      await invoke("cloud_sign_in", { email: $("cloud-email").value.trim(), code });
+    } catch (error) {
+      // A code that can't work again: cleared, so a new one can be pasted.
+      if (/expired|Too many wrong codes/.test(String(error))) { $("cloud-code").value = ""; lastTried = ""; }
+      throw error;
+    }
+    if (!current()) return;
+    codeSent = false;
+    $("cloud-code").value = "";
+    await load();
+    await loadCloud();
+  });
+  if (codeSent) $("cloud-code").focus();
+}
+
+function backToEmail(keep) {
+  cloudRequest++;            // whatever was out is ignored
+  cloudBusy = false;
+  codeSent = false;
+  lastTried = "";
+  $("cloud-code").value = "";
+  if (!keep) $("cloud-email").value = "";
+  cloudProblem("");
+  cloudNote("");
+  renderCloud();
+  $("cloud-email").focus();
+}
+
+$("cloud-email").addEventListener("input", () => { cloudProblem(""); renderCloud(); });
+$("cloud-email").addEventListener("keydown", (event) => { if (event.key === "Enter") sendCode(false); });
+$("cloud-send").onclick = () => sendCode(false);
+$("cloud-resend").onclick = () => { if (Date.now() >= resendAt) sendCode(true); };
+$("cloud-cancel-send").onclick = () => backToEmail(true);
+$("cloud-other").onclick = () => backToEmail(true);
+$("cloud-cancel").onclick = () => backToEmail(false);
+// Paste anything with the code in it ("Your code is 123 456"): only the digits stay, and six of them sign in.
+$("cloud-code").addEventListener("input", () => {
+  const field = $("cloud-code");
+  const digits = field.value.replace(/\D/g, "").slice(0, 6);
+  if (field.value !== digits) field.value = digits;
+  if (digits.length < 6) lastTried = "";
+  cloudProblem("");
+  renderCloud();
+  if (digits.length === 6 && digits !== lastTried && !cloudBusy) verifyCode();
+});
+$("cloud-code").addEventListener("keydown", (event) => { if (event.key === "Enter") verifyCode(); });
+$("cloud-verify").onclick = () => verifyCode();
+
+$("cloud-refresh").onclick = () => cloudDo(async () => { await loadCloud(); }, "cloud-account-problem");
+$("cloud-sign-out").onclick = () => cloudDo(async () => {
+  await invoke("cloud_sign_out");
+  // The "murmur-cloud-ended" event below says it and reloads.
+}, "cloud-account-problem");
+// Each switch: read before anything redraws, then the new state shown once it's saved.
+for (const job of ["dictation", "commands"]) {
+  const box = $(`cloud-use-${job}`);
+  box.addEventListener("change", () => {
+    const on = box.checked;
+    if (cloud && cloud.uses) cloud.uses[job] = on;
+    cloudDo(async () => {
+      await invoke("use_murmur_cloud", { [job]: on });
+      await load();
+      await loadCloud();
+    }, "cloud-account-problem");
+  });
+}
+$("cloud-delete").onclick = () => { confirmingDelete = true; cloudProblem("", "cloud-account-problem"); renderCloud(); };
+$("cloud-delete-cancel").onclick = () => { confirmingDelete = false; renderCloud(); };
+$("cloud-delete-confirm").onclick = () => cloudDo(async () => {
+  await invoke("cloud_delete_account");
+  confirmingDelete = false;
+}, "cloud-account-problem");
+
+// The sign-in ended (signed out here, the account deleted, or it stopped working): dictation and commands are back on
+// this PC; say so where the sign-in was.
+tauri.event.listen("murmur-cloud-ended", async ({ payload }) => {
+  codeSent = false;
+  confirmingDelete = false;
+  await load().catch(() => {});
+  await loadCloud();
+  cloudNote(payload && payload.note);
+});
 
 async function loadModels() {
   models = await invoke("ollama_models").catch(() => null);
@@ -272,6 +578,37 @@ $("ai-detect").addEventListener("change", () => set("detect", $("ai-detect").che
 $("ai-cleanup").addEventListener("change", () => set("cleanup", $("ai-cleanup").checked));
 $("ai-grammar").addEventListener("change", () => set("grammar", $("ai-grammar").checked));
 $("ai-learn").addEventListener("change", () => set("learn", $("ai-learn").checked));
+$("ai-engine").addEventListener("change", async () => {
+  const chosen = $("ai-engine").value;
+  // One at a time: the other one is turned off first.
+  await setDictation("liveMode", chosen === "live");
+  await set("newBrain", chosen === "brain");
+});
+$("ai-live-model").addEventListener("change", async () => {
+  $("ai-live-key-result").hidden = true;
+  await setDictation("liveModel", $("ai-live-model").value);
+  await load();
+});
+$("ai-live-speaks").addEventListener("change", async () => {
+  await setDictation("liveSpeaks", $("ai-live-speaks").checked);
+  await load();
+});
+$("ai-live-key-save").onclick = async () => {
+  const key = $("ai-live-key").value.trim();
+  const result = $("ai-live-key-result");
+  try {
+    await invoke("set_dictation", { choice: "liveKey", value: { model: $("ai-live-model").value, key } });
+    result.classList.remove("problem");
+    result.textContent = key ? "Saved." : "Removed.";
+  } catch (error) {
+    result.classList.add("problem");
+    result.textContent = String(error);
+  }
+  result.hidden = false;
+  $("ai-live-key").value = "";  // never kept in the page
+  await load();
+};
+$("ai-live-key").addEventListener("keydown", (event) => { if (event.key === "Enter") $("ai-live-key-save").click(); });
 $("ai-cleanup-model").addEventListener("change", () => set("cleanupModel", $("ai-cleanup-model").value));
 $("ai-cleanup-download").onclick = async () => {
   const button = $("ai-cleanup-download");
@@ -283,7 +620,14 @@ $("ai-cleanup-download").onclick = async () => {
 $("ai-provider").addEventListener("change", async () => {
   $("ai-key-result").hidden = true;
   $("ai-key").value = "";
-  await set("provider", $("ai-provider").value);
+  // Murmur Cloud, signed in: through use_murmur_cloud, so turning it off later puts back the model it replaced.
+  if ($("ai-provider").value === "cloud" && cloud && cloud.signedIn) {
+    await invoke("use_murmur_cloud", { commands: true }).catch(fail);
+    await load();
+    await loadCloud();
+  } else {
+    await set("provider", $("ai-provider").value);
+  }
   if ($("ai-provider").value === "local") loadModels();
 });
 $("ai-local-model").addEventListener("change", () => set("localModel", $("ai-local-model").value));
@@ -352,8 +696,18 @@ $("ai-forget-all").onclick = async () => {
   await load();
 };
 
+// Another speech model chosen (Dictation → Language): whether dictation uses Murmur Cloud changes.
+let speechModel = null;
+tauri.event.listen("dictation", ({ payload }) => {
+  if (!payload || payload.model === undefined || payload.model === speechModel) return;
+  const first = speechModel === null;
+  speechModel = payload.model;
+  if (!first) load().catch(() => {});
+});
+
 // Shown afresh when the window comes back (a command may have remembered something meanwhile).
-window.addEventListener("focus", () => { load().catch(() => {}); });
+window.addEventListener("focus", () => { load().catch(() => {}); loadCloud().catch(() => {}); });
 
 load().then(() => { if (info && info.provider === "local") loadModels(); });
+loadCloud();
 })();

@@ -12,6 +12,7 @@ pub mod check;
 pub mod cleanup;
 pub mod numbers;
 pub mod keys;
+pub mod cloud;
 pub mod output;
 pub mod stream;
 
@@ -26,17 +27,26 @@ pub enum Provider {
     Anthropic,
     OpenAI,
     Sarvam,
+    /// Murmur Cloud (cloud.rs): Sarvam 105B on Murmur's free plan, signed in with an email code. Commands and dictation
+    /// cleanup only: never meetings or memory (`allowed_for_private_work`).
+    Cloud,
 }
 
 impl Provider {
     #[allow(dead_code)]
-    pub const ALL: [Provider; 4] = [Provider::Local, Provider::Anthropic, Provider::OpenAI, Provider::Sarvam];
+    pub const ALL: [Provider; 5] = [Provider::Local, Provider::Anthropic, Provider::OpenAI, Provider::Sarvam, Provider::Cloud];
+
+    /// Meetings and memory may use it: everything but Murmur Cloud, whose promise is that your data stays on the PC.
+    pub fn allowed_for_private_work(self) -> bool {
+        self != Provider::Cloud
+    }
 
     pub fn from_name(name: &str) -> Provider {
         match name {
             "anthropic" => Provider::Anthropic,
             "openai" => Provider::OpenAI,
             "sarvam" => Provider::Sarvam,
+            "cloud" => Provider::Cloud,
             _ => Provider::Local,
         }
     }
@@ -47,6 +57,7 @@ impl Provider {
             Provider::Anthropic => "anthropic",
             Provider::OpenAI => "openai",
             Provider::Sarvam => "sarvam",
+            Provider::Cloud => "cloud",
         }
     }
 
@@ -57,6 +68,7 @@ impl Provider {
             Provider::Anthropic => "Anthropic",
             Provider::OpenAI => "OpenAI",
             Provider::Sarvam => "Sarvam",
+            Provider::Cloud => "Murmur Cloud",
         }
     }
 
@@ -67,11 +79,12 @@ impl Provider {
             Provider::Anthropic => Some("anthropic"),
             Provider::OpenAI => Some("openai"),
             Provider::Sarvam => Some("sarvam"),
+            Provider::Cloud => Some(cloud::TOKEN_ACCOUNT),
         }
     }
 
     pub fn has_key(self) -> bool {
-        self.key_account().and_then(keys::get).is_some()
+        self.key_account().and_then(keys::get).is_some_and(|key| !key.trim().is_empty())
     }
 }
 
@@ -177,14 +190,21 @@ pub enum AiError {
     OllamaModelMissing(String),
     /// Murmur's own model (ai/builtin.rs) couldn't answer: why, in plain words.
     BuiltIn(String),
+    /// Murmur Cloud refused or couldn't be reached: what to do, in the app's words (cloud.rs).
+    Cloud(cloud::Problem),
 }
 
 impl std::fmt::Display for AiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            AiError::NoKey("Murmur Cloud") => f.write_str("Sign in to Murmur Cloud in Settings → Murmur Cloud, or choose another model for commands."),
             AiError::NoKey(provider) => write!(f, "No {provider} API key. Add one in Settings → Commands & AI."),
             AiError::Http { provider, code, detail } => {
                 let why = detail.trim();
+                // Murmur Cloud's refusals are said in the app's words (cloud.rs), never as they came.
+                if *provider == "Murmur Cloud" {
+                    return f.write_str(&cloud::Problem::from(*code, None, Some(why)).message);
+                }
                 if let Some(advice) = check::advice(provider, *code, why) {
                     return f.write_str(&advice);
                 }
@@ -195,6 +215,7 @@ impl std::fmt::Display for AiError {
                     _ => write!(f, "{provider} returned {code}: {}", cut(why, 120)),
                 }
             }
+            AiError::Unreachable("Murmur Cloud") => f.write_str(&cloud::Problem::unreachable().message),
             AiError::Unreachable(provider) => write!(f, "Couldn't reach {provider}."),
             AiError::OllamaNotRunning => f.write_str(if ollama_installed() {
                 "Ollama isn't running. Open the Ollama app, then try again."
@@ -203,6 +224,7 @@ impl std::fmt::Display for AiError {
             }),
             AiError::OllamaModelMissing(model) => write!(f, "The model {model} isn't installed. Run: ollama pull {model}"),
             AiError::BuiltIn(why) => f.write_str(why),
+            AiError::Cloud(problem) => f.write_str(&problem.message),
         }
     }
 }
@@ -246,6 +268,8 @@ pub enum Router {
     OpenAI { model: String },
     /// Sarvam's Token Factory: OpenAI's Chat Completions at api.sarvam.ai.
     Sarvam { model: String },
+    /// Sarvam 105B through Murmur Cloud, with the sign-in token in place of a key.
+    Cloud { model: String },
 }
 
 /// The model chosen; a cloud choice without a key, or whose key was just rejected, falls back to the local one.
@@ -268,6 +292,7 @@ pub fn for_provider(provider: Provider, config: &Config) -> Router {
         Provider::Sarvam if Provider::Sarvam.has_key() && !rejected => Router::Sarvam {
             model: or_default(&config.sarvam_model, DEFAULT_SARVAM_MODEL),
         },
+        Provider::Cloud if Provider::Cloud.has_key() => Router::Cloud { model: DEFAULT_SARVAM_MODEL.into() },
         _ => local(config),
     }
 }
@@ -295,6 +320,7 @@ impl Router {
             Router::Anthropic { .. } => "Claude",
             Router::OpenAI { .. } => "OpenAI",
             Router::Sarvam { .. } => "Sarvam",
+            Router::Cloud { .. } => "Murmur Cloud",
         }
     }
 
@@ -303,7 +329,7 @@ impl Router {
     pub fn model(&self) -> &str {
         match self {
             Router::Ollama { model } | Router::Anthropic { model, .. } | Router::OpenAI { model }
-            | Router::Sarvam { model } => model,
+            | Router::Sarvam { model } | Router::Cloud { model } => model,
             Router::BuiltIn => builtin::MODEL,
         }
     }
@@ -348,11 +374,11 @@ impl Router {
                 let body = anthropic::body(model, system, turns, tools, 2048);
                 Ok(anthropic::parse(&post(ANTHROPIC, &anthropic::headers(workspace)?, &body, timeout, "Anthropic").await?))
             }
-            Router::OpenAI { model } | Router::Sarvam { model } => {
+            Router::OpenAI { model } | Router::Sarvam { model } | Router::Cloud { model } => {
                 let (url, company) = self.chat_endpoint();
                 let mut body = openai::body(model, system, turns, tools);
                 // Sarvam 105B reasons by default, plain text too: off, as Claude runs here with thinking off.
-                if matches!(self, Router::Sarvam { .. }) {
+                if matches!(self, Router::Sarvam { .. } | Router::Cloud { .. }) {
                     body["reasoning_effort"] = json!("none");
                 }
                 let headers = openai::headers(self.key_account())?;
@@ -404,7 +430,7 @@ impl Router {
                     }
                 }
             }
-            Router::OpenAI { model } | Router::Sarvam { model } => {
+            Router::OpenAI { model } | Router::Sarvam { model } | Router::Cloud { model } => {
                 let (url, company) = self.chat_endpoint();
                 let tool = ToolSpec { name: "answer".into(), description: "Give the answer".into(), parameters: schema };
                 let mut body = json!({
@@ -441,6 +467,7 @@ impl Router {
     fn chat_endpoint(&self) -> (&'static str, &'static str) {
         match self {
             Router::Sarvam { .. } => (SARVAM, "Sarvam"),
+            Router::Cloud { .. } => (cloud::chat_url(), "Murmur Cloud"),
             _ => (OPENAI, "OpenAI"),
         }
     }
@@ -449,6 +476,7 @@ impl Router {
     fn key_account(&self) -> &'static str {
         match self {
             Router::Sarvam { .. } => "sarvam",
+            Router::Cloud { .. } => cloud::TOKEN_ACCOUNT,
             Router::Anthropic { .. } => "anthropic",
             _ => "openai",
         }
@@ -461,7 +489,7 @@ const OLLAMA: &str = "http://127.0.0.1:11434";
 const OLLAMA_CHAT: &str = "http://127.0.0.1:11434/api/chat";
 const ANTHROPIC: &str = "https://api.anthropic.com/v1/messages";
 const OPENAI: &str = "https://api.openai.com/v1/chat/completions";
-const SARVAM: &str = "https://api.sarvam.ai/v2/chat/completions";
+pub(crate) const SARVAM: &str = "https://api.sarvam.ai/v2/chat/completions";
 
 pub(crate) fn client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
@@ -482,13 +510,19 @@ async fn post(url: &str, headers: &[(String, String)], body: &Value, timeout: Du
         request = request.header(name.as_str(), value.as_str());
     }
     let response = request.send().await.map_err(|_| {
-        if provider == "Ollama" { AiError::OllamaNotRunning } else { AiError::Unreachable(provider) }
+        if provider == "Ollama" { AiError::OllamaNotRunning }
+        else if provider == "Murmur Cloud" { AiError::Cloud(cloud::Problem::unreachable()) }
+        else { AiError::Unreachable(provider) }
     })?;
     let code = response.status().as_u16();
     let text = response.text().await.unwrap_or_default();
     let json: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     if code == 200 {
         return Ok(json);
+    }
+    // Murmur Cloud: its refusal in the app's words (a sign-in that stopped working ends here).
+    if provider == "Murmur Cloud" {
+        return Err(AiError::Cloud(cloud::noted(cloud::Problem::from_body(code, &text))));
     }
     let detail = json["error"]["message"].as_str().or_else(|| json["error"].as_str()).map(String::from)
         .unwrap_or_else(|| cut(&text, 300));
@@ -873,7 +907,12 @@ pub(crate) mod openai {
 
     /// "openai", or "sarvam" (the same API, with Sarvam's key).
     pub fn headers(account: &str) -> Result<Vec<(String, String)>, AiError> {
-        let key = super::keys::get(account).ok_or(AiError::NoKey(if account == "sarvam" { "Sarvam" } else { "OpenAI" }))?;
+        let company = match account {
+            "sarvam" => "Sarvam",
+            super::cloud::TOKEN_ACCOUNT => "Murmur Cloud",
+            _ => "OpenAI",
+        };
+        let key = super::keys::get(account).filter(|k| !k.trim().is_empty()).ok_or(AiError::NoKey(company))?;
         Ok(vec![("Authorization".to_string(), format!("Bearer {key}"))])
     }
 
@@ -948,6 +987,16 @@ fn total_memory_gb() -> Option<f64> {
 /// Asks the provider whether the saved key works, with a one-token request to the same model and endpoint commands
 /// use. None when it works, else what's wrong, in plain words.
 pub async fn verify(provider: Provider, config: &Config) -> Option<String> {
+    // Murmur Cloud: signed in, and the allowance answers (it's the same server and token commands use).
+    if provider == Provider::Cloud {
+        if !cloud::signed_in() {
+            return Some("Not signed in to Murmur Cloud. Sign in under Settings → Murmur Cloud.".into());
+        }
+        return match cloud::refresh().await {
+            Ok(_) => None,
+            Err(problem) => Some(problem.message),
+        };
+    }
     let account = provider.key_account()?;
     let Some(key) = keys::get(account) else { return Some("No key saved.".into()) };
     let company = provider.company();
@@ -967,7 +1016,7 @@ pub async fn verify(provider: Provider, config: &Config) -> Option<String> {
             (ANTHROPIC, headers, json!({"model": or_default(&config.anthropic_model, DEFAULT_ANTHROPIC_MODEL), "max_tokens": 1,
                                          "messages": [{"role": "user", "content": "Reply with OK."}]}))
         }
-        Provider::Local => return None,
+        Provider::Local | Provider::Cloud => return None,
     };
     let company_static: &'static str = provider.company();
     match post(url, &headers, &body, Duration::from_secs(20), company_static).await {

@@ -1,0 +1,216 @@
+{
+ "module": "starling.platforms",
+ "platforms": [
+  "macos",
+  "windows",
+  "linux"
+ ],
+ "platform_names": [
+  [
+   "macos",
+   "macOS"
+  ],
+  [
+   "windows",
+   "Windows"
+  ],
+  [
+   "linux",
+   "Linux"
+  ]
+ ],
+ "cases": [
+  {
+   "host": "darwin",
+   "arg": null,
+   "out": "macos"
+  },
+  {
+   "host": "darwin",
+   "arg": "macos",
+   "out": "macos"
+  },
+  {
+   "host": "darwin",
+   "arg": "windows",
+   "out": "windows"
+  },
+  {
+   "host": "darwin",
+   "arg": "linux",
+   "out": "linux"
+  },
+  {
+   "host": "darwin",
+   "arg": "",
+   "error": "unknown platform ''"
+  },
+  {
+   "host": "darwin",
+   "arg": "MacOS",
+   "error": "unknown platform 'MacOS'"
+  },
+  {
+   "host": "darwin",
+   "arg": "darwin",
+   "error": "unknown platform 'darwin'"
+  },
+  {
+   "host": "darwin",
+   "arg": "win32",
+   "error": "unknown platform 'win32'"
+  },
+  {
+   "host": "darwin",
+   "arg": " linux",
+   "error": "unknown platform ' linux'"
+  },
+  {
+   "host": "darwin",
+   "arg": "beos",
+   "error": "unknown platform 'beos'"
+  },
+  {
+   "host": "darwin",
+   "arg": "linux\n",
+   "error": "unknown platform 'linux\\n'"
+  },
+  {
+   "host": "darwin",
+   "arg": "é",
+   "error": "unknown platform 'é'"
+  },
+  {
+   "host": "darwin",
+   "local_platform": "macos"
+  },
+  {
+   "host": "win32",
+   "arg": null,
+   "out": "windows"
+  },
+  {
+   "host": "win32",
+   "arg": "macos",
+   "out": "macos"
+  },
+  {
+   "host": "win32",
+   "arg": "windows",
+   "out": "windows"
+  },
+  {
+   "host": "win32",
+   "arg": "linux",
+   "out": "linux"
+  },
+  {
+   "host": "win32",
+   "arg": "",
+   "error": "unknown platform ''"
+  },
+  {
+   "host": "win32",
+   "arg": "MacOS",
+   "error": "unknown platform 'MacOS'"
+  },
+  {
+   "host": "win32",
+   "arg": "darwin",
+   "error": "unknown platform 'darwin'"
+  },
+  {
+   "host": "win32",
+   "arg": "win32",
+   "error": "unknown platform 'win32'"
+  },
+  {
+   "host": "win32",
+   "arg": " linux",
+   "error": "unknown platform ' linux'"
+  },
+  {
+   "host": "win32",
+   "arg": "beos",
+   "error": "unknown platform 'beos'"
+  },
+  {
+   "host": "win32",
+   "arg": "linux\n",
+   "error": "unknown platform 'linux\\n'"
+  },
+  {
+   "host": "win32",
+   "arg": "é",
+   "error": "unknown platform 'é'"
+  },
+  {
+   "host": "win32",
+   "local_platform": "windows"
+  },
+  {
+   "host": "linux",
+   "arg": null,
+   "out": "macos"
+  },
+  {
+   "host": "linux",
+   "arg": "macos",
+   "out": "macos"
+  },
+  {
+   "host": "linux",
+   "arg": "windows",
+   "out": "windows"
+  },
+  {
+   "host": "linux",
+   "arg": "linux",
+   "out": "linux"
+  },
+  {
+   "host": "linux",
+   "arg": "",
+   "error": "unknown platform ''"
+  },
+  {
+   "host": "linux",
+   "arg": "MacOS",
+   "error": "unknown platform 'MacOS'"
+  },
+  {
+   "host": "linux",
+   "arg": "darwin",
+   "error": "unknown platform 'darwin'"
+  },
+  {
+   "host": "linux",
+   "arg": "win32",
+   "error": "unknown platform 'win32'"
+  },
+  {
+   "host": "linux",
+   "arg": " linux",
+   "error": "unknown platform ' linux'"
+  },
+  {
+   "host": "linux",
+   "arg": "beos",
+   "error": "unknown platform 'beos'"
+  },
+  {
+   "host": "linux",
+   "arg": "linux\n",
+   "error": "unknown platform 'linux\\n'"
+  },
+  {
+   "host": "linux",
+   "arg": "é",
+   "error": "unknown platform 'é'"
+  },
+  {
+   "host": "linux",
+   "local_platform": "macos"
+  }
+ ]
+}

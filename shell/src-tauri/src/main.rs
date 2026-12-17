@@ -19,6 +19,7 @@ mod ocr;
 mod meeting;
 mod options;
 mod privacy;
+mod screen_agent;
 mod settings;
 mod status;
 mod tray_icon;
@@ -692,7 +693,8 @@ fn main() {
             set_tray_click, check_for_updates, offer_update, set_update_checks, open_licenses, dictation_info,
             set_dictation, download_speech_model, logo_clicked, logo_open, logo_alive, logo_action, logo_menu, dictation_action, assistant_info,
             set_assistant, save_api_key, check_ai, ollama_models, download_cleanup_model, download_agent_model, forget_memory, answer_text, answer_fit, answer_close,
-            set_hide_from_sharing, meeting_state, meeting_action, meetings_list
+            set_hide_from_sharing, meeting_state, meeting_action, meetings_list, cloud_status, cloud_send_code, cloud_sign_in,
+            cloud_sign_out, cloud_delete_account, use_murmur_cloud
         ])
         .build(tauri::generate_context!())
         .expect("Murmur couldn't start");
@@ -874,6 +876,11 @@ fn setup(app: &mut tauri::App, options: Options) -> Result<(), Box<dyn std::erro
     };
     app.manage(assistant);
     step("commands ready");
+    // Murmur Cloud's sign-in ended (here or on the server): what used it goes back to this PC.
+    {
+        let app = handle.clone();
+        ai::cloud::on_session_end(move |reason| murmur_cloud_ended(&app, reason));
+    }
     // Meeting notes: offered when a meeting app turns on the microphone, or started from the tray or Meetings.
     let meeting = {
         let reader = shell.clone();
@@ -1735,7 +1742,8 @@ fn dictation_info(app: AppHandle) -> Value {
 }
 
 /// One of Settings → Dictation's choices: "enabled" and "quietVoice" (true or false), "key", "model" and
-/// "microphone" (a name).
+/// "microphone" (a name); Live mode's "liveMode" and "liveSpeaks" (true or false), "liveModel" ("openai", "gemini",
+/// "qwen") and "liveKey" ({model, key}).
 #[tauri::command(async)]
 fn set_dictation(app: AppHandle, choice: String, value: Value) -> Result<(), String> {
     let shell = app.state::<Arc<Shell>>();
@@ -1754,6 +1762,14 @@ fn set_dictation(app: AppHandle, choice: String, value: Value) -> Result<(), Str
             "keepRecordings" => settings.keep_recordings = value.as_bool().unwrap_or(false),
             "sarvamOutput" => settings.sarvam_output = text,
             "sarvamLanguage" => settings.sarvam_language = text,
+            "liveMode" => settings.live_mode = value.as_bool().unwrap_or(false),
+            "liveModel" => settings.live_model = text,
+            "liveSpeaks" => settings.live_speaks = value.as_bool().unwrap_or(false),
+            // {"model": "gemini", "key": "…"}: Live mode's key, in the Credential Manager (empty removes it).
+            "liveKey" => {
+                let model = screen_agent::LiveModel::from_name(value["model"].as_str().unwrap_or_default());
+                ai::keys::set(model.key_vendor(), value["key"].as_str().unwrap_or_default())?;
+            }
             _ => return Err(format!("no dictation setting called {choice}")),
         }
         settings.save(&shell.settings_path).map_err(|error| format!("can't save the settings: {error}"))?;
@@ -1768,12 +1784,18 @@ fn set_dictation(app: AppHandle, choice: String, value: Value) -> Result<(), Str
 /// Settings → Commands & AI: the model and keys, AI clean-up, command detection, and what Murmur remembers.
 #[tauri::command(async)]
 fn assistant_info(app: AppHandle) -> Value {
-    app.state::<Arc<commands::Assistant>>().info()
+    let mut info = app.state::<Arc<commands::Assistant>>().info();
+    // Whether dictation uses Murmur Cloud too (Sarvam's speech-to-text with no key of your own), for its section.
+    let speech = app.state::<Arc<Shell>>().settings.lock().unwrap().speech_model.clone();
+    info["cloud"]["dictation"] = json!(speech == dictation::speech::Model::Sarvam.name()
+        && ai::keys::get("sarvam").is_none_or(|key| key.trim().is_empty()));
+    info
 }
 
 /// One of its choices: "provider" ("local", "anthropic", "openai", "sarvam"), "localModel", "anthropicModel",
 /// "openaiModel", "sarvamModel",
-/// "workspace" (text), "cleanup", "grammar" and "detect" (true or false), "style" ({category, style}).
+/// "workspace" (text), "cleanup", "grammar", "detect", "learn" and "newBrain" (true or false), "style" ({category,
+/// style}).
 #[tauri::command(async)]
 fn set_assistant(app: AppHandle, choice: String, value: Value) -> Result<(), String> {
     let shell = app.state::<Arc<Shell>>();
@@ -1792,6 +1814,7 @@ fn set_assistant(app: AppHandle, choice: String, value: Value) -> Result<(), Str
             "cleanupModel" => settings.cleanup_model = if text == "commands" { text } else { String::new() },
             "detect" => settings.detect_commands_off = !value.as_bool().unwrap_or(true),
             "learn" => settings.learn_off = !value.as_bool().unwrap_or(true),
+            "newBrain" => settings.new_agent_brain_off = !value.as_bool().unwrap_or(true),
             "style" => {
                 let category = value["category"].as_str().unwrap_or_default().to_string();
                 let style = value["style"].as_str().unwrap_or_default().to_string();
@@ -1842,6 +1865,174 @@ async fn save_api_key(app: AppHandle, provider: String, key: String) -> Result<O
 async fn check_ai(app: AppHandle, provider: String) -> Option<String> {
     let assistant = app.state::<Arc<commands::Assistant>>().inner().clone();
     assistant.check(ai::Provider::from_name(&provider)).await
+}
+
+// MARK: Murmur Cloud (ai/cloud.rs): optional; Murmur runs on this PC without it, with no sign-in.
+
+/// Signed in or not, this month's allowance (or why it can't be checked), what uses Murmur Cloud, and what goes and
+/// what stays. Signed in with a token that stopped working, it ends here, and says so.
+#[tauri::command]
+async fn cloud_status(app: AppHandle) -> Value {
+    let (allowance, problem) = if ai::cloud::signed_in() {
+        match ai::cloud::refresh().await {
+            Ok(allowance) => (allowance, Value::Null),
+            Err(problem) => (Value::Null, json!(problem.message)),
+        }
+    } else {
+        (Value::Null, Value::Null)
+    };
+    let (dictation, commands) = murmur_cloud_uses(&app);
+    json!({
+        "signedIn": ai::cloud::signed_in(),
+        "email": ai::cloud::email(),
+        "allowance": allowance,
+        "allowanceProblem": problem,
+        "uses": {"dictation": dictation, "commands": commands},
+        "ownSarvamKey": dictation::cloud::has_key("sarvam"),
+        "what": ai::cloud::WHAT,
+        "promise": ai::cloud::PROMISE,
+        "only": ai::cloud::ONLY,
+        "goes": ai::cloud::GOES,
+        "dictationUse": ai::cloud::DICTATION,
+        "commandsUse": ai::cloud::COMMANDS,
+        "fallback": ai::cloud::FALLBACK,
+    })
+}
+
+/// Whether dictation and commands use Murmur Cloud now (signed in, and chosen for each).
+fn murmur_cloud_uses(app: &AppHandle) -> (bool, bool) {
+    if !ai::cloud::signed_in() {
+        return (false, false);
+    }
+    let settings = app.state::<Arc<Shell>>().settings.lock().unwrap().clone();
+    let dictation = dictation::speech::Model::from_name(&settings.speech_model) == dictation::speech::Model::Sarvam
+        && !dictation::cloud::has_key("sarvam");
+    (dictation, ai::Provider::from_name(&settings.ai_provider) == ai::Provider::Cloud)
+}
+
+/// Emails a six-digit sign-in code. Errors are in words that say what to do.
+#[tauri::command]
+async fn cloud_send_code(email: String) -> Result<(), String> {
+    ai::cloud::send_code(&email).await.map_err(cloud_said)
+}
+
+/// A Murmur Cloud problem for the window: its words, and its kind in the log (never the token or the reply).
+fn cloud_said(problem: ai::cloud::Problem) -> String {
+    eprintln!("murmur-shell: Murmur Cloud: {}", problem.kind.name());
+    problem.message
+}
+
+/// Signs in with the emailed code; this month's allowance. Signing in chooses nothing by itself: dictation and
+/// commands use Murmur Cloud only where it's turned on (`use_murmur_cloud`).
+#[tauri::command]
+async fn cloud_sign_in(email: String, code: String) -> Result<Value, String> {
+    let allowance = ai::cloud::sign_in(&email, &code).await.map_err(cloud_said)?;
+    ai::set_last_error(None);
+    eprintln!("murmur-shell: signed in to Murmur Cloud");
+    Ok(allowance)
+}
+
+/// Signs out: the token is forgotten here at once, whatever used Murmur Cloud goes back to this PC (the session-end
+/// hook, set in `setup`), and Murmur Cloud is told to remove this device (best effort).
+#[tauri::command]
+async fn cloud_sign_out() {
+    ai::cloud::sign_out().await;
+}
+
+/// Deletes the Murmur Cloud account on the server (its devices and usage), then signs out here.
+#[tauri::command]
+async fn cloud_delete_account() -> Result<(), String> {
+    ai::cloud::delete_account().await.map_err(cloud_said)?;
+    eprintln!("murmur-shell: Murmur Cloud account deleted");
+    Ok(())
+}
+
+/// Murmur Cloud for dictation (Sarvam's speech-to-text) and for commands (Sarvam 105B), each turned on or off as
+/// given (setup's Murmur Cloud choice, and Settings). Turned off, each goes back to what was chosen before it. File
+/// search, memory and meetings stay on this PC whatever this says.
+#[tauri::command(async)]
+fn use_murmur_cloud(app: AppHandle, dictation: Option<bool>, commands: Option<bool>) -> Result<(), String> {
+    if (dictation == Some(true) || commands == Some(true)) && !ai::cloud::signed_in() {
+        return Err("Sign in to Murmur Cloud first.".into());
+    }
+    let shell = app.state::<Arc<Shell>>();
+    let (config, choices) = {
+        let mut settings = shell.settings.lock().unwrap();
+        if let Some(on) = commands {
+            set_cloud_commands(&mut settings, on);
+        }
+        if let Some(on) = dictation {
+            set_cloud_dictation(&mut settings, on);
+        }
+        settings.save(&shell.settings_path).map_err(|error| format!("can't save the settings: {error}"))?;
+        (settings.dictation(), settings.assistant())
+    };
+    ai::set_last_error(None);
+    app.state::<dictation::Dictation>().configure(config);
+    app.state::<Arc<commands::Assistant>>().set_choices(choices);
+    eprintln!("murmur-shell: Murmur Cloud for dictation {dictation:?}, commands {commands:?}");
+    Ok(())
+}
+
+/// Commands on Murmur Cloud, remembering the model it replaces; or back to that model (this PC's when it was a cloud
+/// model whose key is gone).
+fn set_cloud_commands(settings: &mut Settings, on: bool) {
+    let cloud = ai::Provider::Cloud.name();
+    if on {
+        if settings.ai_provider != cloud {
+            settings.cloud_previous_provider = settings.ai_provider.clone();
+            settings.ai_provider = cloud.into();
+        }
+    } else if settings.ai_provider == cloud {
+        let previous = ai::Provider::from_name(&settings.cloud_previous_provider);
+        settings.ai_provider = if previous != ai::Provider::Cloud && (previous == ai::Provider::Local || previous.has_key()) {
+            previous.name().into()
+        } else {
+            ai::Provider::Local.name().into()
+        };
+    }
+}
+
+/// Dictation on Murmur Cloud (Sarvam with no key of your own), remembering the speech model it replaces; or back to
+/// that model on this PC (English when there was none).
+fn set_cloud_dictation(settings: &mut Settings, on: bool) {
+    let sarvam = dictation::speech::Model::Sarvam;
+    let current = dictation::speech::Model::from_name(&settings.speech_model);
+    if on {
+        if current != sarvam {
+            settings.cloud_previous_speech = settings.speech_model.clone();
+            settings.speech_model = sarvam.name().into();
+        }
+    } else if current == sarvam && !dictation::cloud::has_key("sarvam") {
+        let previous = dictation::speech::Model::from_name(&settings.cloud_previous_speech);
+        settings.speech_model = if previous != sarvam { previous.name().into() } else { String::new() };
+    }
+}
+
+/// The sign-in ended (signed out, the account deleted, or the token stopped working): dictation and commands go back
+/// to this PC, and the windows are told why (Settings and setup show it; a token that stopped working is said in the
+/// pill too).
+fn murmur_cloud_ended(app: &AppHandle, reason: ai::cloud::Ended) {
+    let shell = app.state::<Arc<Shell>>();
+    let (config, choices) = {
+        let mut settings = shell.settings.lock().unwrap();
+        set_cloud_commands(&mut settings, false);
+        set_cloud_dictation(&mut settings, false);
+        let _ = settings.save(&shell.settings_path);
+        (settings.dictation(), settings.assistant())
+    };
+    ai::set_last_error(None);
+    if let Some(dictation) = app.try_state::<dictation::Dictation>() {
+        dictation.configure(config);
+    }
+    if let Some(assistant) = app.try_state::<Arc<commands::Assistant>>() {
+        assistant.set_choices(choices);
+    }
+    eprintln!("murmur-shell: Murmur Cloud signed out ({})", reason.name());
+    if reason == ai::cloud::Ended::Expired {
+        dictation::pill_flash(app, &ai::cloud::Problem::signed_out().brief, "info", 5.0);
+    }
+    let _ = app.emit("murmur-cloud-ended", json!({"reason": reason.name(), "note": reason.note()}));
 }
 
 /// Downloads Murmur Cleanup through Ollama; Settings follows it in `assistant_info`'s "ownCleanup".
@@ -2462,6 +2653,36 @@ fn reload(app: &AppHandle, now: bool) {
 
 #[cfg(test)]
 mod tests {
+    /// Murmur Cloud is used only where it's turned on, and turning it off (or signing out) puts back what it replaced.
+    #[test]
+    fn murmur_cloud_choices_go_back() {
+        let _keys = crate::ai::keys::test_lock();
+        let _ = crate::ai::keys::set("sarvam", "");
+        let _ = crate::ai::keys::set("anthropic", "");
+        let mut settings = crate::Settings { ai_provider: "anthropic".into(), speech_model: "multilingual".into(),
+                                             ..Default::default() };
+        super::set_cloud_commands(&mut settings, true);
+        super::set_cloud_dictation(&mut settings, true);
+        assert_eq!((settings.ai_provider.as_str(), settings.speech_model.as_str()), ("cloud", "sarvam"));
+        // Turned on again: what it replaced is still remembered.
+        super::set_cloud_commands(&mut settings, true);
+        super::set_cloud_dictation(&mut settings, true);
+        // Off (or signed out): the speech model comes back; Claude without its key doesn't, so this PC's model.
+        super::set_cloud_commands(&mut settings, false);
+        super::set_cloud_dictation(&mut settings, false);
+        assert_eq!((settings.ai_provider.as_str(), settings.speech_model.as_str()), ("local", "multilingual"));
+        // A choice that wasn't Murmur Cloud is left alone.
+        settings.ai_provider = "openai".into();
+        super::set_cloud_commands(&mut settings, false);
+        assert_eq!(settings.ai_provider, "openai");
+        // Sarvam with your own key isn't Murmur Cloud: signing out leaves it.
+        let _ = crate::ai::keys::set("sarvam", "sk_test_1234567890abcdef");
+        settings.speech_model = "sarvam".into();
+        super::set_cloud_dictation(&mut settings, false);
+        assert_eq!(settings.speech_model, "sarvam");
+        let _ = crate::ai::keys::set("sarvam", "");
+    }
+
     #[test]
     fn login_entry_exec_is_replaced() {
         let entry = "[Desktop Entry]\nType=Application\nExec=/home/me/.local/opt/murmur/usr/bin/murmur-shell --at-login\nName=Murmur\n";

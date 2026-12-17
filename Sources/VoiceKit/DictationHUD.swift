@@ -92,7 +92,22 @@ final class DictationHUD {
         return panel
     }
 
+    /// Live mode's bar while a session is on: work lines and messages go there instead of this pill.
+    var live: LiveBar?
+
     func show(_ mode: Mode) {
+        if let live, live.isVisible {
+            switch mode {
+            case .working(let line):
+                live.status(line)
+                return
+            case .message(let text, let tone):
+                live.flash(text, problem: tone == .problem)
+                return
+            default:
+                break
+            }
+        }
         hideWork?.cancel()
         hideWork = nil
         generation += 1

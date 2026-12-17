@@ -88,6 +88,10 @@ extension HTTP {
                             text += line
                             if text.count > 2000 { break }
                         }
+                        if provider == ChatCompletions.cloudName {
+                            let problem = MurmurCloud.noted(MurmurCloud.problem(in: Data(text.utf8), status: code))
+                            throw RouterError.http(provider, code, problem.message)
+                        }
                         let json = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] ?? [:]
                         let detail = ((json["error"] as? [String: Any])?["message"] as? String)
                             ?? (json["error"] as? String) ?? String(text.prefix(300))

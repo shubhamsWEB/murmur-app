@@ -3,6 +3,7 @@ import Quartz
 import ServiceManagement
 import SwiftUI
 import VoiceKit
+import AgentKit
 
 /// Launch arguments for testing without clicks or keystrokes (the terminal has no Accessibility permission):
 ///
@@ -38,6 +39,11 @@ import VoiceKit
 ///     -debugWrite BUNDLE      bring that app forward and write in its focused box, as a tap of the key does
 ///     -debugTasks FILE        the standing test: every task in FILE through the agent, checked against the real
 ///                             apps (StandingTest; scripts/agent-tasks). -debugTasksOnly id,id runs just those
+///     -debugBrain FILE        every line of FILE (a request each) through the new agent brain, a dry run unless
+///                             -debugBrainLive YES; answers to FILE.results.txt (scripts/brain-dryrun.command)
+///     -debugWindows "a;b"     the pre-launch window check (scripts/check-windows.sh): each `;`-separated sentence as
+///                             said, through the quick commands to arrange_windows, run with Murmur's own permissions;
+///                             where every window ended up, read back, to -debugWindowsOut FILE ("RESULT: PASS" last)
 ///     -debugPauseAfter S / -debugResumeAfter S   press Pause / Resume S seconds after launch
 ///     -debugFolders a:b -debugFoldersAfter S     choose these folders S seconds after launch (as Settings would)
 ///     -debugCodeFolders a:b|off -debugCodeFoldersAfter S   the same for code search's folders ("off" turns it off)
@@ -77,7 +83,7 @@ enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
             || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
     }
@@ -96,6 +102,22 @@ enum DebugHooks {
         }
         if let file = defaults.string(forKey: "debugTasks") {
             return StandingTest.run(file: file, app)
+        }
+        if let out = defaults.string(forKey: "debugLiveLook") {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                let lines = await app.dictation.debugLiveLook()
+                try? lines.joined(separator: "\n").write(toFile: (out as NSString).expandingTildeInPath, atomically: true,
+                                                         encoding: .utf8)
+                NSApp.terminate(nil)
+            }
+            return
+        }
+        if let sentences = defaults.string(forKey: "debugWindows") {
+            return windowsCheck(sentences, out: defaults.string(forKey: "debugWindowsOut") ?? "/tmp/murmur-check-windows.txt")
+        }
+        if let file = defaults.string(forKey: "debugBrain") {
+            return brainTest(file: file, live: defaults.bool(forKey: "debugBrainLive"), app)
         }
         if let folder = defaults.string(forKey: "debugDictateFiles") {
             return dictateFiles(in: folder, app)
@@ -1065,3 +1087,104 @@ enum DebugHooks {
         log("icon: \(url.path)")
     }
 }
+
+extension DebugHooks {
+    /// `-debugBrain FILE`: each non-empty line (not starting with #) through the new agent brain, one after another.
+    static func brainTest(file: String, live: Bool, _ app: AppController) {
+        let path = (file as NSString).expandingTildeInPath
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            log("brain test: can't read \(file)")
+            return
+        }
+        let requests = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        log("brain test: \(requests.count) requests, \(live ? "live" : "dry run"); trusted for Accessibility: "
+            + "\(AXIsProcessTrusted()), Screen Recording: \(CGPreflightScreenCaptureAccess())")
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            var lines = ["Murmur new brain test (\(live ? "live" : "dry run")), \(Date())", ""]
+            for request in requests {
+                let start = Date()
+                let answer = await app.dictation.runNewBrainTest(request, dryRun: !live)
+                let row = "\"\(request)\" (\(String(format: "%.1f", Date().timeIntervalSince(start))) s): "
+                    + (answer ?? "(no answer)")
+                log("brain test: \(row.prefix(400))")
+                lines.append(row)
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+            }
+            try? lines.joined(separator: "\n").write(toFile: path + ".results.txt", atomically: true, encoding: .utf8)
+            if UserDefaults.standard.bool(forKey: "debugQuit") { NSApp.terminate(nil) }
+        }
+    }
+}
+
+extension DebugHooks {
+    /// `-debugWindows "open 4 tabs on the same screen in chrome;open two finder windows side by side"`: each sentence
+    /// through the quick commands (it must reach arrange_windows), then the tool itself, in this app with its own
+    /// Accessibility and Automation permissions. Every window is read back from where it actually is.
+    static func windowsCheck(_ sentences: String, out: String) {
+        let said = sentences.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            var lines = ["Murmur window check, \(Date())",
+                         "Accessibility: \(AXIsProcessTrusted() ? "allowed" : "NOT allowed (System Settings → Privacy & Security → Accessibility → Murmur)")",
+                         ""]
+            var passed = AXIsProcessTrusted()
+            // Each app is arranged once; its other sentences only have to reach the tool (each run opens new windows:
+            // 17 Dec, three Chrome sentences left 16 windows open). Everything opened is closed at the end.
+            var arranged: [String: WindowLayout.Tiled] = [:]
+            for sentence in said {
+                // "in the second window open instagram": the site in that window, read back from the browser.
+                if let action = QuickCommands.parse(sentence), action.tool == "open_in_window" {
+                    let request = action.arguments["request"] ?? ""
+                    let result = WindowLayout.openInWindow(request)
+                    try? await Task.sleep(nanoseconds: 2_500_000_000)
+                    let parts = request.split(separator: " ").map(String.init)
+                    let site = WindowLayout.siteURL(parts.dropFirst().joined(separator: " ")).flatMap { URL(string: $0)?.host } ?? "?"
+                    let tiled = WindowLayout.lastTiled
+                    let n = tiled.flatMap { WindowLayout.position(parts.first ?? "", count: $0.ids.count, columns: $0.columns) } ?? 0
+                    let now = WindowLayout.address(inWindow: n) ?? "(couldn't read it)"
+                    let landed = now.contains(site.replacingOccurrences(of: "www.", with: ""))
+                    lines.append("\(landed ? "✅" : "❌") \"\(sentence)\" → open_in_window \"\(request)\"")
+                    lines.append("   \(result) Window \(n) shows \(now)")
+                    if !landed { passed = false }
+                    continue
+                }
+                guard let action = QuickCommands.parse(sentence), action.tool == "arrange_windows" else {
+                    lines.append("❌ \"\(sentence)\" didn't reach arrange_windows (\(QuickCommands.parse(sentence)?.tool ?? "no quick command"))")
+                    passed = false
+                    continue
+                }
+                let request = action.arguments["windows"] ?? ""
+                let key = WindowLayout.parse(request).app.replacingOccurrences(of: "google ", with: "")
+                if arranged[key] != nil {
+                    lines.append("✅ \"\(sentence)\" → arrange_windows \"\(request)\" (reaches the tool; not run again)")
+                    continue
+                }
+                let r = await WindowLayout.arrangeReport(request)
+                if let tiled = WindowLayout.lastTiled, r.ok { arranged[key] = tiled }
+                lines.append("\(r.ok ? "✅" : "❌") \"\(sentence)\" → arrange_windows \"\(request)\"")
+                lines.append("   \(r.app): wanted \(r.wanted), had \(r.before) on this screen, made \(r.made.isEmpty ? "none" : r.made.joined(separator: ", ")), tiled \(r.tiled), in place \(r.placed)")
+                lines.append("   \(r.summary)")
+                for note in r.notes { lines.append("   • \(note)") }
+                if !r.ok { passed = false }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+            }
+            // A moment to see them, then the windows this check opened are closed.
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            for tiled in arranged.values {
+                if let problem = WindowLayout.close(tiled) {
+                    lines.append("   (couldn't close \(tiled.app)'s test windows: \(problem))")
+                } else {
+                    lines.append("Closed the \(tiled.ids.count) \(tiled.app) windows the check opened.")
+                }
+            }
+            lines += ["", "RESULT: \(passed ? "PASS" : "FAIL")"]
+            let text = lines.joined(separator: "\n")
+            log("window check:\n\(text)")
+            try? text.write(toFile: (out as NSString).expandingTildeInPath, atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+        }
+    }
+}
+

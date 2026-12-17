@@ -1,0 +1,8499 @@
+{
+ "module": "starling.act.events",
+ "scroll_px_per_line": 40,
+ "type_chunk": 20,
+ "cases": [
+  {
+   "name": "test_act",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 831,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1512,
+    "height_pt": 982,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 100,
+       "y": 100,
+       "button": "right",
+       "count": 2
+      },
+      "raw": "click 100 100 right x2",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(118.7,118.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(118.7,118.8) right"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(118.7,118.8) right"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "right",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(118.7,118.8) right n=2"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "right",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(118.7,118.8) right n=2"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "double",
+      "args": {
+       "x": 1,
+       "y": 1
+      },
+      "raw": "double 1 1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(1.8,1.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(1.8,1.8) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(1.8,1.8) left"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(1.8,1.8) left n=2"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 1.8,
+       "y": 1.8,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(1.8,1.8) left n=2"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "shift",
+        "t"
+       ]
+      },
+      "raw": "press cmd+shift+t",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x120000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 17,
+       "key": "t",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(t=0x11) flags=0x120000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 17,
+       "key": "t",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(t=0x11) flags=0x120000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 10 10",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(12.4,12.4) flags=0x100000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(12.4,12.4) left flags=0x100000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(12.4,12.4) left flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": "xxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxx')"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "dx": 0,
+       "dy": 400
+      },
+      "raw": "scroll 10 10 0 400",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(12.4,12.4) flags=0x100000"
+      },
+      {
+       "kind": "scroll",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": -10,
+       "ms": 0,
+       "describe": "scroll(12.4,12.4 dx=0 dy=-10)"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 10,
+       "y": 10,
+       "dx": 0,
+       "dy": -5
+      },
+      "raw": "scroll 10 10 0 -5",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(12.4,12.4) flags=0x100000"
+      },
+      {
+       "kind": "scroll",
+       "x": 12.4,
+       "y": 12.4,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 1,
+       "ms": 0,
+       "describe": "scroll(12.4,12.4 dx=0 dy=1)"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 0,
+       "y1": 0,
+       "x2": 100,
+       "y2": 100
+      },
+      "raw": "drag 0 0 100 100",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 0.6,
+       "y": 0.6,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(0.6,0.6) flags=0x100000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 0.6,
+       "y": 0.6,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(0.6,0.6) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 50,
+       "describe": "sleep(50ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 15.3625,
+       "y": 15.375,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(15.4,15.4) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 30.125000000000004,
+       "y": 30.150000000000002,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(30.1,30.2) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 44.8875,
+       "y": 44.925000000000004,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(44.9,44.9) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 59.650000000000006,
+       "y": 59.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(59.7,59.7) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 74.4125,
+       "y": 74.475,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(74.4,74.5) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 89.175,
+       "y": 89.25,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(89.2,89.2) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 103.9375,
+       "y": 104.02499999999999,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(103.9,104.0) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(118.7,118.8) left flags=0x100000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 118.7,
+       "y": 118.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(118.7,118.8) left flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "+"
+       ]
+      },
+      "raw": "press cmd++",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "+",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(+=0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "+",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(+=0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "+"
+       ]
+      },
+      "raw": "press cmd+plus",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "+",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(+=0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "+",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(+=0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "="
+       ]
+      },
+      "raw": "press cmd+=",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "=",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(==0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 24,
+       "key": "=",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(==0x18) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    }
+   ],
+   "release_all": [
+    {
+     "kind": "key_up",
+     "x": null,
+     "y": null,
+     "button": "left",
+     "click_state": 1,
+     "keycode": 55,
+     "key": "cmd",
+     "flags": 0,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "key_up(cmd=0x37)"
+    }
+   ],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "mouse_hold",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(cursor) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": "left",
+      "describe": "mouse:left",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [],
+      "button": "left",
+      "describe": "mouse:left",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 100,
+       "y": 100
+      },
+      "raw": "move 100 100",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_drag",
+       "x": 113.1,
+       "y": 113.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(113.1,113.1) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": "left",
+      "describe": "mouse:left",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "release mouse",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(cursor) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 100,
+       "y": 100
+      },
+      "raw": "move 100 100",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 113.1,
+       "y": 113.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(113.1,113.1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "right",
+       "modifier": false
+      },
+      "raw": "hold mouse right",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "right",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(cursor) right"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": "right",
+      "describe": "mouse:right",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [
+    {
+     "kind": "mouse_up",
+     "x": null,
+     "y": null,
+     "button": "right",
+     "click_state": 1,
+     "keycode": null,
+     "key": null,
+     "flags": 0,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "mouse_up(cursor) right"
+    }
+   ],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "mouse_hold_release_all_keys",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x20000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "describe": "shift",
+      "flags": 131072
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "middle",
+       "modifier": false
+      },
+      "raw": "hold mouse middle",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "middle",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(cursor) middle flags=0x20000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift"
+      ],
+      "button": "middle",
+      "describe": "shift, mouse:middle",
+      "flags": 131072
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x120000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "shift, cmd, mouse:middle",
+      "flags": 1179648
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 5,
+       "y": 5
+      },
+      "raw": "move 5 5",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_drag",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "middle",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(6.2,6.2) middle flags=0x120000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "shift, cmd, mouse:middle",
+      "flags": 1179648
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1 1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(1.7,1.7) flags=0x120000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(1.7,1.7) left flags=0x120000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(1.7,1.7) left flags=0x120000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "shift, cmd, mouse:middle",
+      "flags": 1179648
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "t"
+       ]
+      },
+      "raw": "press t",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 17,
+       "key": "t",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(t=0x11) flags=0x120000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 17,
+       "key": "t",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(t=0x11) flags=0x120000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "shift, cmd, mouse:middle",
+      "flags": 1179648
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "release shift",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "cmd, mouse:middle",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "release shift",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": "middle",
+      "describe": "cmd, mouse:middle",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "release cmd",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": "middle",
+      "describe": "mouse:middle",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [
+    {
+     "kind": "mouse_up",
+     "x": null,
+     "y": null,
+     "button": "middle",
+     "click_state": 1,
+     "keycode": null,
+     "key": null,
+     "flags": 0,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "mouse_up(cursor) middle"
+    }
+   ],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "release_all_line",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 831,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1512,
+    "height_pt": 982,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x20000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift"
+      ],
+      "button": null,
+      "describe": "shift",
+      "flags": 131072
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "option",
+       "modifier": true
+      },
+      "raw": "hold option",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 655360,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(option=0x3a) flags=0xa0000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "option"
+      ],
+      "button": null,
+      "describe": "shift, option",
+      "flags": 655360
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 655360,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(cursor) left flags=0xa0000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "shift",
+       "option"
+      ],
+      "button": "left",
+      "describe": "shift, option, mouse:left",
+      "flags": 655360
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "all"
+      },
+      "raw": "release all",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(cursor) left"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 131072,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(option=0x3a) flags=0x20000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00)"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "no_mapping",
+   "mapping": null,
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1 1",
+      "index": 0
+     },
+     "error": "pointer command without a frame mapping",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 1,
+       "y": 1
+      },
+      "raw": "move 1 1",
+      "index": 0
+     },
+     "error": "pointer command without a frame mapping",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "double",
+      "args": {
+       "x": 1,
+       "y": 1
+      },
+      "raw": "double 1 1",
+      "index": 0
+     },
+     "error": "pointer command without a frame mapping",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 1,
+       "y1": 1,
+       "x2": 2,
+       "y2": 2
+      },
+      "raw": "drag 1 1 2 2",
+      "index": 0
+     },
+     "error": "pointer command without a frame mapping",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "dx": 0,
+       "dy": 1
+      },
+      "raw": "scroll 1 1 0 1",
+      "index": 0
+     },
+     "error": "pointer command without a frame mapping",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "hi"
+      },
+      "raw": "type \"hi\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "hi",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('hi')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00)"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 250
+      },
+      "raw": "wait 250",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 250,
+       "describe": "sleep(250ms)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "hold mouse",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(cursor) left flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": "left",
+      "describe": "cmd, mouse:left",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "mouse",
+       "button": "left",
+       "modifier": false
+      },
+      "raw": "release mouse",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(cursor) left flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "say",
+      "args": {
+       "text": "hi"
+      },
+      "raw": "say \"hi\"",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "done",
+      "args": {
+       "text": "ok"
+      },
+      "raw": "done \"ok\"",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "note",
+      "args": {
+       "text": "n"
+      },
+      "raw": "note \"n\"",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "inspect",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "w": 10,
+       "h": 10
+      },
+      "raw": "inspect 1 1 10 10",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "task",
+      "args": {
+       "op": "add",
+       "text": "x"
+      },
+      "raw": "task add \"x\"",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    }
+   ],
+   "release_all": [
+    {
+     "kind": "key_up",
+     "x": null,
+     "y": null,
+     "button": "left",
+     "click_state": 1,
+     "keycode": 55,
+     "key": "cmd",
+     "flags": 0,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "key_up(cmd=0x37)"
+    }
+   ],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "scroll_rounding",
+   "mapping": {
+    "shot_w": 333,
+    "shot_h": 211,
+    "origin_x": -1920.5,
+    "origin_y": 10.25,
+    "width_pt": 1000.5,
+    "height_pt": 700.25,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 0
+      },
+      "raw": "scroll 640 400 0 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=0)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 1
+      },
+      "raw": "scroll 640 400 0 1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": -1
+      },
+      "raw": "scroll 640 400 0 -1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 19
+      },
+      "raw": "scroll 640 400 0 19",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 20
+      },
+      "raw": "scroll 640 400 0 20",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 21
+      },
+      "raw": "scroll 640 400 0 21",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 39
+      },
+      "raw": "scroll 640 400 0 39",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 40
+      },
+      "raw": "scroll 640 400 0 40",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 59
+      },
+      "raw": "scroll 640 400 0 59",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 60
+      },
+      "raw": "scroll 640 400 0 60",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 61
+      },
+      "raw": "scroll 640 400 0 61",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 100
+      },
+      "raw": "scroll 640 400 0 100",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": -100
+      },
+      "raw": "scroll 640 400 0 -100",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 140
+      },
+      "raw": "scroll 640 400 0 140",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -4,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-4)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": -140
+      },
+      "raw": "scroll 640 400 0 -140",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 4,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=4)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 20,
+       "dy": 0
+      },
+      "raw": "scroll 640 400 20 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": -1,
+       "dy": 0,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=-1 dy=0)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": -20,
+       "dy": 0
+      },
+      "raw": "scroll 640 400 -20 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 1,
+       "dy": 0,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=1 dy=0)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 60,
+       "dy": -60
+      },
+      "raw": "scroll 640 400 60 -60",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": -2,
+       "dy": 2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=-2 dy=2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": -61,
+       "dy": 61
+      },
+      "raw": "scroll 640 400 -61 61",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 2,
+       "dy": -2,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=2 dy=-2)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 1000,
+       "dy": -1000
+      },
+      "raw": "scroll 640 400 1000 -1000",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": -25,
+       "dy": 25,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=-25 dy=25)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 640,
+       "y": 400,
+       "dx": 0,
+       "dy": 9999
+      },
+      "raw": "scroll 640 400 0 9999",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "scroll",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -250,
+       "ms": 0,
+       "describe": "scroll(-921.5,708.8 dx=0 dy=-250)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "clamp_and_fractions",
+   "mapping": {
+    "shot_w": 333,
+    "shot_h": 211,
+    "origin_x": -1920.5,
+    "origin_y": 10.25,
+    "width_pt": 1000.5,
+    "height_pt": 700.25,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 0,
+       "y": 0,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 0 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-1919.0,11.9)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-1919.0,11.9) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-1919.0,11.9) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1279,
+       "y": 830,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1279 830",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-921.5,708.8) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-921.5,708.8) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 5000,
+       "y": 5000,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 5000 5000",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-921.5,708.8) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-921.5,708.8) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 332,
+       "y": 210
+      },
+      "raw": "move 332 210",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 333,
+       "y": 211
+      },
+      "raw": "move 333 211",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 0,
+       "y1": 0,
+       "x2": 332,
+       "y2": 210
+      },
+      "raw": "drag 0 0 332 210",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-1919.0,11.9)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-1919.0,11.9) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 50,
+       "describe": "sleep(50ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1794.3125,
+       "y": 99.0125,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1794.3,99.0) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1669.625,
+       "y": 186.125,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1669.6,186.1) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1544.9375,
+       "y": 273.23749999999995,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1544.9,273.2) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1420.25,
+       "y": 360.34999999999997,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1420.2,360.3) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1295.5625,
+       "y": 447.4625,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1295.6,447.5) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1170.875,
+       "y": 534.5749999999999,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1170.9,534.6) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1046.1875,
+       "y": 621.6875,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1046.2,621.7) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-921.5,708.8) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-921.5,708.8) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 332,
+       "y1": 210,
+       "x2": 0,
+       "y2": 0
+      },
+      "raw": "drag 332 210 0 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-921.5,708.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -921.5,
+       "y": 708.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-921.5,708.8) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 50,
+       "describe": "sleep(50ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1046.1875,
+       "y": 621.6875,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1046.2,621.7) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1170.875,
+       "y": 534.5749999999999,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1170.9,534.6) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1295.5625,
+       "y": 447.4625,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1295.6,447.5) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1420.25,
+       "y": 360.34999999999997,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1420.2,360.3) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1544.9375,
+       "y": 273.23749999999995,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1544.9,273.2) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1669.625,
+       "y": 186.125,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1669.6,186.1) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1794.3125,
+       "y": 99.01249999999993,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1794.3,99.0) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1919.0,
+       "y": 11.899999999999977,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1919.0,11.9) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-1919.0,11.9) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 7,
+       "y1": 9,
+       "x2": 8,
+       "y2": 10
+      },
+      "raw": "drag 7 9 8 10",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -1898.0,
+       "y": 41.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-1898.0,41.8)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": -1898.0,
+       "y": 41.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(-1898.0,41.8) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 50,
+       "describe": "sleep(50ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1897.625,
+       "y": 42.2125,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1897.6,42.2) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1897.25,
+       "y": 42.625,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1897.2,42.6) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1896.875,
+       "y": 43.0375,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1896.9,43.0) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1896.5,
+       "y": 43.45,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1896.5,43.5) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1896.125,
+       "y": 43.8625,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1896.1,43.9) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1895.75,
+       "y": 44.275,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1895.8,44.3) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1895.375,
+       "y": 44.6875,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1895.4,44.7) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": -1895.0,
+       "y": 45.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(-1895.0,45.1) left"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_up",
+       "x": -1895.0,
+       "y": 45.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(-1895.0,45.1) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 0,
+       "y": 0,
+       "dx": 0,
+       "dy": 40
+      },
+      "raw": "scroll 0 0 0 40",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(-1919.0,11.9)"
+      },
+      {
+       "kind": "scroll",
+       "x": -1919.0,
+       "y": 11.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": -1,
+       "ms": 0,
+       "describe": "scroll(-1919.0,11.9 dx=0 dy=-1)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "typing",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 831,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1512,
+    "height_pt": 982,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "a"
+      },
+      "raw": "type \"a\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "a",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('a')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxx\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxxx\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "x",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('x')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "raw": "type \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "xxxxxxxxxxxxxxxxxxxx",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('xxxxxxxxxxxxxxxxxxxx')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "x",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('x')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "ééééééééééééééééééééééééé"
+      },
+      "raw": "type \"ééééééééééééééééééééééééé\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "éééééééééééééééééééé",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('éééééééééééééééééééé')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "ééééé",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('ééééé')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      },
+      "raw": "type \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "😀",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('😀')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "a\nb"
+      },
+      "raw": "type \"a\\nb\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "a\nb",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('a\\nb')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "tab\there"
+      },
+      "raw": "type \"tab\\there\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "tab\there",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('tab\\there')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "日本語日本語日本語日本語日本語日本語日本語日本語日本語"
+      },
+      "raw": "type \"日本語日本語日本語日本語日本語日本語日本語日本語日本語\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "日本語日本語日本語日本語日本語日本語日本",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('日本語日本語日本語日本語日本語日本語日本')"
+      },
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": "語日本語日本語",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('語日本語日本語')"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "every_modifier",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 831,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1512,
+    "height_pt": 982,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "control",
+        "fn",
+        "option",
+        "rightcmd",
+        "rightcontrol",
+        "rightoption",
+        "rightshift",
+        "shift",
+        "a"
+       ]
+      },
+      "raw": "press cmd+control+fn+option+rightcmd+rightcontrol+rightoption+rightshift+shift+a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 59,
+       "key": "control",
+       "flags": 1310720,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(control=0x3b) flags=0x140000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 63,
+       "key": "fn",
+       "flags": 9699328,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(fn=0x3f) flags=0x940000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(option=0x3a) flags=0x9c0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 54,
+       "key": "rightcmd",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightcmd=0x36) flags=0x9c0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 62,
+       "key": "rightcontrol",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightcontrol=0x3e) flags=0x9c0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 61,
+       "key": "rightoption",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightoption=0x3d) flags=0x9c0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 60,
+       "key": "rightshift",
+       "flags": 10354688,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightshift=0x3c) flags=0x9e0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 10354688,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x9e0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 10354688,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00) flags=0x9e0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 10354688,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00) flags=0x9e0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x9c0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 60,
+       "key": "rightshift",
+       "flags": 10223616,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightshift=0x3c) flags=0x9c0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 61,
+       "key": "rightoption",
+       "flags": 9699328,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightoption=0x3d) flags=0x940000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 62,
+       "key": "rightcontrol",
+       "flags": 9437184,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightcontrol=0x3e) flags=0x900000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 54,
+       "key": "rightcmd",
+       "flags": 8388608,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightcmd=0x36) flags=0x800000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 8388608,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(option=0x3a) flags=0x800000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 63,
+       "key": "fn",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(fn=0x3f)"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 59,
+       "key": "control",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(control=0x3b)"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "rightcmd",
+        "rightshift",
+        "z"
+       ]
+      },
+      "raw": "press rightcmd+rightshift+z",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 54,
+       "key": "rightcmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightcmd=0x36) flags=0x100000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 60,
+       "key": "rightshift",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightshift=0x3c) flags=0x120000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 6,
+       "key": "z",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(z=0x06) flags=0x120000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 6,
+       "key": "z",
+       "flags": 1179648,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(z=0x06) flags=0x120000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 60,
+       "key": "rightshift",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightshift=0x3c) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 54,
+       "key": "rightcmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightcmd=0x36)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "fn",
+        "f1"
+       ]
+      },
+      "raw": "press fn+f1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 63,
+       "key": "fn",
+       "flags": 8388608,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(fn=0x3f) flags=0x800000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 122,
+       "key": "f1",
+       "flags": 8388608,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(f1=0x7a) flags=0x800000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 122,
+       "key": "f1",
+       "flags": 8388608,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(f1=0x7a) flags=0x800000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 63,
+       "key": "fn",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(fn=0x3f)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "control",
+        "option",
+        "cmd",
+        "shift",
+        "escape"
+       ]
+      },
+      "raw": "press control+option+cmd+shift+escape",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 59,
+       "key": "control",
+       "flags": 262144,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(control=0x3b) flags=0x40000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 786432,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(option=0x3a) flags=0xc0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1835008,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x1c0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 1966080,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x1e0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 53,
+       "key": "escape",
+       "flags": 1966080,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(escape=0x35) flags=0x1e0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 53,
+       "key": "escape",
+       "flags": 1966080,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(escape=0x35) flags=0x1e0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 1835008,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x1c0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 786432,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37) flags=0xc0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 58,
+       "key": "option",
+       "flags": 262144,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(option=0x3a) flags=0x40000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 59,
+       "key": "control",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(control=0x3b)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "rightoption",
+       "modifier": true
+      },
+      "raw": "hold rightoption",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 61,
+       "key": "rightoption",
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(rightoption=0x3d) flags=0x80000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "rightoption"
+      ],
+      "button": null,
+      "describe": "rightoption",
+      "flags": 524288
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "shift",
+        "tab"
+       ]
+      },
+      "raw": "press shift+tab",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 655360,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0xa0000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 48,
+       "key": "tab",
+       "flags": 655360,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(tab=0x30) flags=0xa0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 48,
+       "key": "tab",
+       "flags": 655360,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(tab=0x30) flags=0xa0000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x80000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "rightoption"
+      ],
+      "button": null,
+      "describe": "rightoption",
+      "flags": 524288
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 3,
+       "y": 3,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 3 3",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(4.1,4.1) flags=0x80000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(4.1,4.1) left flags=0x80000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 4.1,
+       "y": 4.1,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 524288,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(4.1,4.1) left flags=0x80000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "rightoption"
+      ],
+      "button": null,
+      "describe": "rightoption",
+      "flags": 524288
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "rightoption",
+       "modifier": true
+      },
+      "raw": "release rightoption",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 61,
+       "key": "rightoption",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(rightoption=0x3d)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "held_flags_on_pointer",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "control",
+       "modifier": true
+      },
+      "raw": "hold control",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 59,
+       "key": "control",
+       "flags": 262144,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(control=0x3b) flags=0x40000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control"
+      ],
+      "button": null,
+      "describe": "control",
+      "flags": 262144
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "shift",
+       "modifier": true
+      },
+      "raw": "hold shift",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "move",
+      "args": {
+       "x": 1,
+       "y": 1
+      },
+      "raw": "move 1 1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(1.7,1.7) flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 2,
+       "y": 2,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 2 2",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 2.8,
+       "y": 2.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(2.8,2.8) flags=0x60000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 2.8,
+       "y": 2.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(2.8,2.8) left flags=0x60000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 2.8,
+       "y": 2.8,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(2.8,2.8) left flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "double",
+      "args": {
+       "x": 3,
+       "y": 3
+      },
+      "raw": "double 3 3",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 3.9,
+       "y": 3.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(3.9,3.9) flags=0x60000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 3.9,
+       "y": 3.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(3.9,3.9) left flags=0x60000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 3.9,
+       "y": 3.9,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(3.9,3.9) left flags=0x60000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 3.9,
+       "y": 3.9,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(3.9,3.9) left n=2 flags=0x60000"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 3.9,
+       "y": 3.9,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(3.9,3.9) left n=2 flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "drag",
+      "args": {
+       "x1": 1,
+       "y1": 1,
+       "x2": 9,
+       "y2": 9
+      },
+      "raw": "drag 1 1 9 9",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(1.7,1.7) flags=0x60000"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 1.7,
+       "y": 1.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(1.7,1.7) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 50,
+       "describe": "sleep(50ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 2.825,
+       "y": 2.825,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(2.8,2.8) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 3.95,
+       "y": 3.95,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(4.0,4.0) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 5.075,
+       "y": 5.075,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(5.1,5.1) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(6.2,6.2) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 7.325,
+       "y": 7.325,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(7.3,7.3) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 8.45,
+       "y": 8.45,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(8.4,8.4) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 9.575,
+       "y": 9.575,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(9.6,9.6) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_drag",
+       "x": 10.7,
+       "y": 10.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_drag(10.7,10.7) left flags=0x60000"
+      },
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 12,
+       "describe": "sleep(12ms)"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 10.7,
+       "y": 10.7,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(10.7,10.7) left flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 5,
+       "y": 5,
+       "dx": 0,
+       "dy": 80
+      },
+      "raw": "scroll 5 5 0 80",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(6.2,6.2) flags=0x60000"
+      },
+      {
+       "kind": "scroll",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": -2,
+       "ms": 0,
+       "describe": "scroll(6.2,6.2 dx=0 dy=-2)"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": "x"
+      },
+      "raw": "type \"x\"",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "unicode",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 393216,
+       "text": "x",
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "unicode('x')"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "shift",
+        "a"
+       ]
+      },
+      "raw": "press shift+a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(shift=0x38) flags=0x60000"
+      },
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00) flags=0x60000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00) flags=0x60000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 56,
+       "key": "shift",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(shift=0x38) flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "a"
+       ]
+      },
+      "raw": "press a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00) flags=0x60000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 393216,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00) flags=0x60000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "control",
+       "shift"
+      ],
+      "button": null,
+      "describe": "control, shift",
+      "flags": 393216
+     }
+    }
+   ],
+   "release_all": [
+    {
+     "kind": "key_up",
+     "x": null,
+     "y": null,
+     "button": "left",
+     "click_state": 1,
+     "keycode": 56,
+     "key": "shift",
+     "flags": 262144,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "key_up(shift=0x38) flags=0x40000"
+    },
+    {
+     "kind": "key_up",
+     "x": null,
+     "y": null,
+     "button": "left",
+     "click_state": 1,
+     "keycode": 59,
+     "key": "control",
+     "flags": 0,
+     "text": null,
+     "dx": 0,
+     "dy": 0,
+     "ms": 0,
+     "describe": "key_up(control=0x3b)"
+    }
+   ],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "hold_keys",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "a",
+       "modifier": false
+      },
+      "raw": "hold a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(a=0x00)"
+      }
+     ],
+     "held": {
+      "keys": [
+       "a"
+      ],
+      "button": null,
+      "describe": "a",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "a",
+       "modifier": false
+      },
+      "raw": "hold a",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "a"
+      ],
+      "button": null,
+      "describe": "a",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "cmd",
+       "modifier": true
+      },
+      "raw": "hold cmd",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(cmd=0x37) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "a",
+       "cmd"
+      ],
+      "button": null,
+      "describe": "a, cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "b"
+       ]
+      },
+      "raw": "press b",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 11,
+       "key": "b",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(b=0x0b) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 11,
+       "key": "b",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(b=0x0b) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "a",
+       "cmd"
+      ],
+      "button": null,
+      "describe": "a, cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "a",
+       "modifier": false
+      },
+      "raw": "release a",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 0,
+       "key": "a",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(a=0x00) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "a",
+       "modifier": false
+      },
+      "raw": "release a",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [
+       "cmd"
+      ],
+      "button": null,
+      "describe": "cmd",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "hold",
+      "args": {
+       "key": "escape",
+       "modifier": false
+      },
+      "raw": "hold escape",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_down",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 53,
+       "key": "escape",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_down(escape=0x35) flags=0x100000"
+      }
+     ],
+     "held": {
+      "keys": [
+       "cmd",
+       "escape"
+      ],
+      "button": null,
+      "describe": "cmd, escape",
+      "flags": 1048576
+     }
+    },
+    {
+     "command": {
+      "verb": "release",
+      "args": {
+       "key": "all"
+      },
+      "raw": "release all",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 53,
+       "key": "escape",
+       "flags": 1048576,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(escape=0x35) flags=0x100000"
+      },
+      {
+       "kind": "key_up",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": 55,
+       "key": "cmd",
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "key_up(cmd=0x37)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "waits",
+   "mapping": null,
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 0
+      },
+      "raw": "wait 0",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "sleep(0ms)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 1
+      },
+      "raw": "wait 1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 1,
+       "describe": "sleep(1ms)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 10000
+      },
+      "raw": "wait 10000",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 10000,
+       "describe": "sleep(10000ms)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "click_counts",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 5,
+       "y": 5,
+       "button": "left",
+       "count": 3
+      },
+      "raw": "click 5 5 x3",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(6.2,6.2)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(6.2,6.2) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(6.2,6.2) left"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(6.2,6.2) left n=2"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 2,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(6.2,6.2) left n=2"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 3,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(6.2,6.2) left n=3"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 3,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(6.2,6.2) left n=3"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 5,
+       "y": 5,
+       "button": "middle",
+       "count": 1
+      },
+      "raw": "click 5 5 middle x1",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(6.2,6.2)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "middle",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(6.2,6.2) middle"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "middle",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(6.2,6.2) middle"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 5,
+       "y": 5,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 5 5 left",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "mouse_move",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_move(6.2,6.2)"
+      },
+      {
+       "kind": "mouse_down",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_down(6.2,6.2) left"
+      },
+      {
+       "kind": "mouse_up",
+       "x": 6.2,
+       "y": 6.2,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 0,
+       "describe": "mouse_up(6.2,6.2) left"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "hand_built",
+   "mapping": {
+    "shot_w": 1280,
+    "shot_h": 800,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 1440,
+    "height_pt": 900,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "press",
+      "args": {
+       "keys": [
+        "cmd",
+        "nope"
+       ]
+      },
+      "raw": "press cmd+nope",
+      "index": 0
+     },
+     "error": "'nope'",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1
+      },
+      "raw": "click 1",
+      "index": 0
+     },
+     "error": "'y'",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "scroll",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "dx": 0
+      },
+      "raw": "scroll 1 1 0",
+      "index": 0
+     },
+     "error": "'dy'",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "type",
+      "args": {
+       "text": ""
+      },
+      "raw": "type \"\"",
+      "index": 0
+     },
+     "events": [],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    },
+    {
+     "command": {
+      "verb": "wait",
+      "args": {
+       "ms": 5
+      },
+      "raw": "wait 5",
+      "index": 0
+     },
+     "events": [
+      {
+       "kind": "sleep",
+       "x": null,
+       "y": null,
+       "button": "left",
+       "click_state": 1,
+       "keycode": null,
+       "key": null,
+       "flags": 0,
+       "text": null,
+       "dx": 0,
+       "dy": 0,
+       "ms": 5,
+       "describe": "sleep(5ms)"
+      }
+     ],
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  },
+  {
+   "name": "zero_size",
+   "mapping": {
+    "shot_w": 0,
+    "shot_h": 0,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_pt": 10,
+    "height_pt": 10,
+    "display_id": 0
+   },
+   "start": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   },
+   "steps": [
+    {
+     "command": {
+      "verb": "click",
+      "args": {
+       "x": 1,
+       "y": 1,
+       "button": "left",
+       "count": 1
+      },
+      "raw": "click 1 1",
+      "index": 0
+     },
+     "error": "float division by zero",
+     "held": {
+      "keys": [],
+      "button": null,
+      "describe": "none",
+      "flags": 0
+     }
+    }
+   ],
+   "release_all": [],
+   "held_end": {
+    "keys": [],
+    "button": null,
+    "describe": "none",
+    "flags": 0
+   }
+  }
+ ],
+ "describe": [
+  {
+   "event": {
+    "kind": "mouse_move",
+    "x": 1.25,
+    "y": 2.35,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_move(1.2,2.4)"
+  },
+  {
+   "event": {
+    "kind": "mouse_down",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_down(cursor) left"
+  },
+  {
+   "event": {
+    "kind": "mouse_up",
+    "x": null,
+    "y": null,
+    "button": "right",
+    "click_state": 3,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_up(cursor) right n=3"
+  },
+  {
+   "event": {
+    "kind": "mouse_drag",
+    "x": -0.05,
+    "y": 0.05,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 1048576,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_drag(-0.1,0.1) left flags=0x100000"
+  },
+  {
+   "event": {
+    "kind": "mouse_down",
+    "x": 1,
+    "y": 2,
+    "button": "left",
+    "click_state": 2,
+    "keycode": null,
+    "key": null,
+    "flags": 131072,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_down(1.0,2.0) left n=2 flags=0x20000"
+  },
+  {
+   "event": {
+    "kind": "key_down",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": 0,
+    "key": "a",
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "key_down(a=0x00)"
+  },
+  {
+   "event": {
+    "kind": "key_up",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": 117,
+    "key": "forwarddelete",
+    "flags": 1572864,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "key_up(forwarddelete=0x75) flags=0x180000"
+  },
+  {
+   "event": {
+    "kind": "scroll",
+    "x": 3.0,
+    "y": 4.0,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": -1,
+    "dy": 10,
+    "ms": 0
+   },
+   "describe": "scroll(3.0,4.0 dx=-1 dy=10)"
+  },
+  {
+   "event": {
+    "kind": "unicode",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "unicode('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')"
+  },
+  {
+   "event": {
+    "kind": "unicode",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "unicode('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'...)"
+  },
+  {
+   "event": {
+    "kind": "unicode",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": "it's \"q\" \\ \n\u0000é😀​",
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "unicode('it\\'s \"q\" \\\\ \\n\\x00é😀\\u200b')"
+  },
+  {
+   "event": {
+    "kind": "unicode",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "unicode('')"
+  },
+  {
+   "event": {
+    "kind": "sleep",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 50
+   },
+   "describe": "sleep(50ms)"
+  },
+  {
+   "event": {
+    "kind": "other",
+    "x": null,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "other"
+  },
+  {
+   "event": {
+    "kind": "mouse_move",
+    "x": 1.0,
+    "y": null,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_move(cursor)"
+  },
+  {
+   "event": {
+    "kind": "mouse_move",
+    "x": 0.25,
+    "y": 0.35,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_move(0.2,0.3)"
+  },
+  {
+   "event": {
+    "kind": "mouse_move",
+    "x": 2.45,
+    "y": 1e+17,
+    "button": "left",
+    "click_state": 1,
+    "keycode": null,
+    "key": null,
+    "flags": 0,
+    "text": null,
+    "dx": 0,
+    "dy": 0,
+    "ms": 0
+   },
+   "describe": "mouse_move(2.5,100000000000000000.0)"
+  }
+ ]
+}
