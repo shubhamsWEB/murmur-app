@@ -126,6 +126,8 @@ public enum LiveMode {
         STLiveOpenAI.turnDetection = ["type": "semantic_vad", "eagerness": .str(turnEagerness), "create_response": true,
                                       "interrupt_response": true]
         let cfg = Config()
+        cfg.maxTurns = ScreenAgentBrain.maxTurns
+        cfg.maxSeconds = ScreenAgentBrain.maxSeconds
         cfg.liveSilenceMs = 700  // Gemini and Qwen end a turn on silence: long enough for a pause mid-sentence
         cfg.confirmPolicy = ScreenAgentBrain.confirmPolicy
         cfg.environment = { [:] }

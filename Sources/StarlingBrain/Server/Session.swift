@@ -1135,8 +1135,12 @@ public final class Session: ReplaySession, @unchecked Sendable {
         return history_.map { ($0.2, $0.3, $0.4) }
     }
 
+    /// Told when an acting task ends (its words and what came of it), so the app can keep it in its own memory.
+    public var onTaskEnd: (@Sendable (String, String) -> Void)?
+
     /// Keep a finished acting task for follow-ups, only while Memory is on.
     public func remember(_ t: TasksTask, _ outcome: String) {
+        onTaskEnd?(t.title, outcome)
         if memory.isEmpty {
             history_.removeAll()
             return

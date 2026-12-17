@@ -124,6 +124,55 @@ public enum CommandMemory {
         return "Remembered: \(text)"
     }
 
+    /// Keeps a fact a task found out about the user (their portfolio's address, from the page it opened: TaskMemory),
+    /// shown with the patterns on the Memory page and forgotten the same way. Never over a fact the user told.
+    @discardableResult
+    public static func learn(subject: String, fact: String) -> Bool {
+        let key = subject.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = fact.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, !text.isEmpty else { return false }
+        lock.lock(); defer { lock.unlock() }
+        guard remembersCommands, let db = open() else { return false }
+        let told = rows(db, "SELECT 1 FROM fact WHERE subject = ? AND source = 'told'", [key])
+        guard told.isEmpty else { return false }
+        exec(db, "INSERT INTO fact(subject, text, source, at) VALUES(?,?,'learned',?) "
+             + "ON CONFLICT(subject) DO UPDATE SET text = excluded.text, source = 'learned', at = excluded.at "
+             + "WHERE fact.source <> 'told'",
+             [key, text, Date().timeIntervalSince1970])
+        return true
+    }
+
+    /// Facts tasks found out, newest first.
+    public static func learnedFacts() -> [Item] {
+        lock.lock(); defer { lock.unlock() }
+        guard let db = open() else { return [] }
+        return rows(db, "SELECT id, text, at FROM fact WHERE source = 'learned' ORDER BY at DESC", []).map {
+            Item(id: "fact:\($0[0])", text: $0[1], detail: "Learned from a task, \(ago($0[2]))")
+        }
+    }
+
+    /// Remembers a task the new agent brain (or Live) carried out, as a command is remembered: what was asked, the
+    /// pages it left open that weren't before, and how it ended. So recall, the patterns ("often opens …") and the
+    /// next request in a Live session can see it.
+    public static func recordTask(said: String, app: String?, pages: [TaskMemory.Page], answer: String?) {
+        let actions = pages.prefix(4).map { Action(tool: "open_url", args: ["url": TaskMemory.clean($0.url)], result: $0.title) }
+        record(said: said, app: app, window: nil, actions: Array(actions), answer: answer)
+    }
+
+    /// The tasks of the last `minutes`, oldest first, as the brain reads them: what was asked and what came of it.
+    /// Each Live request is its own brain run, so this is how the next one knows what the last one did.
+    public static func recentTasks(minutes: Double = 30, limit: Int = 5) -> [String] {
+        lock.lock(); defer { lock.unlock() }
+        guard remembersCommands, let db = open() else { return [] }
+        let since = Date().timeIntervalSince1970 - minutes * 60
+        return rows(db, "SELECT said, summary, result, at FROM episode WHERE at > ? ORDER BY id DESC LIMIT ?", [since, limit])
+            .reversed().map { row in
+                let result = row[2].isEmpty ? row[1] : row[2]
+                return "\(ago(row[3])): asked \"\(row[0].prefix(200))\"; \(row[1].prefix(200))"
+                    + (result.isEmpty || result == row[1] ? "" : "; result: \(result.prefix(200))")
+            }
+    }
+
     private static let nameSubjects: Set<String> = ["name", "my name", "user name", "user's name", "username", "full name",
                                                     "own name", "user", "me", "owner", "the user's name"]
 
@@ -156,9 +205,9 @@ public enum CommandMemory {
         guard !wanted.isEmpty else { return "Which one?" }
         lock.lock(); defer { lock.unlock() }
         guard let db = open() else { return "Memory isn't available." }
-        let gone = rows(db, "SELECT text FROM fact WHERE source = 'told' AND (subject = ? OR lower(text) LIKE ?)",
+        let gone = rows(db, "SELECT text FROM fact WHERE source IN ('told', 'learned') AND (subject = ? OR lower(text) LIKE ?)",
                         [wanted, "%\(wanted)%"]).map { $0[0] }
-        exec(db, "DELETE FROM fact WHERE source = 'told' AND (subject = ? OR lower(text) LIKE ?)", [wanted, "%\(wanted)%"])
+        exec(db, "DELETE FROM fact WHERE source IN ('told', 'learned') AND (subject = ? OR lower(text) LIKE ?)", [wanted, "%\(wanted)%"])
         return gone.isEmpty ? "There was nothing about \"\(words)\" to forget." : "Forgot: " + gone.joined(separator: "; ")
     }
 
@@ -174,9 +223,10 @@ public enum CommandMemory {
     /// Patterns in your commands, worked out now (nothing stored but the ones you dismissed): who you message where,
     /// the sites and apps you go back to. Only clear patterns: three times or more, and the same way four times in five.
     public static func learned() -> [Item] {
+        let facts = learnedFacts()
         lock.lock(); defer { lock.unlock() }
-        guard let db = open() else { return [] }
-        return learnedItems(db)
+        guard let db = open() else { return facts }
+        return facts + learnedItems(db)
     }
 
     /// The latest commands, newest first.
@@ -311,6 +361,15 @@ public enum CommandMemory {
         lock.lock(); defer { lock.unlock() }
         var prefs = Preferences()
         guard let db = open() else { return prefs }
+        // What tasks found out (the user's portfolio, their LinkedIn): for the model, after what the user told.
+        let learnedRows = rows(db, "SELECT subject, text FROM fact WHERE source = 'learned' ORDER BY at DESC", [])
+        let learnedNotes = learnedRows.map { $0[1] }
+        // "my portfolio": a request that says "portfolio" goes to the model, which sees it.
+        for row in learnedRows {
+            for word in row[0].split(separator: " ").map(String.init) where word.count > 2 && !plainWords.contains(word) && word != "my" {
+                prefs.cues.insert(word)
+            }
+        }
         for row in rows(db, "SELECT subject, text FROM fact WHERE source = 'told' ORDER BY at DESC", []) {
             let subject = row[0], text = row[1], lower = text.lowercased()
             prefs.notes.append(text)
@@ -360,6 +419,7 @@ public enum CommandMemory {
         for (person, app, _, _) in learnedChatApps(db) where prefs.chatApps[person] == nil {
             prefs.chatApps[person] = app
         }
+        prefs.notes.append(contentsOf: learnedNotes)
         return prefs
     }
 
