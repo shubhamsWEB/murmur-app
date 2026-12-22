@@ -271,8 +271,14 @@ test("abuse: an account can't run many Live sessions at once", async () => {
   assert.equal(on.length, 2);
   await index.liveEnd(env, who, on[0].id);
   assert.ok((await index.liveStart(env, who)).id, "a place freed when a session ends");
-  // A session that ended without saying so frees its place after 32 minutes.
-  assert.ok((await index.liveStart(env, who, Date.now() + 33 * 60e3)).id);
+  // A session that ended without saying so frees its place within minutes (it isn't kept alive by its audio).
+  assert.ok((await index.liveStart(env, who, Date.now() + 4 * 60e3)).id);
+  // One that's still sending audio keeps its place.
+  const kept = await index.liveStart(env, who, Date.now() + 8 * 60e3);
+  await index.liveAlive(env, who, kept.id, Date.now() + 10 * 60e3);
+  assert.ok((await index.liveStart(env, who, Date.now() + 12 * 60e3)).id);
+  const full = await index.liveStart(env, who, Date.now() + 12 * 60e3);
+  assert.equal(full.refused?.status, 409, "two at once, the kept one among them: the third is refused as already on");
 });
 
 function fakeTimers() {

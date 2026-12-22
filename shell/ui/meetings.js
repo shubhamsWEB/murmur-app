@@ -64,7 +64,7 @@ function render() {
   const ai = $("meeting-ai");
   const keys = state.keys || {};
   const options = [["", `Same as commands: ${state.commandsAi || ""}`], ["anthropic", "Claude (Sonnet)"], ["openai", "OpenAI"],
-                   ["sarvam", "Sarvam"], ["local", "On this PC"]];
+                   ["sarvam", "Sarvam"], ["cloud", "Murmur Cloud (free)"], ["local", "On this PC"]];
   ai.replaceChildren(...options.map(([value, title]) => {
     const option = element("option", null, title + (value && value !== "local" && !keys[value] ? " · needs a key" : ""));
     option.value = value;

@@ -12,7 +12,12 @@ enum OpenAITranscriber {
     static var model: String { UserDefaults.standard.string(forKey: "openaiTranscribeModel") ?? "gpt-4o-mini-transcribe" }
     static var hasKey: Bool { RouterChoice.openai.hasKey }
 
-    static func transcribe(_ samples: [Float]) async throws -> String {
+    /// For meetings: people mix languages, and each word belongs in the one it was said in.
+    static let asSpoken = "A call where people may mix languages, such as Hindi and English. Write every word in the "
+        + "language it was spoken in: English words in English letters, Hindi words in Devanagari. Write numbers as digits."
+
+    /// `language`: the one it's in ("hi"), when known; `prompt`: how to write it down.
+    static func transcribe(_ samples: [Float], language: String? = nil, prompt: String? = nil) async throws -> String {
         guard let key = Keychain.get("openai"), !key.isEmpty else { throw RouterError.noKey("OpenAI") }
         let boundary = "murmur-\(UUID().uuidString)"
         var request = URLRequest(url: endpoint)
@@ -20,8 +25,10 @@ enum OpenAITranscriber {
         request.timeoutInterval = 30
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.httpBody = SarvamAudio.form(boundary: boundary, fields: [("model", model), ("response_format", "json")],
-                                            file: SarvamAudio.wav(samples[...]))
+        var fields = [("model", model), ("response_format", "json")]
+        if let language { fields.append(("language", language)) }
+        if let prompt { fields.append(("prompt", prompt)) }
+        request.httpBody = SarvamAudio.form(boundary: boundary, fields: fields, file: SarvamAudio.wav(samples[...]))
         let data: Data, response: URLResponse
         do {
             (data, response) = try await URLSession.shared.data(for: request)
@@ -34,6 +41,9 @@ enum OpenAITranscriber {
             let detail = ((json["error"] as? [String: Any])?["message"] as? String) ?? ""
             throw RouterError.http("OpenAI", code, detail)
         }
-        return json["text"] as? String ?? ""
+        let text = json["text"] as? String ?? ""
+        // Given next to nothing to hear, it can write its instructions out instead.
+        if prompt != nil, text.contains("Write every word") || text.contains("Write numbers as") { return "" }
+        return text
     }
 }

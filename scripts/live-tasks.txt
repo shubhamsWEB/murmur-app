@@ -1,0 +1,7 @@
+# Murmur's Live test (scripts/live-test.sh): each line is said in Live, one after another, in the real app.
+# A line can follow on from the one before, as you would say it. Leave the Mac alone while it runs.
+# A "reply: …" line after a request is said when that task waits for you (a sign-in, a code, a choice).
+Open play.sudokuclan.app in Chrome
+Start a solo game
+Solve the Sudoku on screen
+Compare the price in India of the iPhone 17 and the Pixel 10, and tell me what's on my calendar tomorrow

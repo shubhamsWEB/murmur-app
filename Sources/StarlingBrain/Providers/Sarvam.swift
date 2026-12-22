@@ -40,8 +40,9 @@ public enum STProvidersSarvam {
         vendor == "murmur-cloud" ? murmurCloudBaseUrl : sarvamBaseUrl
     }
 
-    /// Ways of asking for little reasoning, best first: the configured effort, then nothing about reasoning.
-    static let steps = 2
+    /// Ways of asking for little reasoning, best first: the configured effort, then "low" (GLM 5.3 Flash always
+    /// thinks and refuses "none"; left to itself it thinks at "high", far slower), then nothing about reasoning.
+    static let steps = 3
     private static let lock = NSLock()
     nonisolated(unsafe) private static var settled: [String: Int] = [:]
 
@@ -116,7 +117,8 @@ public final class SarvamProvider: OpenAICompatibleProvider, @unchecked Sendable
                 ? "not signed in to Murmur Cloud (sign in in Murmur's settings)"
                 : "no Sarvam API key (add it in Murmur's settings or set SARVAM_API_KEY)")
         }
-        return try super.headers()
+        // Murmur Cloud keeps the model the user chose (without this it treats Sarvam 105B as an old app's default).
+        return try super.headers() + (vendor == "murmur-cloud" ? [("x-murmur-model", "chosen")] : [])
     }
 
     /// The messages as sent: with frames left out, the last user message says so.
@@ -136,6 +138,7 @@ public final class SarvamProvider: OpenAICompatibleProvider, @unchecked Sendable
     public func payload(_ messages: [Message], _ maxTokens: Int, step: Int) -> PyValueDict {
         var p = super.payload(messages, [], maxTokens)
         if step == 0 { p["reasoning_effort"] = .str(effort) }
+        if step == 1 { p["reasoning_effort"] = .str("low") }
         return p
     }
 

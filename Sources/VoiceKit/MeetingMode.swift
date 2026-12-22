@@ -34,6 +34,11 @@ public final class MeetingMode {
     private lazy var prompt = MeetingPrompt()
 
     private var mic: LiveMicrophone?
+    /// The microphone in use, by name, and lines of yours left out as the call's echo (for the log).
+    private var micName = "the default microphone"
+    private var echoesLeftOut = 0
+    /// Lines in a row, by side, that an English-only model couldn't make English of.
+    private var notEnglish: [MeetingLine.Speaker: Int] = [:]
     private var call: AnyObject?
     private var micFeed: MeetingFeed?
     private var callFeed: MeetingFeed?
@@ -332,7 +337,12 @@ public final class MeetingMode {
         do {
             let track = youTrack
             let press = self.press
-            try mic.start(microphone()) { rate in
+            let device = microphone()
+            micName = device?.name ?? "the default microphone"
+            echoesLeftOut = 0
+            try mic.start(device, choose: microphone, note: { [weak self] line in
+                Task { @MainActor in self?.log("meeting: " + line) }
+            }) { rate in
                 let feed = MeetingFeed(speaker: .you, rate: rate, send: send)
                 self.micFeed = feed
                 self.micRate = rate
@@ -344,6 +354,7 @@ public final class MeetingMode {
                 }
             }
             self.mic = mic
+            log(String(format: "meeting: listening to %@ (%.0f Hz)", micName, mic.rate))
         } catch {
             state.problem = "Can't hear your microphone: \(error.localizedDescription)"
             log("meeting: microphone: \(error.localizedDescription)")
@@ -419,8 +430,10 @@ public final class MeetingMode {
         subtitleKey = nil
         subtitleBar.stop()
         if state.interpreting { setInterpreting(false) }
+        let heardOfYou = mic.map { "\(micName): \($0.summary)" }
         mic?.stop()
         mic = nil
+        let yourPieces = micFeed?.pieces ?? 0
         if #available(macOS 14.2, *) { (call as? CallAudio)?.stop() }
         call = nil
         micFeed?.finish()
@@ -460,6 +473,10 @@ public final class MeetingMode {
             }
             state.finishing = false
             log("meeting: notes finished, \(state.lines.count) lines")
+            if let heardOfYou {
+                log("meeting: your side: \(heardOfYou); \(yourPieces) stretches of speech, "
+                    + "\(state.lines.filter { $0.speaker == .you }.count) lines, \(echoesLeftOut) left out as the call's echo")
+            }
         }
     }
 
@@ -595,12 +612,12 @@ public final class MeetingMode {
     private func transcribe(_ piece: MeetingPiece) async {
         remember(piece)
         do {
-            guard let whole = try await sideWords(piece.samples, side: piece.speaker) else { return }
+            guard let whole = try await sideWords(Self.audible(piece), side: piece.speaker) else { return }
             // A stretch of the call can hold two people (the next one started without a pause): each one's part
             // gets a line of its own, so nobody's words go under someone else's name.
             let parts = piece.speaker == .them ? await voiceprints.turns(piece.samples) : [0..<piece.samples.count]
             guard parts.count > 1 else {
-                let text = TextCleanup.basic(whole.text)
+                let text = Self.tidy(whole.text)
                 if MeetingText.isWorthKeeping(text) { await heard(piece, text, language: whole.language) }
                 return
             }
@@ -618,7 +635,7 @@ public final class MeetingMode {
                     said = part.text
                     language = part.language ?? language
                 }
-                let text = TextCleanup.basic(said ?? "")
+                let text = Self.tidy(said ?? "")
                 guard MeetingText.isWorthKeeping(text) else { continue }
                 await heard(MeetingPiece(speaker: .them, samples: samples,
                                          at: piece.at.addingTimeInterval(Double(part.lowerBound) / 16_000),
@@ -628,6 +645,31 @@ public final class MeetingMode {
         } catch {
             log("meeting: couldn't transcribe: \(error.localizedDescription)")
         }
+    }
+
+    /// What was heard, as it's written down: spaces evened out, numbers in digits.
+    private static func tidy(_ text: String) -> String { MeetingNumbers.write(TextCleanup.basic(text)) }
+
+    /// Your microphone's sound loud enough to transcribe: call apps have macOS turn it down for everyone else.
+    private static func audible(_ piece: MeetingPiece) -> [Float] {
+        guard piece.speaker == .you else { return piece.samples }
+        let raised = AudioLevel.normalize(piece.samples, maxGainDB: 24)
+        return raised.gainDB > 3 ? raised.samples : piece.samples
+    }
+
+    /// OpenAI's words for a side, each in the language it was said in. It guesses the language afresh for every
+    /// stretch, and a mumbled bit of Hindi came back as Dutch or Italian: such a line is heard once more, told the
+    /// language that side speaks.
+    private func openAIWords(_ samples: [Float], side: MeetingLine.Speaker?) async throws -> String {
+        let text = try await OpenAITranscriber.transcribe(samples, prompt: OpenAITranscriber.asSpoken)
+        let settled = side.flatMap { languages[$0]?.settled }
+        let others = languages.filter { $0.key != side }.compactMap(\.value.settled)
+        // (Not settled yet, but the other side is: people on a call mostly share a language.)
+        guard let speaks = settled ?? others.first, MeetingLanguage.strayed(text, settled: speaks, others: others) else { return text }
+        let again = try? await OpenAITranscriber.transcribe(samples, language: speaks, prompt: OpenAITranscriber.asSpoken)
+        guard let again, !again.isEmpty else { return text }
+        log("meeting: a line heard as another language, heard again as \(MeetingLanguage.name(speaks))")
+        return again
     }
 
     /// Dictation's speech model as meetings may use it. Never Sarvam through Murmur Cloud: meetings stay on this Mac, so
@@ -651,13 +693,14 @@ public final class MeetingMode {
 
     /// What was said in `samples`, and when each word was (when the speech model says: Parakeet does). nil when
     /// there's no speech model to ask. `choice`: the speech to use (the meeting's own, unless Transcribe again chose).
-    private func words(_ samples: [Float], using choice: Speech? = nil) async throws -> (text: String, times: [TimedWord])? {
+    private func words(_ samples: [Float], using choice: Speech? = nil, side: MeetingLine.Speaker? = nil) async throws
+        -> (text: String, times: [TimedWord])? {
         switch choice ?? speech {
         case .sarvam, .openai:
             let cloud = choice ?? speech
             do {
-                let text = cloud == .sarvam ? try await sarvam.transcribe(samples)
-                    : try await OpenAITranscriber.transcribe(samples)
+                let text = cloud == .sarvam ? try await sarvam.transcribeHeard(samples, asSpoken: true).text
+                    : try await openAIWords(samples, side: side)
                 return (text, [])
             } catch {
                 // The cloud couldn't be reached: this Mac's model for this piece, rather than losing it.
@@ -737,14 +780,16 @@ public final class MeetingMode {
                 }
             }
             let id = nextID
-            let lang = language.map(MeetingLanguage.base)
+            var lang = language.map(MeetingLanguage.base)
                 ?? MeetingLanguage.detect(text, hint: languages[piece.speaker]?.settled)
+            // Hinglish is written in English letters, which reads as any number of languages: it's Hindi or English.
+            if language == nil, engine(for: piece.speaker) == .hinglish, lang != "en" { lang = lang == nil ? nil : "hi" }
             add(MeetingLine(id: id, speaker: piece.speaker, text: text, at: piece.at, voice: voice,
                             seconds: Double(piece.samples.count) / 16_000, lang: lang))
             nextID += 1
             // (A line your microphone heard of the call isn't yours: it's gone, and says nothing of your language.)
             if state.lines.contains(where: { $0.id == id }) {
-                noteLanguage(lang, side: piece.speaker)
+                if !leftEnglish(text, side: piece.speaker) { noteLanguage(lang, side: piece.speaker) }
                 translate(id)
             }
             if piece.speaker == .them { await recognise() }
@@ -803,14 +848,27 @@ public final class MeetingMode {
         return Double(during.filter(\.speaking).count) / Double(during.count) > 0.5
     }
 
+    /// The call made no sound while `line` was said, so it can't be the call's echo, even when it's the same words (you
+    /// read their number back to them).
+    private func callWasQuiet(_ line: MeetingLine) -> Bool {
+        let during = callSpoke.filter { $0.at >= line.at && $0.at <= line.end }
+        guard during.count >= 3 else { return false }
+        return Double(during.filter(\.speaking).count) / Double(during.count) < 0.2
+    }
+
     private func add(_ line: MeetingLine) {
         var line = line
         switch line.speaker {
         case .you:
             // On speakers, your microphone hears the call too: that isn't you speaking. It's compared with all they
             // said while it was being heard, not one of their lines: the microphone cuts elsewhere than the call.
+            if callWasQuiet(line) {
+                micHeard[line.id] = line.text
+                break
+            }
             guard let yours = MeetingText.withoutEcho(line.text, theirs: MeetingText.during(line, in: state.lines).map(\.text),
                                                       strict: strictEcho(line)) else {
+                echoesLeftOut += 1
                 log("meeting: your microphone picked up the call (speakers?): left out once")
                 return
             }
@@ -829,7 +887,7 @@ public final class MeetingMode {
         if line.speaker == .them {
             // What your microphone heard of this, written down before their line was, goes now.
             for yours in state.lines where yours.speaker == .you && yours.end >= line.at.addingTimeInterval(-MeetingText.echoSlack)
-                && yours.at <= line.end.addingTimeInterval(MeetingText.echoSlack) {
+                && yours.at <= line.end.addingTimeInterval(MeetingText.echoSlack) && !callWasQuiet(yours) {
                 let rest = MeetingText.withoutEcho(micHeard[yours.id] ?? yours.text,
                                                    theirs: MeetingText.during(yours, in: state.lines).map(\.text),
                                                    strict: strictEcho(yours))
@@ -838,6 +896,7 @@ public final class MeetingMode {
                     state.lines[at].text = rest
                 } else {
                     state.lines.remove(at: at)
+                    echoesLeftOut += 1
                     if at < linesAtNotes { linesAtNotes -= 1 }
                 }
             }
@@ -1047,8 +1106,27 @@ public final class MeetingMode {
     /// decides from the conversation whether they asked the user something ("answer"), are still asking ("wait"), or
     /// said nothing for the user to answer ("no"), so questions without a question mark or in an unusual shape
     /// ("I'd love to hear how you handled the outage") are answered too. With a model on this Mac, a pause decides.
+    private static let notHeard = "Murmur isn't getting any sound from your microphone"
+
+    /// Your microphone gives nothing at all for 20 seconds: said while the meeting can still be saved, and taken back
+    /// once it's heard.
+    private func checkMicrophone() {
+        guard state.running, let mic, !state.micMuted else { return }
+        let told = state.problem?.hasPrefix(Self.notHeard) == true
+        if mic.silentFor > 20 {
+            guard !told, state.problem == nil else { return }
+            state.problem = Self.notHeard + " (\(micName)), so your side isn't in the notes. Check it isn't muted, and that "
+                + "it's the one you're using (Settings › Speech › Microphone)."
+            log("meeting: nothing from your microphone for 20 s (\(mic.summary))")
+        } else if told {
+            state.problem = nil
+            log("meeting: your microphone is heard again")
+        }
+    }
+
     private func tick() {
         state.setLevels(call: callFeed?.level ?? 0, mic: micFeed?.level ?? 0)
+        checkMicrophone()
         measureEcho()
         endIfSilent()
         if state.running, Date().timeIntervalSince(recordKept) >= 60, !state.lines.isEmpty {
@@ -1558,6 +1636,7 @@ public final class MeetingMode {
     private func resetLanguages() {
         languages = [:]
         engines = [:]
+        notEnglish = [:]
         recent = [:]
         translated = [:]
         translating = [:]
@@ -1632,7 +1711,7 @@ public final class MeetingMode {
         -> (text: String, times: [TimedWord], language: String?)? {
         if let engine = engines[side] {
             do {
-                return try await words(samples, engine: engine)
+                return try await words(samples, engine: engine, side: side)
             } catch {
                 log("meeting: \(engine.display) couldn't transcribe (\(error.localizedDescription)): the meeting's own speech for this piece")
             }
@@ -1640,7 +1719,7 @@ public final class MeetingMode {
         // Sarvam (the meeting's speech, or the dictation model's) says which language it heard.
         if speech == .sarvam || (speech == .dictation && transcriber()?.model == .sarvam) {
             do {
-                let heard = try await sarvam.transcribeHeard(samples)
+                let heard = try await sarvam.transcribeHeard(samples, asSpoken: true)
                 return (heard.text, [], heard.language)
             } catch {
                 // The cloud couldn't be reached: as before (this Mac's model for this piece), rather than losing it.
@@ -1652,18 +1731,18 @@ public final class MeetingMode {
                 }
             }
         }
-        guard let whole = try await words(samples) else { return nil }
+        guard let whole = try await words(samples, side: side) else { return nil }
         return (whole.text, whole.times, nil)
     }
 
-    private func words(_ samples: [Float], engine: MeetingLanguage.Engine) async throws
+    private func words(_ samples: [Float], engine: MeetingLanguage.Engine, side: MeetingLine.Speaker) async throws
         -> (text: String, times: [TimedWord], language: String?) {
         switch engine {
         case .sarvam:
-            let heard = try await sarvam.transcribeHeard(samples)
+            let heard = try await sarvam.transcribeHeard(samples, asSpoken: true)
             return (heard.text, [], heard.language)
         case .openai:
-            return (try await OpenAITranscriber.transcribe(samples), [], nil)
+            return (try await openAIWords(samples, side: side), [], nil)
         case .english, .otherLanguages, .hinglish:
             let heard = try await model(engine).transcribeTimed(samples)
             return (heard.text, heard.times, nil)
@@ -1713,8 +1792,33 @@ public final class MeetingMode {
         }
     }
 
+    /// An English-only model given another language writes nonsense in English letters, which settles as no language, or
+    /// the wrong one. Two such lines in a row and the side goes to a model that takes any language, by itself, and its
+    /// last half minute is heard again. True when it did.
+    private func leftEnglish(_ text: String, side: MeetingLine.Speaker) -> Bool {
+        guard engine(for: side) == .english, MeetingLanguage.wordCount(text) >= 5 else { return false }
+        guard !MeetingLanguage.maybeEnglish(text) else { notEnglish[side] = 0; return false }
+        notEnglish[side, default: 0] += 1
+        guard notEnglish[side] == 2 else { return false }
+        let on = available
+        let found: MeetingLanguage.Engine? = on.sarvam ? .sarvam : on.hinglish ? .hinglish : on.openai ? .openai : nil
+        guard let better = found else {
+            state.problem = "This doesn't sound like English, the only language Murmur can write down here now. For Hindi, "
+                + "download Hinglish (Settings › Speech) or add a Sarvam key."
+            log("meeting: \(side == .you ? "you aren't" : "they aren't") speaking English, and there's no other speech model")
+            return false
+        }
+        engines[side] = better
+        languages[side] = MeetingLanguage.Tracker()
+        log("meeting: \(side == .you ? "you aren't" : "they aren't") speaking English: that side is now transcribed by "
+            + "\(better.display); the last half minute again")
+        let pieces = recent[side] ?? []
+        Task { [weak self] in await self?.transcribeAgain(pieces, side: side, language: nil) }
+        return true
+    }
+
     /// A side's last stretches through the model it was switched to: each of its lines in them, written again.
-    private func transcribeAgain(_ pieces: [MeetingPiece], side: MeetingLine.Speaker, language: String) async {
+    private func transcribeAgain(_ pieces: [MeetingPiece], side: MeetingLine.Speaker, language: String?) async {
         let ids = state.lines.filter { $0.speaker == side }.map(\.id)
         var changed = 0
         for id in ids {
@@ -1725,8 +1829,8 @@ public final class MeetingMode {
             let length = line.seconds > 0 ? line.seconds : Double(piece.samples.count - from) / 16_000
             let to = min(piece.samples.count, from + Int(length * 16_000))
             guard to - from >= 4_800, let heard = try? await sideWords(Array(piece.samples[from..<to]), side: side) else { continue }
-            var text = TextCleanup.basic(heard.text)
-            if side == .you {
+            var text = Self.tidy(heard.text)
+            if side == .you, !callWasQuiet(line) {
                 text = MeetingText.withoutEcho(text, theirs: MeetingText.during(line, in: state.lines).map(\.text)) ?? ""
             }
             guard MeetingText.isWorthKeeping(text), let at = state.lines.firstIndex(where: { $0.id == id }) else { continue }
@@ -1735,7 +1839,9 @@ public final class MeetingMode {
                 state.lines[at].translation = nil
                 changed += 1
             }
-            state.lines[at].lang = heard.language.map(MeetingLanguage.base) ?? language
+            state.lines[at].lang = heard.language.map(MeetingLanguage.base) ?? language ?? MeetingLanguage.detect(text)
+            // Switched without knowing the language: these lines say it.
+            if language == nil { noteLanguage(state.lines[at].lang, side: side) }
             translate(id)
         }
         log("meeting: the last half minute transcribed again: \(changed) of \(ids.count) lines changed")
@@ -2457,7 +2563,7 @@ public final class MeetingMode {
             guard let samples = sound[line.isYou ? "you" : "call"] else { continue }
             let slice = MeetingMedia.slice(samples, from: line.t - 0.15, to: record.end(of: line) + 0.25)
             if slice.count >= 4_800, let heard = try? await words(slice, using: use) {
-                var text = TextCleanup.basic(heard.text)
+                var text = Self.tidy(heard.text)
                 if line.isYou {
                     // Their lines are all done by now.
                     if asSaid == nil { asSaid = Self.meetingLines(record) }
@@ -2732,8 +2838,12 @@ final class MeetingFeed: @unchecked Sendable {
         self.speaker = speaker
         self.rate = rate
         self.send = send
-        segmenter = MeetingSegmenter(rate: rate)
+        segmenter = MeetingSegmenter(rate: rate, floor: speaker == .you ? MeetingSegmenter.microphoneFloor : 0.004)
     }
+
+    private var sent = 0
+    /// Stretches of speech sent to be transcribed so far.
+    var pieces: Int { lock.withLock { sent } }
 
     /// Whether anything but digital silence has come in.
     var heardSound: Bool { lock.withLock { sound } }
@@ -2777,6 +2887,7 @@ final class MeetingFeed: @unchecked Sendable {
     /// `held`: sound that came after the piece and is already waiting for the next one (a long piece is cut at its
     /// last pause, not where it ends), so the piece began that much earlier.
     private func deliver(_ piece: [Float], held: Double = 0) {
+        lock.withLock { sent += 1 }
         let at = Date().addingTimeInterval(-held - Double(piece.count) / rate)
         let rate = self.rate, speaker = self.speaker, send = self.send
         work.async {

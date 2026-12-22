@@ -16,7 +16,7 @@ struct SkillChoiceTests {
 
     @Test func allLoad() {
         #expect(skills.map(\.name).sorted() == ["chats-and-messages", "cua-driver", "email-triage", "filling-forms",
-                                               "long-tasks", "online-shopping", "web-research", "working-on-the-mac"])
+                                               "grids-and-puzzles", "long-tasks", "online-shopping", "web-research", "working-on-the-mac"])
         for skill in skills {
             #expect(!skill.description.isEmpty, "\(skill.name) has no description")
             #expect(skill.body.count > 200, "\(skill.name) has almost no instructions")

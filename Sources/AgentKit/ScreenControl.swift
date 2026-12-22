@@ -309,8 +309,9 @@ public enum ScreenControl {
     }
 
     /// A picture of the whole screen the working app's window is on (the main one when it has none), at full
-    /// resolution, as it looks: every window on it. Nil without Screen Recording permission. Not for positions.
-    public static func shootScreen() async -> Shot? {
+    /// resolution, as it looks: every window on it. Nil without Screen Recording permission. With `maxSide`, scaled
+    /// down and kept as a JPEG for a model to look at; `remember`: positions in click_at and the rest are on it.
+    public static func shootScreen(maxSide: CGFloat? = nil, remember: Bool = false) async -> Shot? {
         shotProblem = nil
         if let app = workingApp(), let refusal = ScreenGate.refusal(for: app) { shotProblem = refusal; return nil }
         guard let content = await shareableContent() else { return nil }
@@ -320,19 +321,29 @@ public enum ScreenControl {
               }) ?? content.displays.first(where: { $0.displayID == CGMainDisplayID() }) ?? content.displays.first
         else { shotProblem = "no screen to capture"; return nil }
         do {
-            let scale = NSScreen.screens.first {
+            let backing = NSScreen.screens.first {
                 ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == display.displayID
             }?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+            let scale = maxSide.map { min(backing, $0 / CGFloat(max(display.width, display.height))) } ?? backing
             let configuration = SCStreamConfiguration()
             configuration.width = max(1, Int(CGFloat(display.width) * scale))
             configuration.height = max(1, Int(CGFloat(display.height) * scale))
             configuration.showsCursor = false
             // Without Murmur's own windows (its pill, its answer): they aren't what was asked for.
-            let own = content.windows.filter { $0.owningApplication?.processID == ProcessInfo.processInfo.processIdentifier }
+            // ...nor the windows of apps Murmur doesn't look at (a password manager, a banking app: ScreenGate).
+            let own = content.windows.filter { window in
+                guard let pid = window.owningApplication?.processID else { return false }
+                if pid == ProcessInfo.processInfo.processIdentifier { return true }
+                return NSRunningApplication(processIdentifier: pid).map { ScreenGate.refusal(for: $0) != nil } ?? false
+            }
             let image = try await SCScreenshotManager.captureImage(
                 contentFilter: SCContentFilter(display: display, excludingWindows: own), configuration: configuration)
-            return Shot(image: image, jpeg: Data(), width: image.width, height: image.height, frame: display.frame,
-                        app: "the screen", window: "")
+            let jpeg = maxSide == nil ? Data()
+                : (NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.72]) ?? Data())
+            let shot = Shot(image: image, jpeg: jpeg, width: image.width, height: image.height, frame: display.frame,
+                            app: "the screen", window: "")
+            if remember { lastShot = shot }
+            return shot
         } catch {
             shotProblem = "the capture failed: \(error.localizedDescription)"
             return nil

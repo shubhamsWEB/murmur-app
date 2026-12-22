@@ -131,10 +131,37 @@ public enum SarvamRealtime {
     static let dangling: Set<String> = ["open", "in", "on", "the", "and", "to", "for", "of", "with", "window", "a", "an",
                                         "my", "me", "search", "type", "send", "go", "at", "ko", "pe", "mein", "karo", "se"]
 
-    /// "No, sorry, …", "actually …", "instead …", "nahi …": a correction of what's running.
+    /// "No, sorry, …", "actually …", "instead …", "nahi …": a correction of what's running. Also one said mid-sentence
+    /// or as a complaint (18 Dec: "Open the portfolio link in Safari, not in Chrome" and "You are again and again
+    /// opening the portfolio in Chrome" waited behind the wrong task, which kept going for two minutes).
     public static func isCorrection(_ text: String) -> Bool {
-        let first = words(text).prefix(2)
-        return first.contains { ["no", "nope", "sorry", "actually", "instead", "nahi", "nahin", "galat", "wrong"].contains($0) }
+        let said = words(text)
+        if said.prefix(2).contains(where: { ["no", "nope", "sorry", "actually", "instead", "nahi", "nahin", "galat",
+                                             "wrong"].contains($0) }) { return true }
+        if said.contains(where: { ["instead", "wrong", "galat"].contains($0) }) { return true }
+        // "Stop opening it in Chrome and open it in Safari": a stop that goes on to ask for something else.
+        if let first = said.first, hardStops.contains(first) { return true }
+        let pairs = zip(said, said.dropFirst()).map { "\($0) \($1)" }
+        let phrases: Set<String> = ["not in", "not on", "not with", "not the", "not that", "again and", "baar baar",
+                                    "not this", "nahi chahiye", "mat karo"]
+        return pairs.contains { phrases.contains($0) }
+    }
+
+    /// Whether `text` is about the task that's running (a rephrase, an echo, a detail added) and not a new job.
+    static let plain: Set<String> = ["khol", "kholo", "open", "karo", "kar", "bata", "batao", "dekh", "mein", "abhi", "hai",
+                                     "ka", "ki", "ke", "ko", "meri", "mera", "mere", "tum", "aap", "jo", "kya", "ye",
+                                     "vo", "woh", "please", "now", "close", "band", "this", "that", "the", "screen"]
+    static let continuations: Set<String> = ["and", "also", "aur", "then", "phir", "fir", "choose", "select", "pick",
+                                              "click", "press", "tap", "enter", "type", "scroll", "continue", "next",
+                                              "sign", "login", "allow", "accept", "confirm", "submit", "yes", "no"]
+    public static func relates(_ text: String, to running: String) -> Bool {
+        let said = words(text)
+        if said.count <= 3 { return !said.isEmpty && !isStop(text) }
+        // "And give me an update on my emails too", "Choose the first account": the next step or the rest of the
+        // sentence of what's running (21 Dec: each of these stopped the task and queued it again).
+        if let first = said.first, said.count <= 14, continuations.contains(first) { return true }
+        let mine = Set(words(original(running)).filter { $0.count >= 4 && !plain.contains($0) })
+        return said.contains { mine.contains($0) }
     }
 
     /// What to do with `text`, said `sinceLast` seconds after the request before it began (nil: nothing before).
@@ -174,11 +201,48 @@ public enum SarvamRealtime {
         return !requestStarts.contains(first) && !(said.last.map { requestEnds.contains($0) } ?? false)
     }
 
-    /// "Wait wait", "ruk ja bhaai", "rok", "bas karo", "stop it": the user wants it to stop, now.
+    /// "Wait wait", "ruk ja bhaai", "rok", "bas karo", "stop it", "stop whatever you are doing": the user wants it to
+    /// stop, now. Every word is a stop word or says nothing else; a stop word with something after it is a request
+    /// (18 Dec: "And pause the YouTube" was taken as "stop" three times running, so the video never paused).
     public static func isStop(_ text: String) -> Bool {
         let said = words(text)
-        guard !said.isEmpty, said.count <= 5 else { return false }
-        return said.contains { stopWords.contains($0) }
+        guard !said.isEmpty, said.count <= 12, said.contains(where: stopWords.contains) else { return false }
+        return said.allSatisfy { stopWords.contains($0) || stopFillers.contains($0) }
+    }
+
+    /// Words that add nothing to a stop: "stop it now", "ruk ja bhaai", "cancel everything you are doing".
+    static let stopFillers: Set<String> = fillers.union([
+        "it", "that", "this", "now", "please", "the", "a", "task", "tasks", "everything", "all", "whatever", "what",
+        "you", "are", "doing", "right", "there", "on", "minute", "second", "sec", "moment", "just", "ja", "jao", "jaa",
+        "karo", "kar", "do", "de", "dijiye", "yaar", "sab", "kuch", "abhi", "ek", "min", "sabhi", "work", "working"])
+
+    /// The request that carries on with `request` after another task was done first (18 Dec: a second request while
+    /// one ran waited, or ended it; the user wants the new one done now and the first one finished after). It names
+    /// the task as it was first said, however many times it was put aside.
+    public static func resume(_ request: String) -> String {
+        "\(resumePrefix)\(original(request))\(resumeSuffix)"
+    }
+
+    /// The request as first said, without any carry-on wording.
+    public static func original(_ request: String) -> String {
+        guard request.hasPrefix(resumePrefix), request.hasSuffix(resumeSuffix) else { return request }
+        return String(request.dropFirst(resumePrefix.count).dropLast(resumeSuffix.count))
+    }
+
+    static let resumePrefix = "Carry on with this task, which was put aside for another one: \""
+    static let resumeSuffix = "\". Look at the screen first: steps already done stay done, so don't repeat them or look for a button you already pressed. If the screen shows the result, say done. Do only what's left."
+
+    /// Words that mean stop even at the start of a longer sentence.
+    static let hardStops: Set<String> = ["stop", "cancel", "ruko", "ruk", "roko", "rok", "bas", "rukjao", "rokdo"]
+}
+
+/// The open socket, read from the microphone's thread (which can't wait for the main actor).
+final class SocketLink: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: URLSessionWebSocketTask?
+    var socket: URLSessionWebSocketTask? {
+        get { lock.lock(); defer { lock.unlock() }; return current }
+        set { lock.lock(); current = newValue; lock.unlock() }
     }
 }
 
@@ -200,6 +264,11 @@ public final class SarvamLive {
         public var cancel: () -> Void = {}
         /// "Okay", "theek hai": close the answers on screen; true when there were some (then nothing else happens).
         public var okay: () -> Bool = { false }
+        /// Give a sentence to the task that's running (no restart); false when it can't take it.
+        public var steer: (String) async -> Bool = { _ in false }
+        /// The running task is waiting for the user (a sign-in, a code, a choice): what they say is its answer and it
+        /// carries on. False when nothing waits.
+        public var reply: (String) -> Bool = { _ in false }
         /// Where the session is (the bar at the top of the screen), with a line to show.
         public var phase: (LivePhase, String) -> Void = { _, _ in }
         /// How loud the microphone is, 0 to 1.
@@ -229,6 +298,8 @@ public final class SarvamLive {
     public static var actsOnPartials: Bool { UserDefaults.standard.bool(forKey: "sarvamLiveActsOnPartials") }
     private var queue: [String] = []
     private var working = false
+    /// The request running now (nil between them).
+    private var current: String?
     /// The last request said, and when it was first said (fragments joined to it keep that time).
     private var lastSaid: (text: String, at: Date)?
 
@@ -237,6 +308,11 @@ public final class SarvamLive {
     /// Start listening with `key` (Murmur's Sarvam key). `language`: Sarvam's language code.
     /// Through Murmur Cloud rather than to Sarvam with a key (its errors read differently).
     private var viaCloud = false
+    /// The request the socket was opened with, to open it again after a dropped connection.
+    private var request: URLRequest?
+    /// When the connection dropped and was opened again (several in a minute: it's really down).
+    private var reconnects: [Date] = []
+    private let link = SocketLink()
 
     /// `key`: your Sarvam key; `cloud`: Murmur Cloud's address and your sign-in, used instead when given.
     public func start(key: String, cloud: (base: URL, token: String)? = nil, language: String = "hi-IN", hooks: Hooks) {
@@ -256,21 +332,19 @@ public final class SarvamLive {
             req.setValue(key, forHTTPHeaderField: SarvamRealtime.keyHeader)
         }
         viaCloud = cloud != nil
-        let session = URLSession(configuration: .ephemeral)
-        let socket = session.webSocketTask(with: req)
-        self.session = session
-        self.socket = socket
+        request = req
+        reconnects = []
         isRunning = true
         partials = [:]
         ran = [:]
         queue = []
-        socket.resume()
-        receive(socket)
+        open()
         let mic = MicStreamer()
         let level = hooks.level
         mic.onLevel = { value in Task { @MainActor in level(Float(value)) } }
-        mic.onChunk = { [weak socket] chunk in
-            guard let socket else { return }
+        let link = self.link
+        mic.onChunk = { chunk in
+            guard let socket = link.socket else { return }
             let message = SarvamRealtime.audioMessage(SarvamRealtime.resample24to16(chunk))
             socket.send(.string(message)) { _ in }
         }
@@ -298,13 +372,42 @@ public final class SarvamLive {
         socket?.cancel(with: .normalClosure, reason: nil)
         session?.finishTasksAndInvalidate()
         socket = nil
+        link.socket = nil
         session = nil
+        request = nil
         queue = []
         let hooks = self.hooks
         self.hooks = nil
         if working { hooks?.cancel() }  // the stop button and Esc twice end the command that's running too
         hooks?.log("live: Sarvam ended\(message.map { ": \($0)" } ?? "")")
         hooks?.ended(message)
+    }
+
+    /// Opens the socket with the request Live started with.
+    private func open() {
+        guard isRunning, let request else { return }
+        let session = URLSession(configuration: .ephemeral)
+        let socket = session.webSocketTask(with: request)
+        self.session = session
+        self.socket = socket
+        link.socket = socket
+        socket.resume()
+        receive(socket)
+    }
+
+    /// The connection dropped: close what's left of it and open a new one after `delay` seconds.
+    private func reopen(after delay: Double) {
+        socket?.cancel(with: .goingAway, reason: nil)
+        session?.finishTasksAndInvalidate()
+        socket = nil
+        link.socket = nil
+        session = nil
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard let self, self.isRunning, self.socket == nil else { return }
+            self.open()
+            self.hooks?.log("live: Sarvam reconnected")
+        }
     }
 
     private func receive(_ socket: URLSessionWebSocketTask) {
@@ -323,12 +426,32 @@ public final class SarvamLive {
                     switch (status, socket.closeCode.rawValue) {
                     case (401?, _) where self.viaCloud: why = "Sign in to Murmur Cloud again (Settings → Murmur Cloud)."
                     case (402?, _) where self.viaCloud: why = "Your free Murmur Cloud allowance for this month is used up."
+                    case (409?, _) where self.viaCloud && !self.reconnects.isEmpty && self.reconnects.count <= 3:
+                        // Reconnecting, and the dropped session still holds its place: it frees within minutes.
+                        self.hooks?.log("live: the last session is still closing; trying again shortly")
+                        self.reconnects.append(Date())
+                        self.reopen(after: 20)
+                        return
+                    case (409?, _) where self.viaCloud:
+                        why = "Live mode is already on in another Murmur window, or the last session is still closing. Try again in a minute."
                     case (429?, _) where self.viaCloud: why = "Live mode was started too many times this hour. Wait a little and try again."
                     case (503?, _) where self.viaCloud: why = "Murmur Cloud has reached today's limit for everyone. It's back tomorrow."
                     case (_, 1008) where self.viaCloud: why = "Murmur Cloud ended Live mode (allowance or 30-minute limit)."
                     case (401?, _), (403?, _), (_, 1003): why = "Sarvam didn't accept the key, or it's out of credit."
                     case (_, 1008): why = "Sarvam closed the session after a minute without audio."
-                    default: why = "Sarvam's connection closed: \(error.localizedDescription)"
+                    default:
+                        // A dropped connection (the network changed, the Mac woke, the relay restarted): open it again
+                        // and keep listening, leaving what runs and what's queued as it is (22 Dec: "Socket is not
+                        // connected" ended Live, and the task with it). Several drops in a minute: it's really down.
+                        let now = Date()
+                        self.reconnects = self.reconnects.filter { now.timeIntervalSince($0) < 60 } + [now]
+                        if self.reconnects.count <= 3 {
+                            self.hooks?.log("live: Sarvam's connection dropped (\(error.localizedDescription)); reconnecting")
+                            self.reopen(after: 0.5 * Double(self.reconnects.count))
+                            return
+                        }
+                        why = "Sarvam's connection keeps dropping (\(error.localizedDescription)). Check the internet "
+                            + "connection, then start Live again."
                     }
                     self.stop(why)
                 }
@@ -380,6 +503,13 @@ public final class SarvamLive {
                 hooks.phase(.listening, "Stopped")
                 return
             }
+            // The task is waiting for the user: this is their answer ("done", "the second account"), and it goes on.
+            if working, hooks.reply(text) {
+                hooks.log("live: \"\(text)\" answers the task that was waiting")
+                lastSaid = (text, Date())
+                hooks.phase(.working, "")
+                return
+            }
             // "Okay", "got it", "theek hai" while answers are up: they close, and that's all.
             if LiveAnswerWords.isOkay(text), hooks.okay() {
                 hooks.log("live: answers closed (\(text))")
@@ -412,11 +542,41 @@ public final class SarvamLive {
                 if working { hooks.cancel() }
                 lastSaid = (request, Date())
             case .queue, .stop, .ignore:
-                if working { hooks.log("live: queued after the running request") }
-                queue.append(request)
+                if working, let running = current, SarvamRealtime.relates(request, to: running) {
+                    // About what's running already: it gets the words and goes on (no stop, no new session).
+                    hooks.log("live: \"\(request)\" goes to the running task")
+                    lastSaid = (request, Date())
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if await hooks.steer(request) { return }
+                        // It couldn't take them: the old way, this first and then the one it interrupted.
+                        if self.working, self.current != nil {
+                            self.queue = [request, SarvamRealtime.resume(running)] + self.queue
+                            hooks.cancel()
+                        } else {
+                            self.queue.append(request)
+                        }
+                        self.drain()
+                    }
+                    return
+                }
+                if working, let running = current {
+                    // The new request first, then the one it interrupted carries on (18 Dec: "pause the YouTube" while
+                    // the LinkedIn stats were being read).
+                    hooks.log("live: \"\(request)\" first, then back to \"\(SarvamRealtime.original(running))\"")
+                    let resume = SarvamRealtime.resume(running)
+                    // One way back to each task, and no more than two waiting: a chain of interruptions replayed
+                    // tasks that were long done.
+                    queue = ([request, resume] + queue.filter {
+                        SarvamRealtime.original($0) != SarvamRealtime.original(running)
+                    }).prefix(3).map { $0 }
+                    hooks.cancel()
+                } else {
+                    queue.append(request)
+                }
                 lastSaid = (request, Date())
             }
-            if !working { hooks.phase(.thinking, text) }
+            hooks.phase(.thinking, text)
             drain()
         case .error(let code, let message, let fatal):
             hooks.log("live: Sarvam error \(code): \(message)")
@@ -434,15 +594,30 @@ public final class SarvamLive {
         }
     }
 
+    /// The task put aside for the request running now, as it was asked; nil when there's none.
+    public var putAside: String? {
+        queue.first { $0.hasPrefix(SarvamRealtime.resumePrefix) }.map(SarvamRealtime.original)
+    }
+
+    /// The request running now carries the task put aside for it to its end too: it isn't taken up again after (22 Dec:
+    /// the same answer came twice).
+    public func putAsideIsCovered() {
+        guard let aside = putAside else { return }
+        queue.removeAll { $0.hasPrefix(SarvamRealtime.resumePrefix) && SarvamRealtime.original($0) == aside }
+        hooks?.log("live: this one finishes \"\(aside.prefix(80))\" too")
+    }
+
     /// One command at a time, in the order they were said.
     private func drain() {
         guard !working, isRunning, !queue.isEmpty, let hooks else { return }
         let next = queue.removeFirst()
         working = true
+        current = next
         Task { @MainActor [weak self] in
             await hooks.command(next)  // quick commands first there too, then the brain
             guard let self else { return }
             self.working = false
+            self.current = nil
             if self.isRunning {
                 hooks.status("Live: Sarvam is listening · Esc twice stops")
                 hooks.phase(.listening, "")

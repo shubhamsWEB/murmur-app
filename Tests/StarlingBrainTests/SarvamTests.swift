@@ -161,18 +161,36 @@ final class SarvamTests: XCTestCase {
         var (chunks, error) = await collect(p.stream(msgs, images: [], tools: [], maxTokens: 64))
         XCTAssertNil(error)
         XCTAssertEqual(text(chunks), ["click 1 2\n"])
-        XCTAssertEqual(stub.seen.count, 2)
+        XCTAssertEqual(stub.seen.count, 3)
         XCTAssertEqual(body(stub.seen[0])["reasoning_effort"] as? String, "none")
-        XCTAssertNil(body(stub.seen[1])["reasoning_effort"])
+        XCTAssertEqual(body(stub.seen[1])["reasoning_effort"] as? String, "low")
+        XCTAssertNil(body(stub.seen[2])["reasoning_effort"])
         // Remembered for the model.
         (chunks, error) = await collect(p.stream(msgs, images: [], tools: [], maxTokens: 64))
         XCTAssertEqual(text(chunks), ["click 1 2\n"])
-        XCTAssertEqual(stub.seen.count, 3)
-        XCTAssertNil(body(stub.seen[2])["reasoning_effort"])
+        XCTAssertEqual(stub.seen.count, 4)
+        XCTAssertNil(body(stub.seen[3])["reasoning_effort"])
         // Another model still asks with it first.
         _ = await collect(try STProviders.getProvider("sarvam:sarvam-105b", config()).stream(msgs, images: [], tools: [],
                                                                                             maxTokens: 64))
-        XCTAssertEqual(body(stub.seen[3])["reasoning_effort"] as? String, "none")
+        XCTAssertEqual(body(stub.seen[4])["reasoning_effort"] as? String, "none")
+    }
+
+    func testAModelThatAlwaysThinksIsAskedToThinkLittle() async throws {
+        // GLM 5.3 Flash refuses "none" but takes "low" (left to itself it thinks at "high").
+        let stub = StubTransport { r, _ in
+            let sent = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: Any] ?? [:]
+            return sent["reasoning_effort"] as? String == "none"
+                ? self.failure(400, "reasoning_effort 'none' is not supported for this model") : self.sse(["click 1 2\n"])
+        }
+        STProvidersHTTP.transport = stub
+        let p = try STProviders.getProvider("sarvam:glm5.3-flash", config())
+        let msgs = [Message(role: "user", content: "go")]
+        _ = await collect(p.stream(msgs, images: [], tools: [], maxTokens: 64))
+        XCTAssertEqual(stub.seen.count, 2)
+        XCTAssertEqual(body(stub.seen[1])["reasoning_effort"] as? String, "low")
+        _ = await collect(p.stream(msgs, images: [], tools: [], maxTokens: 64))
+        XCTAssertEqual(body(stub.seen[2])["reasoning_effort"] as? String, "low")
     }
 
     func testOtherErrorsAreNotAskedAgain() async throws {
@@ -188,7 +206,7 @@ final class SarvamTests: XCTestCase {
         (_, error) = await collect(
             try STProviders.getProvider("sarvam:kimi", config()).stream(msgs, images: [], tools: [], maxTokens: 9))
         XCTAssertTrue("\(error!)".contains("reasoning is always on"))
-        XCTAssertEqual(stub.seen.count, 2)
+        XCTAssertEqual(stub.seen.count, 3) // "none", "low", then without: each way once
     }
 
     func testTheDeciderAnswersFromTextOnly() async throws {

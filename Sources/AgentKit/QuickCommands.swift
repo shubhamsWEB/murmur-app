@@ -328,7 +328,9 @@ public enum QuickCommands {
                     let name = action.arguments["name"] ?? ""
                     // "open notes and write a list": more than opening an app; the router does the whole thing.
                     if name.range(of: #"\b(and|then|to|with|about)\b"#, options: .regularExpression) != nil { return nil }
-                    if action.tool == "open_app", AppCatalog.shared.resolve(name) == nil { return nil }
+                    // Only a real app takes the fast path (18 Dec: "close the update payment banner" was taken as
+                    // quitting an app of that name, and answered "isn't running"); anything else goes to the model.
+                    if AppCatalog.shared.resolve(name) == nil { return nil }
                     // "close this TextEdit document", "close the tab": a window or document, not the app (16 Dec:
                     // taken as quitting an app called "this textedit document"). The model closes it, and sees any
                     // "Save changes?" that comes up.

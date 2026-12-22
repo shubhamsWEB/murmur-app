@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker from "../src/index.js";
+import { catalogue, MODELS } from "../src/models.js";
 import { chatPaise, month, nextMonthStart, rates, usageInStream, wavSeconds } from "../src/meter.js";
 import { makeToken, normalEmail, readToken } from "../src/auth.js";
 
@@ -58,8 +59,8 @@ function setup(vars = {}) {
     if (String(url).endsWith("/translate")) return Response.json({ translated_text: "x" });
     return new Response("no", { status: 404 });
   };
-  const call = async (path, { method = "POST", json, token, form, ip = "1.2.3.4" } = {}) => {
-    const headers = { "cf-connecting-ip": ip };
+  const call = async (path, { method = "POST", json, token, form, ip = "1.2.3.4", headers: extra = {} } = {}) => {
+    const headers = { "cf-connecting-ip": ip, ...extra };
     if (token) headers.authorization = `Bearer ${token}`;
     let body;
     if (json) { headers["content-type"] = "application/json"; body = JSON.stringify(json); }
@@ -143,15 +144,16 @@ test("sign in, then speech and chat are passed on and counted", async () => {
   const answer = await call("/sarvam/v2/chat/completions", { token, json: { model: "kimi-k3.1-pro", messages: [{ role: "user", content: "hi" }] } });
   assert.equal(answer.status, 200);
   const chat = JSON.parse(sent.find((s) => s.url.endsWith("/chat/completions")).init.body);
-  assert.equal(chat.model, "sarvam-105b"); // a costlier model isn't passed on
+  assert.equal(chat.model, "glm5.3-flash"); // a model not priced here gets the default
   assert.equal(chat.max_tokens, 4096);
 
-  const streamed = await call("/sarvam/v2/chat/completions", { token, json: { model: "sarvam-105b", stream: true, messages: [{ role: "user", content: "hi" }] } });
+  const streamed = await call("/sarvam/v2/chat/completions", { token, json: { model: "sarvam-105b", stream: true, messages: [{ role: "user", content: "hi" }] }, headers: { "x-murmur-model": "chosen" } });
   assert.match(streamed.text, /\[DONE\]/);
 
   const usage = env.DB.raw.prepare("SELECT * FROM usage").get();
-  // 10 s of speech (8.167 paise) + 12.75 paise + (10,000 × 0.001 + 2,000 × 0.0025 = 15 paise)
-  assert.ok(Math.abs(usage.paise - (10 * 0.8167 + 12.75 + 15)) < 0.01, String(usage.paise));
+  // 10 s of speech (8.167 paise) + the default GLM 5.3 Flash (10,000 × 0.00135 + 10,000 cached × 0.00025 + 1,000 ×
+  // 0.0045 = 20.5 paise) + Sarvam 105B streamed (10,000 × 0.001 + 2,000 × 0.0025 = 15 paise)
+  assert.ok(Math.abs(usage.paise - (10 * 0.8167 + 20.5 + 15)) < 0.01, String(usage.paise));
   assert.equal(usage.requests, 3);
   assert.equal(usage.speech_seconds, 10);
 
@@ -163,7 +165,7 @@ test("sign in, then speech and chat are passed on and counted", async () => {
 test("a used-up allowance and the daily cap stop requests, before Sarvam is asked", async () => {
   const { call, signIn, sent, env } = setup({ ALLOWANCE_PAISE: "20" });
   const { data } = await signIn();
-  const ask = () => call("/sarvam/v2/chat/completions", { token: data.token, json: { model: "sarvam-105b", messages: [{ role: "user", content: "hi" }] } });
+  const ask = () => call("/sarvam/v2/chat/completions", { token: data.token, json: { model: "sarvam-105b", messages: [{ role: "user", content: "hi" }] }, headers: { "x-murmur-model": "chosen" } });
   assert.equal((await ask()).status, 200); // 12.75 paise
   assert.equal((await ask()).status, 200); // 25.5: over, after it
   const stopped = await ask();
@@ -370,4 +372,49 @@ test("Live needs a WebSocket and a signed-in account", async () => {
   const noToken = await worker.fetch(new Request("https://cloud.test/sarvam/live", { headers: { upgrade: "websocket" } }), env2.env, { waitUntil() {} });
   assert.equal(noToken.status, 401);
   assert.ok(signed.data.token);
+});
+
+test("the models: listed for the apps, each charged at its own price, reasoning set as each takes it", async () => {
+  const { env, sent, call, signIn } = setup();
+  const list = await call("/models", { method: "GET" });
+  assert.equal(list.status, 200);
+  assert.equal(list.data.default, "glm5.3-flash");
+  assert.deepEqual(list.data.models.map((m) => m.id), ["glm5.3-flash", "gemma4", "deepseekv4.1-flash-1214", "glm5.3", "sarvam-105b"]);
+  assert.deepEqual(catalogue().models.length, MODELS.filter((m) => !m.hidden).length);
+
+  const { data } = await signIn();
+  const ask = async (json, headers = {}) => {
+    sent.length = 0;
+    const r = await call("/sarvam/v2/chat/completions", { token: data.token, json: { messages: [{ role: "user", content: "hi" }], ...json }, headers });
+    assert.equal(r.status, 200);
+    return JSON.parse(sent.find((s) => s.url.endsWith("/chat/completions")).init.body);
+  };
+  // An app before 1.10.2 always named Sarvam 105B: it gets the default now. A chosen one is kept.
+  let up = await ask({ model: "sarvam-105b", reasoning_effort: "none", max_tokens: 600 });
+  assert.equal(up.model, "glm5.3-flash");
+  assert.equal(up.reasoning_effort, "low"); // GLM always thinks; "none" would be refused
+  assert.equal(up.max_tokens, 600 + 1024); // room for the thinking
+  up = await ask({ model: "sarvam-105b", reasoning_effort: "none", max_tokens: 600 }, { "x-murmur-model": "chosen" });
+  assert.equal(up.model, "sarvam-105b");
+  assert.equal(up.reasoning_effort, "none");
+  assert.equal(up.max_tokens, 600);
+  up = await ask({ model: "glm5.3", reasoning_effort: "none", max_tokens: 600 }, { "x-murmur-model": "chosen" });
+  assert.equal(up.model, "glm5.3");
+  assert.equal(up.reasoning_effort, "low"); // the big GLM always thinks too
+  up = await ask({ model: "gemma4", reasoning_effort: "none" }, { "x-murmur-model": "chosen" });
+  assert.equal(up.model, "gemma4");
+  assert.equal(up.reasoning_effort, undefined); // Gemma takes no reasoning setting
+  up = await ask({ model: "deepseekv4.1-flash-1214", reasoning_effort: "medium", max_tokens: 9000 }, { "x-murmur-model": "chosen" });
+  assert.equal(up.reasoning_effort, "none"); // not one it takes: the quick one
+  assert.equal(up.max_tokens, 4096);
+
+  // Charged at the model's price: 10,000 new and 10,000 cached tokens in, 1,000 out (the stand-in's usage).
+  const before = env.DB.raw.prepare("SELECT paise FROM usage").get().paise;
+  await ask({ model: "glm5.3-flash" }, { "x-murmur-model": "chosen" });
+  const glm = env.DB.raw.prepare("SELECT paise FROM usage").get().paise - before;
+  assert.ok(Math.abs(glm - (10000 * 13.5 + 10000 * 2.5 + 1000 * 45) / 10000) < 1e-6, String(glm));
+  const mid = env.DB.raw.prepare("SELECT paise FROM usage").get().paise;
+  await ask({ model: "gemma4" }, { "x-murmur-model": "chosen" });
+  const gemma = env.DB.raw.prepare("SELECT paise FROM usage").get().paise - mid;
+  assert.ok(Math.abs(gemma - (10000 * 35 + 10000 * 10 + 1000 * 90) / 10000) < 1e-6, String(gemma));
 });

@@ -167,11 +167,19 @@ final class FloatingLogo {
         let size = LogoLayout.opened
         let ideal = NSRect(x: small.midX - size.width / 2, y: small.minY - LogoLayout.below, width: size.width, height: size.height)
         var frame = ideal
-        if let area = NSScreen.screens.first(where: { $0.frame.intersects(small) })?.visibleFrame {
+        if let screen = NSScreen.screens.first(where: { $0.frame.intersects(small) }) {
+            let area = screen.visibleFrame
             frame.origin.x = min(max(frame.minX, area.minX + 4), area.maxX - size.width - 4)
-            frame.origin.y = min(max(frame.minY, area.minY), area.maxY - size.height)
+            // Up and down within the whole screen, the Dock's strip too: a pill set down low keeps its window round it.
+            frame.origin.y = min(max(frame.minY, screen.frame.minY), screen.frame.maxY - size.height)
         }
-        let shift = CGSize(width: ideal.minX - frame.minX, height: ideal.minY - frame.minY)
+        // The pill stays where it was on screen as far as the window allows, and never outside it: where an edge moved
+        // the window further than the pill's room in it, the pill was drawn outside and vanished on hover.
+        let room = CGSize(width: (size.width - LogoLayout.pill.width) / 2 - 2,
+                          height: LogoLayout.middle - LogoLayout.pill.height / 2)
+        let shift = CGSize(width: min(max(ideal.minX - frame.minX, -room.width), room.width),
+                           height: min(max(ideal.minY - frame.minY, -room.height),
+                                       size.height - LogoLayout.pill.height - room.height))
         if state.shift != shift { quietly { state.shift = shift } }
         panel.setFrame(frame, display: true)
     }

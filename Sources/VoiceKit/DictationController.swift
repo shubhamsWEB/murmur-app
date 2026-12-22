@@ -74,6 +74,23 @@ public final class DictationController: ObservableObject {
     private var lastHeard: String?
     /// The last spoken command, shown above its answer.
     private var lastCommand: String?
+    /// What the last task asked the user, if it ended on a question (a reply within two minutes is sent with it).
+    private var lastQuestion: (text: String, at: Date)?
+    /// What Live is doing and has done: each sentence is planned against it (see TaskConductor).
+    private var conductor = TaskConductor()
+    /// A job of a split task is running: its answer goes into the whole answer, not on screen.
+    private var quietAnswers = false
+    /// The answer being placed: finding what it's about on screen takes a moment (nil: none).
+    private var findingAnswer: Int?
+    private var answersPlaced = 0
+    /// The words on screen the model says its answer comes from (`reply`'s `about`).
+    private var answerAbout = ""
+    /// Murmur's agent is carrying out a task (Murmur's cursor shows it, not the HUD).
+    private var agentTask = false
+    /// The agent is waiting for the user (a sign-in, a code, a choice, or paused after they took over).
+    private var userWait: CheckedContinuation<String?, Never>?
+    /// The Live test runs (no microphone): the agent may still wait for the user, who answers by voice or Esc.
+    private var liveTesting = false
     /// AI cleanup changed the last dictation.
     private var lastCleaned = false
     private let logo = FloatingLogo()
@@ -88,7 +105,7 @@ public final class DictationController: ObservableObject {
     /// model writes it) instead of Murmur's command agent. Off by default; dictation is never affected.
     public var useNewAgentBrain: Bool {
         get { commandEngine == .newBrain }
-        set { commandEngine = newValue ? .newBrain : .murmur }
+        set { if newValue { commandEngine = .newBrain } }
     }
     /// What runs commands: Murmur's agent, the new agent brain, or Live mode (the command key starts a realtime voice
     /// session that acts while you talk; Esc twice or the key again ends it). Stored as `commandEngine`; the older
@@ -351,9 +368,9 @@ public final class DictationController: ObservableObject {
         transcriber: { [weak self] in self?.transcriber },
         router: { [weak self] in
             guard let self else { return nil }
-            // Meetings stay on this Mac: never Murmur Cloud, even when commands use it.
-            let choice = MeetingMode.aiChoice ?? RouterChoice.currentForPrivateWork
-            return Routers.router(for: choice.allowedForPrivateWork ? choice : .local, localModel: agent.routerModel)
+            // Meetings may use Murmur Cloud (its fast default model) when it's chosen and you're signed in.
+            let choice = MeetingMode.aiChoice ?? RouterChoice.currentForMeetings
+            return Routers.router(for: choice, localModel: agent.routerModel)
         },
         microphone: { [weak self] in self?.recorder.currentChoice() })
 
@@ -365,8 +382,8 @@ public final class DictationController: ObservableObject {
             transcriber: { [weak self] in self?.transcriber },
             router: { [weak self] in
                 guard let self else { return nil }
-                let choice = MeetingMode.aiChoice ?? RouterChoice.currentForPrivateWork
-                return Routers.router(for: choice.allowedForPrivateWork ? choice : .local, localModel: agent.routerModel)
+                let choice = MeetingMode.aiChoice ?? RouterChoice.currentForMeetings
+                return Routers.router(for: choice, localModel: agent.routerModel)
             },
             microphone: { nil })
     }
@@ -621,6 +638,10 @@ public final class DictationController: ObservableObject {
         // Which app you're working in, so "what's on my screen" reads it even when Murmur's own window is in front.
         ScreenControl.watchFrontApp()
         BrowserControl.onNeedsPermission = { [weak self] message in self?.hud.flash(message, seconds: 6, tone: .info) }
+        // Scheduled tasks: run when due, after whatever command is running then.
+        ScheduleRunner.shared.start(run: { [weak self] job in await self?.runScheduled(job) },
+                                    busy: { [weak self] in self?.commandTask != nil },
+                                    log: { [weak self] line in self?.log(line) })
         BrowserControl.onLog = { [weak self] line in self?.log(line) }
     }
 
@@ -1031,6 +1052,8 @@ public final class DictationController: ObservableObject {
                 agent.stop()
                 screenAgent.stop()
                 running.cancel()
+                TaskCursor.shared.stopped()
+                if liveBar.isVisible { liveBar.finished() }
             }
         }
     }
@@ -1114,6 +1137,8 @@ public final class DictationController: ObservableObject {
         agent.stop()
         screenAgent.stop()
         running.cancel()
+        TaskCursor.shared.stopped()
+        if liveBar.isVisible { liveBar.finished() }
     }
 
     public var isRunningCommand: Bool { commandTask != nil }
@@ -1658,7 +1683,7 @@ public final class DictationController: ObservableObject {
                     let selected = selection
                     // Live mode owns only the command shortcut (fn + ⌃); a command heard any other way ("Murmur, …")
                     // still runs on the new brain, never back on Murmur's older agent.
-                    let newBrain = commandEngine != .murmur
+                    let newBrain = true  // one command brain (CommandEngine has no other)
                     let run = Task { @MainActor in
                         if newBrain {
                             await self.runOnNewAgentBrain(text)
@@ -2003,6 +2028,42 @@ extension DictationController {
         return testAnswer
     }
 
+    /// The Live test (`-debugLive FILE`): `text` as if Live heard it: the orb up, the task ledger planning it (a
+    /// follow-up carries on the task before), the model Live runs commands on, answers as Live shows them.
+    public func runLiveTest(_ text: String) async -> String? {
+        liveTesting = true
+        let model = liveCommandModel()
+        if !liveBar.isVisible {
+            conductor = TaskConductor()
+            switch model.kind {
+            case .anthropic: CommandAgent.liveRouterChoice = .anthropic
+            case .openai: CommandAgent.liveRouterChoice = .openai
+            case .sarvam where model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString): CommandAgent.liveRouterChoice = .cloud
+            default: CommandAgent.liveRouterChoice = nil
+            }
+            setLiveNoPrompts(true)
+            showLiveBar("Test")
+            log("live: test started (commands run on \(model.spec))")
+        }
+        testAnswer = nil
+        lastCommand = text
+        log("live: heard: \(text) (test)")
+        let plan = TaskConductor.isResume(text) ? nil : conductor.plan(text)
+        if let plan { log("live: task \(plan.taskID) \(plan.isFollowUp ? "continues" : "starts") (\(plan.tier.rawValue))") }
+        await runOnNewAgentBrain(text, model: model, plan: plan)
+        return testAnswer
+    }
+
+    /// The Live test is over: the orb goes, prompts back to normal.
+    public func endLiveTest() {
+        liveTesting = false
+        answerUser(nil)
+        CommandAgent.liveRouterChoice = nil
+        setLiveNoPrompts(false)
+        hideLiveBar()
+        log("live: test ended")
+    }
+
     // MARK: - Live mode
 
     /// Start Live mode with the chosen model, or end the session that is running.
@@ -2072,10 +2133,13 @@ extension DictationController {
 
     /// The command running now ends at once (Live's stop, or a new request said over it).
     private func stopRunningCommand() {
+        answerUser(nil)  // a task waiting for the user ends with the stop
         guard let running = commandTask else { return }
         agent.stop()
         screenAgent.stop()
         running.cancel()
+        TaskCursor.shared.stopped()
+        if liveBar.isVisible { liveBar.finished() }
     }
 
     private func stopLive() {
@@ -2188,6 +2252,7 @@ extension DictationController {
             running.cancel()
         }
         let commandModel = liveCommandModel()
+        conductor = TaskConductor()
         log("live: starting Sarvam (commands run on \(commandModel.spec))")
         // Murmur's own agent, when the brain hands it a step, runs on the same model.
         switch commandModel.kind {
@@ -2214,7 +2279,12 @@ extension DictationController {
                 guard let self else { return }
                 DictationHistory.shared.add(text, app: NSWorkspace.shared.frontmostApplication?.localizedName,
                                             kind: .command)
-                let run = Task { @MainActor in await self.runOnNewAgentBrain(text, model: commandModel) }
+                // In context: a reply or next step goes on with the task in hand (its goal, what happened, what it asked,
+                // its model size), a self-contained request starts a new one.
+                let plan = TaskConductor.isResume(text) ? nil
+                    : self.conductor.plan(text, interrupting: self.sarvamLive.putAside != nil)
+                if let plan { self.log("live: task \(plan.taskID) \(plan.isFollowUp ? "continues" : "starts") (\(plan.tier.rawValue))") }
+                let run = Task { @MainActor in await self.runOnNewAgentBrain(text, model: commandModel, plan: plan) }
                 self.commandTask = run
                 await run.value
                 if self.commandTask == run { self.commandTask = nil }
@@ -2230,12 +2300,16 @@ extension DictationController {
                 }
             })
         hooks.phase = { [weak self] phase, line in self?.liveBar.set(phase, line) }
-        hooks.okay = {
+        hooks.okay = { [weak self] in
+            if self?.liveBar.dismissAnswer() == true { return true }
             guard LiveAnswers.shared.isShowing else { return false }
             LiveAnswers.shared.dismissAll()
             return true
         }
         hooks.cancel = { [weak self] in self?.stopRunningCommand() }
+        // A task waiting for the user: what they say next is their answer ("done", "the second one"), and it goes on.
+        hooks.reply = { [weak self] text in self?.answerUser(text) ?? false }
+        hooks.steer = { [weak self] text in await self?.screenAgent.steer(text) ?? false }
         hooks.level = { [weak self] value in self?.liveBar.level(value) }
         if let cloudToken {
             log("live: Sarvam through Murmur Cloud (no Sarvam key)")
@@ -2302,16 +2376,24 @@ extension DictationController {
 
     /// A command through the new agent brain, with the AI set for commands (Commands & Assistants): each line's
     /// status in the HUD, confirmations in Murmur's panel, the outcome in the answer panel.
-    private func runOnNewAgentBrain(_ text: String, runID: Int? = nil, model chosen: ScreenAgentModel? = nil) async {
+    /// The model a big task (booking, research, long forms) runs on when Claude is the chosen model.
+    static let heavyClaude = "claude-sonnet-5-5"
+
+    private func runOnNewAgentBrain(_ text: String, runID: Int? = nil, model chosen: ScreenAgentModel? = nil,
+                                    plan: TaskConductor.Plan? = nil) async {
         // However it ends (no key, no permission, the Murmur Agent path, done), a final transcript kept for this run
         // goes with it.
         defer { if let runID { screenAgent.discard(run: runID) } }
         guard !Task.isCancelled else { return }  // stopped (Esc) before it began
         LiveAnswers.shared.newRequest()  // an answer written on screen for the request before isn't this one's
+        LiveAnswers.shared.dismissAnswer()
+        ScreenMarks.shared.clear()
+        findingAnswer = nil
+        answerAbout = ""
         // Murmur's fast paths first, exactly as before the new brain: quick commands ("volume 30", "open Slack",
         // "find my resume", "search the web for…", "lock the screen") and what memory answers ("who is…", "forget …")
         // run at once with no model. Whatever needs a model goes on to the brain. Not in a dry run: these act.
-        if !newAgentBrainDryRun {
+        if !newAgentBrainDryRun, !ScheduleTime.mentionsLater(text) {  // "in 2 minutes open …" is for the scheduler
             agent.fastPathsOnly = true
             await agent.run(text, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,
                             explicit: true, editable: false)
@@ -2323,10 +2405,15 @@ extension DictationController {
             }
             guard !Task.isCancelled else { return }
         }
-        // The brain plans from screenshots, and Murmur Cloud never gets screen pictures: with Murmur Cloud chosen for
-        // commands it uses the model on this Mac, as meetings and memory do.
+        // Not a quick command: the agent does it and the task it's part of in one go.
+        if plan?.isFollowUp == true { sarvamLive.putAsideIsCovered() }
+        // Murmur Cloud chosen for commands (and signed in): the brain runs on its Token Factory models, planning from
+        // the screen's element list as text. Cloud never gets screen pictures. Meetings and memory stay on this Mac.
         var model: ScreenAgentModel
         switch RouterChoice.currentForPrivateWork {
+        case _ where RouterChoice.current == .cloud && MurmurCloud.isSignedIn:
+            model = ScreenAgentModel(.sarvam, model: ChatCompletions.cloud.model,
+                                     sarvamBase: Self.chatBase(ChatCompletions.cloud.endpoint))
         case .anthropic where RouterChoice.anthropic.hasKey: model = ScreenAgentModel(.anthropic, model: AnthropicRouter.model)
         case .openai where RouterChoice.openai.hasKey: model = ScreenAgentModel(.openai, model: OpenAIRouter.model)
         case .sarvam where RouterChoice.sarvam.hasKey:
@@ -2337,32 +2424,111 @@ extension DictationController {
         if let chosen { model = chosen }  // Live on Sarvam: Sarvam-105B, whatever commands use
         // Murmur Agent answers through Murmur's engine, not a chat API the brain can call (as OllamaClient decides).
         if model.kind == .local, BuiltInAgent.installed, BuiltInAgent.serves(model.model) || !OllamaProbe.isInstalled {
-            hud.hide()
-            answerPanel.show("The new agent brain can't use Murmur Agent yet. Choose an Ollama model, Claude, OpenAI or "
-                + "Sarvam for commands, or turn the new agent brain off.", asked: text)
-            return
+            // Signed in to Murmur Cloud, the brain runs on its text model, as Live does: the screen's element list
+            // goes as text (no screenshot; Murmur's memory goes with it, as the user asked), so a fresh download works at once.
+            if MurmurCloud.isSignedIn {
+                model = ScreenAgentModel(.sarvam, model: ChatCompletions.cloud.model,
+                                         sarvamBase: Self.chatBase(ChatCompletions.cloud.endpoint))
+                log("command: new agent brain on Murmur Cloud (no Ollama, Murmur Agent can't drive the brain)")
+            } else {
+                hud.hide()
+                answerPanel.show("Commands need a model: sign in to Murmur Cloud (free) in Murmur's settings, or choose "
+                    + "Claude, OpenAI, Sarvam or an Ollama model for commands.", asked: text)
+                onOpenModelSettings?()
+                return
+            }
         }
-        let host = ScreenAgentHost(
+        var host = ScreenAgentHost(
             status: { [weak self] line in self?.hud.show(.working(line)) },
             problem: { [weak self] line in self?.hud.flash(line, seconds: 2, tone: .problem) },
             confirm: { [weak self] title, detail in self?.confirm(title, detail) ?? false },
             log: { [weak self] line in self?.log(line) })
+        // In Live the orb shows what it's doing: working on a step, thinking between steps.
+        if liveBar.isVisible { host.live = { [weak self] phase, line in self?.liveBar.set(phase, line) } }
+        // The router: a long or high-stakes request goes to the more capable model (Claude Sonnet when Claude is the
+        // chosen model); short ones stay on the fast one.
+        let tier = plan?.tier ?? TaskRouter.tier(for: text)
+        let cloudModels = ModelCatalog.cached(.cloud).map(\.id)
+        let onCloud = model.kind == .sarvam && model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString)
+        if tier == .heavy, model.kind == .anthropic, model.model != Self.heavyClaude {
+            log("command: router: a big task; using \(Self.heavyClaude)")
+            model = ScreenAgentModel(.anthropic, model: Self.heavyClaude)
+        } else if onCloud {
+            // Murmur Cloud: the Token Factory model that suits the size of the request.
+            let picked = CloudRoute.pick(tier, available: cloudModels)
+            log("command: router: \(tier.rawValue) task; \(picked) on Murmur Cloud")
+            model = ScreenAgentModel(.sarvam, model: picked, sarvamBase: model.sarvamBase)
+        } else {
+            log("command: router: \(tier.rawValue) task; \(model.spec)")
+        }
+        // A model that is sent no screen pictures (Murmur Cloud, Sarvam) can't drive the brain: in Chrome it gets
+        // neither an element list nor a picture and goes round in circles (21 Dec: `inspect` again and again, then "I
+        // can't see your screen"). Murmur's own agent reads the screen itself (the page's text, the Mac's text
+        // recognition, the vision model on this Mac) and did these tasks before the brain, so it drives them, on the
+        // model the router picked. The brain drives models that see the screen, and calls Murmur's agent for its tools.
+        if model.kind == .sarvam, !newAgentBrainDryRun {
+            await runOnMurmurAgent(text, plan: plan, cloudModel: onCloud ? model.model : nil)
+            return
+        }
+        /// The model above this one for a task it couldn't finish: Sonnet for Claude, the next Token Factory model on Murmur Cloud.
+        func stronger(than m: ScreenAgentModel) -> ScreenAgentModel? {
+            if m.kind == .anthropic { return m.model == Self.heavyClaude ? nil : ScreenAgentModel(.anthropic, model: Self.heavyClaude) }
+            if m.kind == .sarvam, m.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString),
+               let next = CloudRoute.next(after: m.model, available: cloudModels) {
+                return ScreenAgentModel(.sarvam, model: next, sarvamBase: m.sarvamBase)
+            }
+            return nil
+        }
         // Sarvam-105B through Murmur Cloud takes the Murmur Cloud sign-in where a Sarvam key would go.
         let viaCloud = model.kind == .sarvam && model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString)
         // The browser's pages now, to see afterwards what this task opened (and learn the user's own pages from it).
         // Read alongside the brain's first model call, which comes long before its first step, so it adds no wait.
         let pagesBefore = Task { @MainActor in self.newAgentBrainDryRun ? [] : await Self.browserPages() }
-        let answer = await screenAgent.run(text, model: model, key: { vendor in
+        // A reply to what the last task asked ("Yes, do it") reaches the planner with the question (18 Dec: "Yes, for
+        // it." after "Do you want me to pause it?" was asked what to go ahead with).
+        screenAgent.carryOnOnLimit = newAgentBrainDryRun || stronger(than: model) == nil
+        // With a plan, the brief already carries the task so far and what it last asked.
+        let asked = plan?.brief ?? Self.replying(text, to: lastQuestion)
+        lastQuestion = nil
+        let firstAnswer = await screenAgent.run(asked, model: model, key: { vendor in
             if vendor == "sarvam", viaCloud { return MurmurCloud.token }
             return ["anthropic", "openai", "sarvam"].contains(vendor) ? Keychain.get(vendor) : nil
-        }, host: host, memory: viaCloud ? nil : Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
+        }, host: host, memory: Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
            delegate: { [weak self] request, shouldStop in
                guard let self else { return ("", "Murmur's agent isn't available") }
                return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
            }, tools: brainTools(for: text), runID: runID)
+        var answer = firstAnswer
+        // Cascade: the model went round in circles or ran out of turns; the next one up takes over from the screen
+        // (at most twice).
+        var current = model
+        for _ in 0..<2 {
+            guard !Task.isCancelled, !newAgentBrainDryRun, TaskRouter.worthEscalating(screenAgent.lastErrorCode),
+                  let next = stronger(than: current) else { break }
+            log("command: router: \(current.model) couldn't finish (\(screenAgent.lastErrorCode ?? "")); \(next.model) takes over")
+            hud.show(.working("Switching to a stronger model…"))
+            liveBar.set(.thinking, "Switching to a stronger model")
+            current = next
+            if let plan { conductor.raise(plan.taskID, to: .heavy) }  // later sentences of this task start on the stronger model
+            screenAgent.carryOnOnLimit = stronger(than: next) == nil
+            answer = await screenAgent.run(TaskRouter.handover(asked), model: next, key: { vendor in
+                if vendor == "sarvam", viaCloud { return MurmurCloud.token }
+                return ["anthropic", "openai", "sarvam"].contains(vendor) ? Keychain.get(vendor) : nil
+            }, host: host, memory: Self.newBrainMemory(), dryRun: false,
+               delegate: { [weak self] request, shouldStop in
+                   guard let self else { return ("", "Murmur's agent isn't available") }
+                   return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
+               }, tools: brainTools(for: text), runID: nil)
+        }
         log("command: new agent brain: \(answer.prefix(200))")
+        if let plan {
+            let status: TaskConductor.Status = Task.isCancelled ? .stopped : screenAgent.lastEnding == .problem ? .failed : .done
+            conductor.finish(plan.taskID, status: status, message: answer)
+        }
         hud.hide()
         testAnswer = answer
+        let said = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if screenAgent.lastEnding == .answer, said.hasSuffix("?") { lastQuestion = (said, Date()) }
         if !newAgentBrainDryRun { await rememberTask(text, before: await pagesBefore.value, answer: answer) }
         // In Live, only an answer is typed on screen: a problem (stopped, an error) or a bare "done" is a moment's line
         // under the orb, never a box.
@@ -2375,26 +2541,229 @@ extension DictationController {
             case .problem:
                 let line = LiveAnswerFilter.clean(answer).replacingOccurrences(of: "\n", with: " ")
                 liveBar.flash(line.isEmpty ? "It stopped" : String(line.prefix(110)), problem: true)
+                liveBar.finished()
             }
             return
         }
         showAnswer(answer, asked: text)
     }
 
-    /// An answer: typed on screen while Live is on (a card after every command got in the way: 17 Dec), beside what
-    /// it's about when the model drew it there, else under the orb; a long one worth keeping (a summary, a long list)
-    /// opens the answer card as usual.
+    /// A command or Live task carried out by Murmur's own agent (every tool, its own screen reading and confirmations),
+    /// with the task brief when it follows on from one. Its answer shows as any command's does.
+    private func runOnMurmurAgent(_ text: String, plan: TaskConductor.Plan?, cloudModel: String?) async {
+        agentTask = true
+        if !liveBar.isVisible { TaskCursor.shared.working(thinking: true) }
+        defer {
+            agentTask = false
+            // The badge goes; an answer card stays its time. In Live too: stopping Live mid-task ends the task while
+            // the orb is still fading out, with nothing after it to take the badge away.
+            TaskCursor.shared.idle()
+            if liveBar.isVisible { liveBar.finished() }
+        }
+        log("command: Murmur's agent drives this task\(plan.map { " (task \($0.taskID))" } ?? "") on "
+            + "\(cloudModel ?? "the model for commands"): it reads the screen itself")
+        let request = plan?.brief ?? Self.replying(text, to: lastQuestion)
+        lastQuestion = nil
+        testAnswer = nil
+        lastCommand = text
+        ChatCompletions.cloudTaskModel = cloudModel
+        defer { ChatCompletions.cloudTaskModel = nil }
+        // A big request with parts that don't depend on each other: split, the reading parts at the same time. When it's
+        // best left on the screen (a comparison page with the differences marked), the agent ends it there.
+        var split = false
+        let models = ModelCatalog.cached(.cloud).map(\.id)
+        if cloudModel != nil, (plan?.tier ?? TaskRouter.tier(for: text)) == .heavy,
+           let end = await runSplit(request, cloudModels: models) {
+            split = true
+            if let finish = end.handoff, !Task.isCancelled {
+                // The thinking is done: the quick model carries it out.
+                ChatCompletions.cloudTaskModel = CloudRoute.pick(.standard, available: models)
+                await agent.run(finish, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,
+                                explicit: true, editable: false)
+            } else {
+                testAnswer = end.answer
+                if !Task.isCancelled { showAnswer(end.answer, asked: text) }
+            }
+        }
+        if !split {
+            await agent.run(request, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,
+                            explicit: true, editable: false)
+        }
+        let stopped = Task.isCancelled
+        let answer = testAnswer ?? (stopped ? "Stopped." : "Done.")
+        log("command: Murmur's agent: \(answer.prefix(200))")
+        // In Live, a task that ends without words to show still says so: "Done" on the pill (or back to listening).
+        if liveBar.isVisible, testAnswer == nil {
+            if stopped { liveBar.set(.listening, "") } else { liveBar.flash("Done", problem: false) }
+        }
+        let said = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !stopped, said.hasSuffix("?") { lastQuestion = (said, Date()) }
+        if let plan { conductor.finish(plan.taskID, status: stopped ? .stopped : .done, message: answer) }
+        hud.hide()
+    }
+
+    /// A big request as a split task (TaskSplitter): the strongest Murmur Cloud model plans it and writes the answer,
+    /// the reading jobs run at the same time on the standard one, screen jobs one at a time through Murmur's agent.
+    /// Nil when it isn't worth splitting: it then runs as one task.
+    private func runSplit(_ request: String, cloudModels: [String]) async -> TaskSplitter.Report? {
+        let strong = CloudRoute.pick(.heavy, available: cloudModels)
+        let fast = CloudRoute.pick(.standard, available: cloudModels)
+        var hooks = TaskSplitter.Hooks(planner: OpenAIRouter(.cloud(model: strong)), worker: OpenAIRouter(.cloud(model: fast)),
+                                       log: { [weak self] line in Task { @MainActor in self?.log("command: " + line) } })
+        hooks.stopped = { Task.isCancelled }
+        hooks.finishes = true
+        hooks.screen = { [weak self] job in await self?.splitScreenJob(job) ?? "" }
+        hooks.murmur = { [weak self] tool, value in await self?.splitRead(tool, value, request: request) ?? "" }
+        let splitter = TaskSplitter(hooks)
+        guard let plan = await splitter.plan(request), !Task.isCancelled else { return nil }
+        if liveBar.isVisible { liveBar.doing("Looking it up…") } else { TaskCursor.shared.working(thinking: false, doing: "Looking it up…") }
+        return await splitter.run(plan)
+    }
+
+    /// A screen job of a split task, through Murmur's agent; its answer comes back instead of showing.
+    private func splitScreenJob(_ job: String) async -> String {
+        quietAnswers = true
+        defer { quietAnswers = false }
+        testAnswer = nil
+        await agent.run(job, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName, selection: nil,
+                        explicit: true, editable: false)
+        return testAnswer ?? "Done."
+    }
+
+    /// One of Murmur's reading tools for a split task's job (memory, past work, calendar, reminders), by an agent of
+    /// its own so jobs can run at the same time.
+    private func splitRead(_ tool: String, _ value: String, request: String) async -> String {
+        final class Said { var text: String? }
+        let said = Said()
+        var host = makeHost()
+        host.showAnswer = { said.text = $0 }
+        let helper = CommandAgent(host: host)
+        helper.delegated = true
+        let result = await helper.runTool(tool, value, request: request)
+        return result + (said.text.map { "\n" + $0 } ?? "")
+    }
+
+    /// The agent handed over to the user (Live only): the companion says what to do ("Waiting for you", or "Paused"
+    /// when they took over), and what they say next in Live ends the wait and goes to the task. Esc or "stop" ends
+    /// it with the task; after twenty minutes it gives up. Nil at once outside Live: there's nothing to say "done" into.
+    private func waitForUser(_ ask: String, paused: Bool) async -> String? {
+        guard liveBar.isVisible, sarvamLive.isRunning || liveTesting else { return nil }
+        answerUser(nil)
+        log("command: \(paused ? "paused" : "waiting for the user"): \(ask)")
+        liveBar.waiting(ask, paused: paused)
+        let said: String? = await withCheckedContinuation { continuation in
+            userWait = continuation
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1200) { [weak self] in
+                guard let self, self.userWait != nil else { return }
+                self.log("command: gave up waiting for the user")
+                self.answerUser(nil)
+            }
+        }
+        liveBar.endWaiting()
+        if said == nil {  // stopped, or nobody answered
+            TaskCursor.shared.stopped()
+            liveBar.finished()
+        }
+        log("command: the wait is over: \(said.map { "\"\($0.prefix(80))\"" } ?? "no answer")")
+        return said
+    }
+
+    /// An answer card is up (the Live test lets it be read before the next request).
+    public var answerShowing: Bool { findingAnswer != nil || LiveAnswers.shared.isShowing }
+
+    /// The agent is waiting for the user now.
+    public var isWaitingForUser: Bool { userWait != nil }
+
+    /// The Live test's "reply: …" line, as if said in Live while the task waits.
+    public func replyForTest(_ text: String) {
+        log("live: heard: \(text) (test reply)")
+        answerUser(text)
+    }
+
+    /// Ends the agent's wait with what the user said (nil: none). False when nothing was waiting.
+    @discardableResult
+    private func answerUser(_ text: String?) -> Bool {
+        guard let waiting = userWait else { return false }
+        userWait = nil
+        waiting.resume(returning: text)
+        return true
+    }
+
+    /// The Scheduled page's chat: what was typed, set up as a scheduled task or reminder (or answered about what's
+    /// scheduled). Murmur's reply comes back here instead of showing on screen.
+    public func chatSchedule(_ text: String) async -> String {
+        quietAnswers = true
+        defer { quietAnswers = false }
+        testAnswer = nil
+        lastCommand = text
+        let request = "Set this up for later as a scheduled task or reminder with schedule_task (or, if it asks about "
+            + "what's scheduled, use scheduled_tasks or cancel_scheduled), then reply in one or two lines: " + text
+        let run = Task { @MainActor in await self.runOnNewAgentBrain(request) }
+        commandTask = run
+        await run.value
+        if commandTask == run { commandTask = nil }
+        return testAnswer ?? "Done."
+    }
+
+    /// Run now on the Scheduled page: the task (or reminder) now, staying on the schedule.
+    public func runScheduledNow(_ job: ScheduledJob) {
+        log("schedule: [\(job.id)] run now from the Scheduled page")
+        Task { @MainActor in await self.runScheduled(job) }
+    }
+
+    /// A scheduled task that's due: a reminder shows its words (and a notification); a task runs as a command would,
+    /// its answer from Murmur's cursor.
+    private func runScheduled(_ job: ScheduledJob) async {
+        if job.kind == .remind {
+            log("schedule: reminder [\(job.id)]: \(job.request.prefix(120))")
+            findingAnswer = nil
+            LiveAnswers.shared.showAnswer("Reminder: " + job.request, target: nil)
+            ScheduleRunner.notify("Murmur reminder", body: job.request)
+            return
+        }
+        lastCommand = job.request
+        let run = Task { @MainActor in await self.runOnNewAgentBrain(job.request) }
+        commandTask = run
+        await run.value
+        if commandTask == run { commandTask = nil }
+    }
+
+    /// An answer: plain text typed on the screen, whole on it, beside what it's about when that's in view (the price
+    /// on the page you asked about, which is highlighted), else beside the pointer. The same in Live and outside it.
     private func showAnswer(_ answer: String, asked: String?, trace: TaskTrace? = nil) {
         let text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        if liveBar.isVisible, text.count <= 600 {
+        if liveBar.isVisible {
             // Already typed on screen (the model wrote its answer there, then finished with a line): once is enough.
             if LiveAnswers.shared.shownRecently(text) || LiveAnswers.shared.answeredOnScreen(within: 30) { return }
-            liveBar.answer(text)
-            return
+            if LiveBar.companionLook { liveBar.answer(text); return }
+            liveBar.set(.listening, "")
         }
-        answerPanel.onPaste = { [weak self] text in self?.pasteIntoPreviousApp(text) }
-        answerPanel.show(answer, asked: asked, trace: trace)
+        typeAnswer(text, asked: asked ?? "", insertable: !liveBar.isVisible)
+    }
+
+    private func typeAnswer(_ text: String, asked: String, insertable: Bool) {
+        let about = answerAbout
+        answerAbout = ""
+        answersPlaced += 1
+        let mine = answersPlaced
+        findingAnswer = mine
+        Task { @MainActor [weak self] in
+            let began = Date()
+            // What matters is marked on screen already: the answer goes low, out of its way.
+            let marks = ScreenMarks.shared.isShowing
+            let place = marks ? nil : await AnswerAnchor.find(answer: text, question: asked, about: about)
+            // A new request, or a newer answer, came meanwhile: this one isn't shown over it.
+            guard let self, self.findingAnswer == mine else { return }
+            self.findingAnswer = nil
+            self.log(String(format: "answer: %@ (%.2f s)", place.map { "beside what it's about, at \(Int($0.minX)), \(Int($0.minY))" }
+                ?? "beside the pointer: it isn't about anything found on screen", Date().timeIntervalSince(began)))
+            let shown = LiveAnswers.shared.showAnswer(text, target: place, low: marks, insert: insertable
+                ? { [weak self] words in self?.pasteIntoPreviousApp(words) } : nil)
+            if !shown {  // only "Done." to say
+                if self.liveBar.isVisible { self.liveBar.flash("Done", problem: false) } else { TaskCursor.shared.done() }
+            }
+        }
     }
 
     /// Murmur's tools that need no screen, as the brain's own lines (`search_files "tax pdf"`, `set_volume "30"`): one
@@ -2408,7 +2777,7 @@ extension DictationController {
         let helper = CommandAgent(host: host)
         helper.delegated = true
         let reads: Set<String> = ["search_files", "read_document", "find_apps", "list_shortcuts", "ask_memory", "recall",
-                                  "calendar_events", "reminders_list"]
+                                  "calendar_events", "reminders_list", "read_screen"]
         let list = CommandAgent.brainTools.map {
             MurmurTool(name: $0.name, argument: $0.argument, use: $0.use, readsOnly: reads.contains($0.name))
         }
@@ -2470,6 +2839,12 @@ extension DictationController {
         return lines.joined(separator: "\n")
     }
 
+    /// The request as the planner gets it when the last task asked the user something in the last two minutes.
+    nonisolated static func replying(_ text: String, to question: (text: String, at: Date)?, now: Date = Date()) -> String {
+        guard let q = question, now.timeIntervalSince(q.at) < 120 else { return text }
+        return "You asked the user: \"\(q.text.prefix(300))\" What they said next (a reply to that, or a new request): \(text)"
+    }
+
     /// The pages open in the browser Murmur works in (all its windows), only if it's running (never launched for this).
     static func browserPages() async -> [TaskMemory.Page] {
         guard let browser = BrowserControl.target(), BrowserControl.running(browser.bundleID) != nil else { return [] }
@@ -2504,7 +2879,15 @@ extension DictationController {
             showAnswer: { [weak self] text in
                 guard let self else { return }
                 testAnswer = text
+                if quietAnswers { return }  // a job of a split task: its answer goes into the whole answer
                 hud.hide()
+                if liveBar.isVisible {
+                    // In Live only the answer shows: a run put aside for the next sentence (or Esc) says nothing, and
+                    // the steps it took stay in the log, not on screen.
+                    if text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("Stopped") { return }
+                    showAnswer(text, asked: lastCommand)
+                    return
+                }
                 showAnswer(text, asked: lastCommand, trace: agent.trace)
             },
             insert: { [weak self] text in self?.pasteIntoPreviousApp(text) },
@@ -2514,6 +2897,11 @@ extension DictationController {
             },
             progress: { [weak self] text in
                 guard let self else { return }
+                if commandTask?.isCancelled == true { return }  // stopped: it's only winding down
+                // In Live the orb says what it's doing now ("Clicking “Papa”…").
+                if liveBar.isVisible { liveBar.doing(text); return }
+                // A task on screen: Murmur's cursor says what it's doing; each step's words stay in the log.
+                if agentTask { TaskCursor.shared.working(thinking: text.hasPrefix("Thinking"), doing: text); return }
                 // "Thinking…", "Working… (step 3)": still going, so a spinner. Anything else is a step's outcome.
                 if text.contains("…") {
                     hud.show(.working(text))
@@ -2541,6 +2929,17 @@ extension DictationController {
         host.openModelSettings = { [weak self] in self?.onOpenModelSettings?() }
         host.approve = { [weak self] kind, title, detail in self?.approve(kind, title, detail) ?? .no }
         host.findFiles = { [weak self] query in await self?.onFindFiles?(query) ?? [] }
+        host.waitForUser = { [weak self] ask, paused in await self?.waitForUser(ask, paused: paused) ?? nil }
+        // Murmur's cursor: Stop ends the task; Done / Continue answers a task waiting for the user.
+        TaskCursor.shared.isBusy = { [weak self] in
+            guard let self else { return false }
+            if let running = commandTask { return !running.isCancelled }
+            return agentTask || liveTask != nil
+        }
+        TaskCursor.shared.onStop = { [weak self] in self?.stopRunningCommand() }
+        TaskCursor.shared.onReply = { [weak self] words in self?.answerUser(words) }
+        host.answerAbout = { [weak self] words in self?.answerAbout = words }
+        host.mark = { marks in ScreenMarks.shared.show(marks.map { (rect: $0.rect, note: $0.note) }) }
         return host
     }
 

@@ -33,6 +33,10 @@ struct MurmurCloudTests {
         #expect(!RouterChoice.cloud.allowedForPrivateWork)
     }
 
+    @Test func meetingNotesMayUseMurmurCloud() {
+        #expect(RouterChoice.forMeetings.contains(.cloud) && RouterChoice.forMeetings.contains(.local))
+    }
+
     @Test func everyRefusalSaysWhatToDo() {
         typealias P = MurmurCloud.Problem
         let cases: [(Int, String, P.Kind, String)] = [

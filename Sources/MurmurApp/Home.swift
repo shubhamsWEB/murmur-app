@@ -11,7 +11,7 @@ import VoiceKit
 /// The sections of Murmur's window.
 enum HomeSection: String, CaseIterable, Identifiable {
     /// `day` ("Your day") isn't in the sidebar: the morning brief's notification opens it, and the Memory page links it.
-    case home, search, meetings, dictation, commands, memory, folders, about, day
+    case home, search, meetings, scheduled, dictation, commands, memory, folders, about, day
 
     var id: String { rawValue }
 
@@ -20,6 +20,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .home: "Home"
         case .search: "Search"
         case .meetings: "Meetings"
+        case .scheduled: "Scheduled"
         case .dictation: "Settings"
         case .commands: "Commands & AI"
         case .memory: "Memory"
@@ -46,6 +47,7 @@ enum HomeSection: String, CaseIterable, Identifiable {
         case .home: "house"
         case .search: "magnifyingglass"
         case .meetings: "person.2.wave.2"
+        case .scheduled: "clock"
         case .dictation: "gearshape"
         case .commands: "sparkles"
         case .memory: "brain"
@@ -211,6 +213,7 @@ private struct HomeView: View {
         case .home: HomePage(app: app, state: state)
         case .search: EmptyView()   // drawn full-size above
         case .meetings: MeetingsPage(app: app, state: state)
+        case .scheduled: SchedulePage(app: app, state: state)
         case .dictation: SettingsPage(app: app, state: state)
         case .commands: CommandsPage(dictation: app.dictation, state: state)
         case .memory: MemoryPage(app: app, state: state)
@@ -303,6 +306,16 @@ private struct Sidebar: View {
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(Theme.ink3)))
                 item(.meetings)
+                item(.scheduled, accessory: AnyView(
+                    // Every 5 seconds: a task added by voice, or one that ran, changes the count.
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        let count = TaskSchedule.shared.jobs.count
+                        if count > 0 {
+                            Text("\(count)")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(Theme.ink3)
+                        }
+                    }))
             }
             .padding(.horizontal, 10)
             SectionLabel("Make it yours")
@@ -424,12 +437,15 @@ private struct Sidebar: View {
 
 // MARK: - Home
 
-/// Home: is Murmur ready, how to talk to it, your week, things to say, and where each model is.
+/// Home: a greeting and where Murmur stands, Murmur Cloud's sign-in until there is one, how to talk to it, what you
+/// said and did today, this week, and what's coming up. (Redesigned 22 Dec: one status line instead of three model
+/// cards, three gestures instead of six, and Today and Coming up instead of the phrase tiles.)
 private struct HomePage: View {
     let app: AppController
     let state: HomeState
     @ObservedObject var dictation: DictationController
     @ObservedObject private var history = DictationHistory.shared
+    @State private var cloudRevision = 0
 
     init(app: AppController, state: HomeState) {
         self.app = app
@@ -441,33 +457,88 @@ private struct HomePage: View {
     private var typingOK: Bool { dictation.canPaste && dictation.isListeningForKey }
     private var keyLabel: String { dictation.key.cap }
 
+    /// Murmur Cloud is the AI for commands but nobody is signed in: dictation works, commands don't yet.
+    private var needsCloud: Bool {
+        let _ = cloudRevision
+        return RouterChoice.current == .cloud && !MurmurCloud.isSignedIn
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 24) {
             header
             if !micOK || !typingOK { permissions }
+            if needsCloud { cloudCard }
             IndexingCard(model: app.model)
-            hero
-            ThingsToSay(key: keyLabel)
-            onThisMac
+            talkCard
+            HStack(alignment: .top, spacing: 20) {
+                today.frame(maxWidth: .infinity)
+                VStack(spacing: 20) {
+                    week
+                    comingUp
+                }
+                .frame(width: 320)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            statusLine
         }
     }
 
+    // MARK: Greeting and status
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        let part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? ""
+        return first.isEmpty ? part : "\(part), \(first)"
+    }
+
     private var header: some View {
-        let ready = Readiness(dictation)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Circle().fill(ready.dot).frame(width: 10, height: 10)
-                    .padding(4)
-                    .background(Circle().fill(ready.dot.opacity(0.16)))
-                Text(ready.title)
-                    .font(.system(size: 28, weight: .semibold))
-                    .tracking(-0.5)
-                    .monospacedDigit()
+        HStack(alignment: .bottom, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(greeting).font(.system(size: 28, weight: .semibold)).tracking(-0.5)
+                Text("Hold \(keyLabel) and talk in any app. Murmur types it, or does it.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.ink2)
             }
-            Text("Hold \(keyLabel) and talk in any app. Murmur types what you say, or does what you ask.")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.ink2)
+            Spacer(minLength: 12)
+            statusPill
         }
+    }
+
+    private var commandsName: String {
+        switch RouterChoice.current {
+        case .local: "On this Mac"
+        case .cloud: "Murmur Cloud"
+        case .anthropic, .openai, .sarvam: "Your API key"
+        }
+    }
+
+    private var statusPill: some View {
+        let ready = Readiness(dictation)
+        let text: String
+        let ink: Color, fill: Color, dot: Color
+        if ready.problem {
+            text = ready.title
+            (ink, fill, dot) = (Theme.warn, Theme.warnTint, Theme.warn)
+        } else if ready.busy {
+            text = ready.title
+            (ink, fill, dot) = (Theme.accentText, Theme.accentTint, Theme.accent)
+        } else if needsCloud {
+            text = "Dictation ready · commands need sign-in"
+            (ink, fill, dot) = (Theme.warn, Theme.warnTint, Theme.warn)
+        } else {
+            text = "Ready · " + commandsName
+            (ink, fill, dot) = (Theme.good, Theme.goodTint, Theme.goodDot)
+        }
+        return HStack(spacing: 8) {
+            Circle().fill(dot).frame(width: 8, height: 8)
+            Text(text).font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background(Capsule().fill(fill))
+        .fixedSize()
     }
 
     private var permissions: some View {
@@ -484,51 +555,110 @@ private struct HomePage: View {
         }
     }
 
-    // How to talk to it, and what you got out of it this week.
-    private var hero: some View {
-        HStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 28) {
-                LiveKey(label: keyLabel, lit: dictation.phase != .idle).tourTarget(.talk)
-                VStack(alignment: .leading, spacing: 14) {
-                    Gesture(keys: [keyLabel], title: "Hold to dictate",
-                            detail: "Talk, let go, it's typed where your cursor is.")
-                    if dictation.writeOnTap {
-                        Gesture(keys: [keyLabel], title: "Tap in a text box to write",
-                                detail: "The reply to what's above it, or what you jotted there (“yes, after 5”). Nothing is sent.")
-                            .tourTarget(.writeTap)
-                    }
-                    Gesture(keys: [keyLabel, keyLabel], title: "Double-tap for hands-free",
-                            detail: "Tap \(keyLabel) again to finish. Esc cancels.")
-                    if dictation.commandEngine == .live {
-                        // Live mode owns the command keys: they start a session instead of a single command.
-                        Gesture(keys: [keyLabel, dictation.commandModifier.symbol], plus: true, title: "Start Live",
-                                detail: "Press once and keep talking: Murmur works on your screen as you ask, and types answers next to what they're about. Esc twice or a click on the orb stops it.")
-                            .tourTarget(.liveMode)
-                    } else {
-                        Gesture(keys: [keyLabel, dictation.commandModifier.symbol], plus: true, title: "Only a command",
-                                detail: "Murmur usually tells by itself. Add \(dictation.commandModifier.symbol) when it guesses wrong.")
-                    }
-                    Gesture(keys: [keyLabel, dictation.typingModifier.symbol], plus: true, title: "Only type",
-                            detail: "Add \(dictation.typingModifier.symbol) and it's always typed, never run as a command.")
-                    if dictation.commandEngine != .live {
-                        LiveOffer(keys: [keyLabel, dictation.commandModifier.symbol]) { turnOnLive() }
-                            .tourTarget(.liveMode)
-                    }
-                }
+    // MARK: Murmur Cloud
+
+    private var cloudCard: some View {
+        HStack(alignment: .top, spacing: 20) {
+            Image(systemName: "cloud")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 48, height: 48)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.accent))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Start free with Murmur Cloud").font(.system(size: 16, weight: .semibold))
+                Text("Sign in and dictation, commands and Live work at once, with no keys or downloads.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                MurmurCloudSignIn(signedIn: {
+                    // Signing in from here is the choice to use it for commands too.
+                    MurmurCloudChoice.useForCommands()
+                    cloudRevision += 1
+                }, signedOut: { cloudRevision += 1 }) { EmptyView() }
+                    .padding(.top, 10)
+                Button("Use models on this Mac instead") { state.section = .commands }
+                    .buttonStyle(.link)
+                    .font(.system(size: 12.5))
+                    .padding(.top, 6)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Rectangle().fill(Theme.hairline).frame(width: 1)
-            week
-                .padding(24)
-                .frame(width: 220, alignment: .topLeading)
-                .frame(maxHeight: .infinity, alignment: .topLeading)
-                .background(Theme.cardAlt)
+            Spacer(minLength: 0)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.accentRing, lineWidth: 1.5))
+    }
+
+    // MARK: How to talk to it
+
+    private var talking: Bool { dictation.phase != .idle }
+
+    private var talkCard: some View {
+        HStack(alignment: .center, spacing: 28) {
+            VStack(spacing: 4) {
+                Text(keyLabel).font(.system(size: keyLabel.count > 3 ? 22 : 32, weight: .semibold))
+                Text(talking ? "listening" : "hold to talk").font(.system(size: 11)).opacity(0.72)
+            }
+            .foregroundStyle(talking ? Color.white : Theme.onPrimary)
+            .frame(width: 104, height: 104)
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(talking ? Theme.accent : Theme.primary))
+            .padding(6)
+            .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(Theme.accentTint))
+            .animation(.easeOut(duration: 0.2), value: talking)
+            .tourTarget(.talk)
+            HStack(alignment: .top, spacing: 14) {
+                tile(keys: "Hold \(keyLabel)", title: "Dictate",
+                     detail: dictation.writeOnTap
+                         ? "Talk, let go. It's typed where your cursor is. A tap in a text box writes the reply."
+                         : "Talk, let go. It's typed where your cursor is.")
+                    .tourTarget(.writeTap)
+                tile(keys: "Double-tap \(keyLabel)", title: "Hands-free",
+                     detail: "Tap \(keyLabel) again to finish. Esc cancels.")
+                liveTile.tourTarget(.liveMode)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .tourTarget(.selection)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
+    }
+
+    @ViewBuilder
+    private var liveTile: some View {
+        let keys = "\(keyLabel) + \(dictation.commandModifier.symbol)"
+        if dictation.commandEngine == .live {
+            tile(keys: keys, title: "Live mode", detail: "Keep talking. Murmur works on your screen as you ask.",
+                 highlighted: true)
+        } else {
+            tile(keys: keys, title: "Live mode", detail: "Talk while Murmur works on your screen. It's off for now.",
+                 highlighted: true, action: ("Turn On", turnOnLive))
+        }
+    }
+
+    private func tile(keys: String, title: String, detail: String, highlighted: Bool = false,
+                      action: (String, () -> Void)? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(keys)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(highlighted ? Theme.accentText : Theme.ink2)
+            Text(title).font(.system(size: 14, weight: .semibold))
+            Text(detail)
+                .font(.system(size: 12.5))
+                .foregroundStyle(Theme.ink2)
+                .lineSpacing(1.5)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            if let action {
+                Button(action.0, action: action.1).buttonStyle(.murmurSecondaryCompact).padding(.top, 6)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(highlighted ? Theme.accentTint : Theme.page))
     }
 
     /// Live mode on: ready at once when its model can run, else Settings, where its model is chosen.
@@ -537,38 +667,172 @@ private struct HomePage: View {
         if !dictation.liveHasKey(dictation.liveModel) { state.section = .dictation }
     }
 
-    @ViewBuilder
-    private var week: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            SectionLabel("This week").padding(.horizontal, -4)
-            if history.isEnabled {
-                Stat(value: history.wordsThisWeek.formatted(), label: "words dictated")
-                Stat(value: "\(history.minutesSavedThisWeek) min", label: "saved vs. typing")
-                Stat(value: history.commandsThisWeek.formatted(), label: "commands done")
+    // MARK: Today, this week, coming up
+
+    private func card<Content: View>(_ title: String, link: (String, () -> Void)? = nil,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.system(size: 15, weight: .semibold))
+                Spacer()
+                if let link {
+                    Button(link.0, action: link.1).buttonStyle(.link).font(.system(size: 12.5))
+                }
+            }
+            .padding(.bottom, 12)
+            content()
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
+    }
+
+    private var todayItems: [DictationHistory.Item] {
+        let start = Calendar.current.startOfDay(for: Date())
+        return Array(history.items.filter { $0.date >= start }.sorted { $0.date > $1.date }.prefix(6))
+    }
+
+    private var today: some View {
+        card("Today") {
+            let items = todayItems
+            if !history.isEnabled {
+                empty("History is off", "Turn on “Keep a history” in Settings to see what you said and did here.")
+            } else if items.isEmpty {
+                empty("Nothing yet today",
+                      "Click in any text box, hold \(keyLabel) and talk. What you say and do shows up here.")
             } else {
-                Text("Turn on history in Dictation to see your week here.")
+                ForEach(items) { item in
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Text(item.date.formatted(date: .omitted, time: .shortened))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.ink3)
+                            .monospacedDigit()
+                            .frame(width: 68, alignment: .leading)
+                        Text(line(item))
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(2)
+                            .textSelection(.enabled)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 10)
+                }
+            }
+        }
+    }
+
+    private func line(_ item: DictationHistory.Item) -> String {
+        let text = item.text.replacingOccurrences(of: "\n", with: " ")
+        let place = item.app.map { " in \($0)" } ?? ""
+        switch item.kind {
+        case .command: return "Did: " + text
+        case .written: return "Wrote\(place): " + text
+        case .dictation: return "Typed\(place): “\(text)”"
+        }
+    }
+
+    private func empty(_ title: String, _ detail: String) -> some View {
+        VStack(spacing: 6) {
+            Text(title).font(.system(size: 14, weight: .semibold))
+            Text(detail)
+                .font(.system(size: 12.5))
+                .foregroundStyle(Theme.ink2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 320)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 150)
+    }
+
+    private var week: some View {
+        card("This week") {
+            if history.isEnabled {
+                HStack(alignment: .top, spacing: 12) {
+                    stat(history.wordsThisWeek.formatted(), "words")
+                    stat("\(history.minutesSavedThisWeek) min", "saved")
+                    stat(history.commandsThisWeek.formatted(), "commands")
+                }
+            } else {
+                Text("Turn on history in Settings to see your week here.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(Theme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var onThisMac: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("On this Mac").font(.system(size: 15, weight: .semibold))
-            HStack(alignment: .top, spacing: 12) {
-                ModelCard(name: "Speech",
-                          detail: dictation.speechModel.card,
-                          state: speechState)
-                ModelCard(name: "File search", detail: "EmbeddingGemma 2", state: searchState) {
-                    state.section = .folders
-                }
-                ModelCard(name: "Commands", detail: RouterChoice.current.display, state: commandsState) {
-                    state.section = .commands
+    private func stat(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.system(size: 22, weight: .semibold)).tracking(-0.4).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.system(size: 12)).foregroundStyle(Theme.ink2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var comingUp: some View {
+        card("Coming up", link: ("Scheduled", { state.section = .scheduled })) {
+            // Every 30 seconds: "in 8 min" stays true, and tasks added by voice or that ran show up.
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                let jobs = Array(TaskSchedule.shared.jobs.sorted { $0.runAt < $1.runAt }.prefix(3))
+                if jobs.isEmpty {
+                    Text(needsCloud
+                         ? "Nothing scheduled. Say “remind me at 6 to call Mom” once you're signed in."
+                         : "Nothing scheduled. Say “remind me at 6 to call Mom”, or add one on the Scheduled page.")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(jobs.enumerated()), id: \.element.id) { index, job in
+                            if index > 0 { Rectangle().fill(Theme.hairline).frame(height: 1) }
+                            (Text(job.request).foregroundColor(Theme.ink)
+                                + Text(" · " + ScheduleTime.describe(job.runAt, now: context.date))
+                                .foregroundColor(Theme.ink2))
+                                .font(.system(size: 13))
+                                .lineLimit(2)
+                                .padding(.vertical, 8)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    // MARK: Models
+
+    private var statusLine: some View {
+        HStack(spacing: 20) {
+            status("Speech", speechState)
+            status("File search", searchState) { state.section = .folders }
+            status("Commands", commandsState) { state.section = .commands }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func status(_ name: String, _ value: ModelCard.State, open: (() -> Void)? = nil) -> some View {
+        let text: String
+        let dot: Color
+        switch value {
+        case .done(let t): (text, dot) = (t, Theme.goodDot)
+        case .working(let t, _): (text, dot) = (t, Theme.accent)
+        case .problem(let t): (text, dot) = (t, Theme.warn)
+        }
+        return Button { open?() } label: {
+            HStack(spacing: 6) {
+                Circle().fill(dot).frame(width: 7, height: 7)
+                Text("\(name): \(text)").monospacedDigit()
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.ink2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(open != nil)
     }
 
     private var speechState: ModelCard.State {
@@ -1109,6 +1373,32 @@ private struct CleanupSettings: View {
 
 /// All of Murmur's settings on one page: the language you speak, the talk key, commands, indexing, the app, and what's
 /// kept. Folders, the AI for commands, and memory have their own pages, linked from here.
+/// Murmur Cloud's sign-in on the first page: free commands and dictation with nothing else to set up.
+private struct HomeCloudCard: View {
+    @ObservedObject var dictation: DictationController
+    @State private var revision = 0
+
+    var body: some View {
+        let _ = revision
+        VStack(alignment: .leading, spacing: 10) {
+            if !MurmurCloud.isSignedIn {
+                Text("Start free with Murmur Cloud").font(.system(size: 15, weight: .semibold))
+                Text("Sign in and dictation, commands and Live work at once, with no keys or downloads.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.ink2)
+            }
+            MurmurCloudSignIn(signedIn: {
+                // Signing in from here is the choice to use it for commands too.
+                MurmurCloudChoice.useForCommands()
+                revision += 1
+            }, signedOut: { revision += 1 }) { EmptyView() }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+    }
+}
+
 private struct SettingsPage: View {
     let app: AppController
     let state: HomeState
@@ -1203,7 +1493,7 @@ private struct SettingsPage: View {
                 SpeechAccuracyRows(dictation: dictation)
             }
             CleanupSettings(dictation: dictation)
-            SettingsSection("Shortcuts") {
+            CollapsibleSettingsSection("Shortcuts", summary: "Talk, tap to write, search") {
                 SettingRow(title: "Talk",
                            detail: "Hold it and speak: Murmur works out whether it's typed or done. Double-tap for hands-free; "
                                + "tap again to finish, Esc cancels. If fn opens the emoji picker, set Keyboard → “Press 🌐 key "
@@ -1312,7 +1602,7 @@ private struct SettingsPage: View {
                     Button("Open…") { state.section = .memory }.buttonStyle(.murmurSecondary)
                 }
             }
-            SettingsSection("Permissions") {
+            CollapsibleSettingsSection("Permissions", summary: "What Murmur asks about first") {
                 SettingRow(title: "Ask only before payments and deletions",
                            detail: "On: Murmur clicks, types, sends and posts without asking; it stops to ask before paying or buying, deleting, and account or security changes. Off: it asks about each kind below.") {
                     MurmurSwitch(label: "Ask only before payments and deletions",
@@ -1337,7 +1627,7 @@ private struct SettingsPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             SkillsSettings()
-            SettingsSection("Indexing") {
+            CollapsibleSettingsSection("Indexing", summary: "Folders, pausing, battery") {
                 SettingRow(title: "Folders",
                            detail: settings.roots.isEmpty ? "No folders yet."
                                : "\(settings.roots.count) folder\(settings.roots.count == 1 ? "" : "s") searched.") {
@@ -1372,12 +1662,12 @@ private struct SettingsPage: View {
                     }
                 }
             }
-            SettingsSection("App") {
+            CollapsibleSettingsSection("App") {
                 SettingsPane(tab: .general, state: app.settingsWindow.state, embedded: true)
                     .task { await app.settingsWindow.state.refresh() }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            SettingsSection("Recordings and history") {
+            CollapsibleSettingsSection("Recordings and history", summary: "Kept on this Mac") {
                 SettingRow(title: "Keep a history", detail: "Used for “This week” on Home. Stays on this Mac.") {
                     HStack(spacing: 12) {
                         Button("Clear History") { history.clear() }
@@ -2599,6 +2889,11 @@ private struct CommandsPage: View {
                         cloudChanged()
                     }, signedOut: cloudChanged) {
                         MurmurCloudUses(dictation: dictation, changed: cloudChanged)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Models for commands").font(.system(size: 13, weight: .semibold))
+                            Text("Murmur picks one for each request: a quick model for short commands and a stronger one for long or tricky tasks.")
+                                .font(.system(size: 12)).foregroundStyle(Theme.ink2)
+                        }
                     }
                 }
                 .padding(.horizontal, 18)
@@ -2656,36 +2951,21 @@ private struct CommandsPage: View {
                     }
                 }
                 RowDivider()
-                SettingRow(title: "Sarvam model",
-                           detail: "A Token Factory model for commands, by its ID: sarvam-105b (the default), "
-                               + "deepseekv4.1-flash-1017, glm5.3-flash or gemma4.") {
-                    TextField(ChatCompletions.sarvam.defaultModel,
-                              text: state.bind(get: { ChatCompletions.sarvam.model }, set: { value in
-                        let trimmed = value.trimmingCharacters(in: .whitespaces)
-                        UserDefaults.standard.set(trimmed.isEmpty ? nil : trimmed, forKey: ChatCompletions.sarvam.modelKey)
-                        RouterDiagnostics.lastError = nil
-                    }))
-                    .frame(width: 230)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12, design: .monospaced))
+                SettingRow(title: "Claude model",
+                           detail: "Anthropic's models for your key, newest first. Haiku is the quickest.") {
+                    ModelPicker(source: .anthropic, key: "anthropicModel", fallback: AnthropicRouter.defaultModel,
+                                changed: { state.revision += 1 })
                 }
                 RowDivider()
-                SettingRow(title: "Models", detail: "The model each key uses for commands. Change it if your account names it differently.") {
-                    HStack(spacing: 8) {
-                        TextField("Claude model", text: state.bind(get: { AnthropicRouter.model }, set: { value in
-                            let trimmed = value.trimmingCharacters(in: .whitespaces)
-                            UserDefaults.standard.set(trimmed.isEmpty ? nil : trimmed, forKey: "anthropicModel")
-                        }))
-                        .frame(width: 150)
-                        TextField("OpenAI model", text: state.bind(get: { OpenAIRouter.model }, set: { value in
-                            let trimmed = value.trimmingCharacters(in: .whitespaces)
-                            UserDefaults.standard.set(trimmed.isEmpty ? nil : trimmed, forKey: "openaiModel")
-                            RouterDiagnostics.lastError = nil
-                        }))
-                        .frame(width: 130)
-                    }
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12, design: .monospaced))
+                SettingRow(title: "OpenAI model", detail: "OpenAI's chat models for your key, newest first.") {
+                    ModelPicker(source: .openai, key: ChatCompletions.openai.modelKey,
+                                fallback: ChatCompletions.openai.defaultModel, changed: { state.revision += 1 })
+                }
+                RowDivider()
+                SettingRow(title: "Sarvam model",
+                           detail: "Sarvam's Token Factory models for your key. GLM 5.3 Flash was the most careful at commands.") {
+                    ModelPicker(source: .sarvam, key: ChatCompletions.sarvam.modelKey,
+                                fallback: ChatCompletions.sarvam.defaultModel, changed: { state.revision += 1 })
                 }
                 RowDivider()
                 Text("A cloud model gets the command's words, the front app's name, any selected text and, for multi-step "

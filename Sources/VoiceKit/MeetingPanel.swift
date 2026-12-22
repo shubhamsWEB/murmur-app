@@ -1607,8 +1607,8 @@ private struct MeetingAIPicker: View {
 
     var body: some View {
         Picker("AI for answers and notes", selection: Binding(get: { state.ai }, set: { mode.setAI($0) })) {
-            Text("Same as commands: \(RouterChoice.currentForPrivateWork.meetingDisplay)").tag(RouterChoice?.none)
-            ForEach(RouterChoice.forPrivateWork, id: \.self) { choice in
+            Text("Same as commands: \(RouterChoice.currentForMeetings.meetingDisplay)").tag(RouterChoice?.none)
+            ForEach(RouterChoice.forMeetings, id: \.self) { choice in
                 Text(choice.meetingDisplay + (choice != .local && !choice.hasKey ? " · needs API key" : ""))
                     .tag(Optional(choice))
             }

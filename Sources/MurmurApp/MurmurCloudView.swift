@@ -8,8 +8,9 @@ enum MurmurCloudWords {
     static let what = "Optional and free each month: no download and no API key. Murmur works fully without it."
     static let promise = "Everything stays on this Mac."
     static let only = "Murmur Cloud does two jobs, and only the ones you turn on: it turns what you dictate into text, "
-        + "and it works out your commands. Your files and their search index, memory, dictation history and meetings "
-        + "stay on this Mac and never go to it."
+        + "and it works out your commands and meeting notes. Your files, their search index and your dictation history "
+        + "stay on this Mac and never go to it. What you've told Murmur (its memory) goes with a command only when the "
+        + "screen agent runs on it. Meeting notes go to it only while it is the AI you chose for them."
     static let goes = "For those two jobs, your dictation, and each command with the text on screen it needs, pass "
         + "through Murmur Cloud to Sarvam in India. Murmur Cloud keeps none of it."
     static let dictation = "What you say goes to Sarvam's speech-to-text through Murmur Cloud. Hindi, English and 20 "
@@ -490,8 +491,8 @@ extension DictationController {
         return model
     }
 
-    /// Murmur Cloud for both dictation and commands (onboarding's Murmur Cloud choice). Meetings and memory stay on
-    /// this Mac.
+    /// Murmur Cloud for both dictation and commands (onboarding's Murmur Cloud choice). Files and
+    /// the search index stay on this Mac; memory goes with screen-agent commands, and meeting notes use it when chosen.
     func useMurmurCloud() {
         MurmurCloudChoice.useForCommands()
         useMurmurCloudForDictation()

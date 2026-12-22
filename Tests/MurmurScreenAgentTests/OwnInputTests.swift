@@ -34,6 +34,8 @@ final class OwnInputTests: XCTestCase {
 final class LiveBarLogicTests: XCTestCase {
     func testStepsReadAsTheBarShowsThem() {
         XCTAssertEqual(LiveMode.describe("click 639 361"), "Clicking")
+        XCTAssertEqual(LiveMode.describe("click @\"Send\" 3 4"), "Clicking “Send”")
+        XCTAssertEqual(LiveMode.failed("click 963 330"), "Clicking didn't work")
         XCTAssertEqual(LiveMode.describe("type \"Chrome\""), "Typing “Chrome”")
         XCTAssertEqual(LiveMode.describe("type \"haan\\n\""), "Typing “haan ⏎”")
         XCTAssertEqual(LiveMode.describe("press cmd+space"), "Pressing cmd+space")

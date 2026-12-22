@@ -53,7 +53,9 @@ let portableTargets: [Target] = [
 
 #if os(macOS)
 let appProducts: [Product] = [.executable(name: "MurmurApp", targets: ["MurmurApp"]),
-                              .executable(name: "murmur-memory", targets: ["MurmurMemory"])]
+                              .executable(name: "murmur-memory", targets: ["MurmurMemory"]),
+                              // A real-time test of split tasks on Murmur Cloud (scripts/split-test.sh).
+                              .executable(name: "murmur-split", targets: ["MurmurSplit"])]
 let appDependencies: [Package.Dependency] = [
     // In-app updates (the app only). build.sh embeds the framework in Contents/Frameworks and signs it.
     .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
@@ -84,6 +86,7 @@ let appTargets: [Target] = [
     ),
     // Screen memory's helper (Contents/Helpers/murmur-memory): reads the windows you work in, in the background.
     .executableTarget(name: "MurmurMemory", dependencies: ["AgentKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    .executableTarget(name: "MurmurSplit", dependencies: ["AgentKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
     // Starling (MIT, scripts/licenses/screen-agent-LICENSE.txt): its Swift client as it is (StarlingCore: the line grammar,
     // keys, draw geometry, protocol; StarlingClient: capture, executor, accessibility, the companion overlay), and its
     // brain ported from Python (StarlingBrain: planner loop, decision model, safety gate, session). docs/starling-port.

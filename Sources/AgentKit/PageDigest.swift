@@ -25,6 +25,37 @@ public enum PageDigest {
         return cleaned.range(of: pattern, options: .regularExpression) != nil
     }
 
+    /// "Open four windows and show all the SUVs", "arrange every window side by side": a job of putting things on
+    /// screen, done when they're there. Not when it also reads, answers or changes a list ("open my inbox and reply to
+    /// all"). `cleaned`: QuickCommands.clean of the request.
+    public static func onlyOpens(_ cleaned: String) -> Bool {
+        let opens = #"\b(open|launch|arrange|tile|side by side|windows?|tabs?|khol\w*)\b"#
+        let more = #"\b(reply|respond|answer|delete|remove|archive|mark|accept|decline|approve|like|count|how many|read|check|find|tell|list|compare|summari[sz]e|unread|pending|cheapest|lowest|highest|latest|total|select|tick|fill|download|send|padho|batao)\b"#
+        return cleaned.range(of: opens, options: .regularExpression) != nil
+            && cleaned.range(of: more, options: .regularExpression) == nil
+    }
+
+    /// The new sentence of a follow-up, out of the brief it comes in ("You are partway through a task… They now say:
+    /// “…”"). A request on its own, and a bare "continue", which means the task before it, are given back whole.
+    public static func saidNow(_ request: String) -> String {
+        guard let from = request.range(of: "They now say: \""),
+              let to = request.range(of: "\". Take it as", range: from.upperBound..<request.endIndex) else { return request }
+        let said = String(request[from.upperBound..<to.lowerBound])
+        return said.split(separator: " ").count > 2 || TaskSplitter.isHandoff(request) ? said : request
+    }
+
+    /// The user's own sentence inside a request Murmur wrote around it (a follow-up's brief, a task taken up again).
+    /// Nil when the request is all theirs.
+    static func ownWords(_ request: String) -> String? {
+        for (start, end) in [("They now say: \"", "\". Take it as"), ("which was put aside for another one: \"", "\". Look at the screen")] {
+            guard let from = request.range(of: start),
+                  let to = request.range(of: end, range: from.upperBound..<request.endIndex) else { continue }
+            let own = String(request[from.upperBound..<to.lowerBound])
+            return own.isEmpty ? nil : own
+        }
+        return nil
+    }
+
     /// What was read so far, with one more screenful after scrolling: the lines the two share (the end of what was
     /// read, the top of the new screen) are kept once. A header that stays put at the top of every screen (a table's
     /// column names, a chat's title) is allowed for. With nothing shared, the screen jumped further than a screenful:

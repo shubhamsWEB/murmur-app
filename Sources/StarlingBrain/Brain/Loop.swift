@@ -1277,6 +1277,7 @@ open class Brain {
         var status = res.error == nil ? "ok" : "error: \(res.error!)"
         if cfg.dryRun && !res.events.isEmpty { status = "ok, simulated" }
         if verdict.action == "confirm" { status += cfg.dryRun ? ", would ask user" : "" }
+        if res.error == nil, let browser = res.openedIn { status += ", opened in \(browser)" }
         confirmed.append("\(cmd.asWritten) (\(status))")
         _report(cmd, res.events, verdict, timing)
         if cmd.verb == "note" && res.error == nil { try tasks.noteFor(noteTaskId, cmd.str("text") ?? "") }

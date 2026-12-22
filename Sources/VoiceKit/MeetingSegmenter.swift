@@ -25,8 +25,14 @@ public struct MeetingSegmenter {
     /// Where (in `piece`) the latest short pause ended: the place to cut a long piece.
     private var lastPause = 0
 
-    public init(rate: Double) {
+    /// The quietest sound that can be speech: −48 dBFS for the call; lower for your microphone, which macOS turns down
+    /// while a call app processes it.
+    private let floor: Float
+    public static let microphoneFloor: Float = 0.0018   // −55 dBFS
+
+    public init(rate: Double, floor: Float = 0.004) {
         self.rate = rate
+        self.floor = floor
         frame = max(1, Int(rate * 0.03))
     }
 
@@ -62,8 +68,8 @@ public struct MeetingSegmenter {
     /// The loudness of the last frame, 0…1 on a scale from −60 dBFS (silence) to −10 dBFS (loud), for a level meter.
     public private(set) var level: Float = 0
 
-    /// The loudness above which a frame is speech: well above the room's noise, and above −48 dBFS.
-    public var threshold: Float { max(noise * 3.2, 0.004) }
+    /// The loudness above which a frame is speech: well above the room's noise, and above `floor`.
+    public var threshold: Float { max(noise * 3.2, floor) }
 
     private mutating func take(_ chunk: ArraySlice<Float>) -> [Float]? {
         var sum: Float = 0

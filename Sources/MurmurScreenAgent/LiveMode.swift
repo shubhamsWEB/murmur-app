@@ -8,35 +8,32 @@
 import Foundation
 import StarlingBrain
 
-/// How Murmur runs commands (Home → Commands → "Commands run on").
+/// How Murmur receives commands. There is one command brain: the ported planner.
+/// Live is its realtime voice interaction mode, not a second command brain.
 public enum CommandEngine: String, CaseIterable, Sendable {
-    /// Murmur's command agent, as before.
-    case murmur
-    /// The new agent brain: each spoken command runs on the ported planner.
+    /// Murmur's single agent brain: every spoken command runs on the ported planner.
     case newBrain
     /// Live mode: the command key starts an always-on realtime voice session that acts while you talk.
     case live
 
     public var display: String {
         switch self {
-        case .murmur: return "Murmur's agent"
-        case .newBrain: return "The new agent brain"
+        case .newBrain: return "Agent"
         case .live: return "Live mode (realtime voice)"
         }
     }
 
-    /// The setting as stored: `commandEngine`, else the older `useNewAgentBrain` switch, else the new agent brain
-    /// (the default: Murmur runs the new brain unless Murmur's agent is chosen in Home → Commands).
+    /// `murmur` and `useNewAgentBrain = false` were choices in old builds. They deliberately migrate to the one
+    /// supported brain, rather than reviving a separate agent path after an update or a downgrade.
     public static func stored(_ defaults: UserDefaults = .standard) -> CommandEngine {
         if let raw = defaults.string(forKey: "commandEngine"), let e = CommandEngine(rawValue: raw) { return e }
-        if let old = defaults.object(forKey: "useNewAgentBrain") as? Bool { return old ? .newBrain : .murmur }
         return .newBrain
     }
 
-    /// Store the choice (and keep `useNewAgentBrain` in step for anything still reading it).
+    /// Keep the old flag true so rolling back to an older app does not restore its retired agent path.
     public static func store(_ e: CommandEngine, _ defaults: UserDefaults = .standard) {
         defaults.set(e.rawValue, forKey: "commandEngine")
-        defaults.set(e == .newBrain, forKey: "useNewAgentBrain")
+        defaults.set(true, forKey: "useNewAgentBrain")
     }
 }
 
@@ -154,16 +151,30 @@ public enum LiveMode {
         rest = rest.replacingOccurrences(of: "\\n", with: " ⏎").trimmingCharacters(in: .whitespaces)
         if rest.count > 40 { rest = String(rest.prefix(39)) + "…" }
         switch verb {
-        case "click", "double_click", "right_click", "tap": return "Clicking"
+        case "click", "double_click", "right_click", "tap", "el_click", "press_el":
+            if let name = quoted(rest) { return "Clicking “\(name)”" }
+            return "Clicking"
         case "move", "hover": return "Moving the pointer"
         case "drag": return "Dragging"
         case "type": return rest.isEmpty ? "Typing" : "Typing “\(rest)”"
         case "press", "key", "keys": return rest.isEmpty ? "Pressing keys" : "Pressing \(rest)"
-        case "scroll": return "Scrolling"
+        case "scroll", "el_scroll": return "Scrolling"
         case "open", "open_app": return rest.isEmpty ? "Opening" : "Opening \(rest)"
         case "wait": return "Waiting"
         default: return verb.replacingOccurrences(of: "_", with: " ").capitalized + (rest.isEmpty ? "" : " \(rest)")
         }
+    }
+
+    /// The first quoted name in a step's arguments (`@"Send" 3 4` → Send), for naming what a step touched.
+    static func quoted(_ text: String) -> String? {
+        guard let open = text.firstIndex(of: "\""), let close = text[text.index(after: open)...].firstIndex(of: "\"") else { return nil }
+        let name = text[text.index(after: open)..<close].trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : String(name.prefix(40))
+    }
+
+    /// A step that failed, in words: "Clicking “Send” didn't work" (never "click 963 330").
+    public static func failed(_ line: String) -> String {
+        "\(describe(line)) didn't work"
     }
 
     public static func endMessage(error: String?, model: LiveModel) -> String? {

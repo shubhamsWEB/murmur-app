@@ -11,7 +11,7 @@ import IOKit
 /// Cloud, within a free monthly allowance, with no model to download. Murmur works fully without it.
 ///
 /// Only those two: what you say to dictate, and a command (with what Murmur reads on the screen to carry it out). Your
-/// files, the search index, memory and meetings stay on this Mac and never go to Murmur Cloud: meetings, memory and
+/// files and the search index stay on this Mac and never go to Murmur Cloud (memory goes only with the screen agent's commands, meetings only while it is their chosen AI): the memory reader and
 /// screen vision use a model on this Mac or your own key (`RouterChoice.allowedForPrivateWork`).
 ///
 /// The sign-in token lives only in the Keychain (`tokenAccount`), is sent only to `base` (https, or http://127.0.0.1

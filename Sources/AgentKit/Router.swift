@@ -9,7 +9,7 @@ public enum RouterChoice: String, CaseIterable, Sendable {
     /// The same Sarvam key also does speech-to-text, when Sarvam is the speech model.
     case sarvam
     /// Murmur Cloud (MurmurCloud): Sarvam 105B on Murmur's free plan, signed in with an email code instead of a key.
-    /// For commands and dictation cleanup only: never meetings, memory or screen vision (`allowedForPrivateWork`).
+    /// For commands, dictation cleanup and meeting notes; never the memory reader (`allowedForPrivateWork`).
     case cloud
 
     public static let key = "routerProvider"
@@ -18,6 +18,12 @@ public enum RouterChoice: String, CaseIterable, Sendable {
     /// data stays on your Mac.
     public static var forPrivateWork: [RouterChoice] { allCases.filter(\.allowedForPrivateWork) }
     public var allowedForPrivateWork: Bool { self != .cloud }
+
+    /// Meeting notes may use every choice, Murmur Cloud included (its model is the fast default, GLM, unless another
+    /// was picked in Murmur Cloud's own setting). The memory reader still never does (`forPrivateWork`).
+    public static var forMeetings: [RouterChoice] { Array(allCases) }
+    /// Meetings follow commands, Murmur Cloud included (without a sign-in `Routers.router` hands them the Mac's model).
+    public static var currentForMeetings: RouterChoice { current }
 
     /// The choice for meetings and the like when they follow commands: commands on Murmur Cloud means the model on
     /// this Mac for them.
@@ -148,6 +154,14 @@ public enum RouterDiagnostics {
         set { lock.lock(); _lastError = newValue; lock.unlock() }
     }
 
+    private static var _lastCause: String?
+
+    /// Why the last request got no answer, for the log ("timed out", "connection lost"): what's shown says less.
+    public static var lastCause: String? {
+        get { lock.lock(); defer { lock.unlock() }; return _lastCause }
+        set { lock.lock(); _lastCause = newValue; lock.unlock() }
+    }
+
     /// True for errors that mean the API key is wrong (401/403).
     public static func isKeyProblem(_ error: String?) -> Bool {
         guard let error else { return false }
@@ -214,11 +228,13 @@ enum HTTP {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
+            RouterDiagnostics.lastCause = "\(error.localizedDescription) (\((error as NSError).code))"
             throw RouterError.unreachable(provider)
         }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
+            RouterDiagnostics.lastCause = "answered \(code)"
             let error = json["error"] as? [String: Any]
             // Murmur Cloud: its refusal in the app's words (a sign-in that stopped working ends here).
             if provider == ChatCompletions.cloudName {
@@ -273,7 +289,8 @@ enum HTTP {
 
 public struct AnthropicRouter: Router {
     /// `defaults write com.copico.Murmur anthropicModel <id>` to use another model.
-    public static var model: String { UserDefaults.standard.string(forKey: "anthropicModel") ?? "claude-haiku-5-5" }
+    public static var model: String { UserDefaults.standard.string(forKey: "anthropicModel") ?? defaultModel }
+    public static let defaultModel = "claude-haiku-5-5"
     public var name: String { "Claude" }
     let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
@@ -399,6 +416,8 @@ public struct ChatCompletions: Sendable {
     /// How to ask for no (or little) reasoning, best first: a router picks tools fast with reasoning off, as Claude
     /// runs here with thinking off. A model that refuses one is asked with the next, and that's remembered for it.
     let reasoningSteps: [Reasoning]
+    /// True when the user has no say in the model (Murmur Cloud's is picked by the router): the setting is ignored.
+    var fixedModel: Bool = false
 
     /// One way of asking for little reasoning, as request fields.
     enum Reasoning: Sendable {
@@ -415,7 +434,7 @@ public struct ChatCompletions: Sendable {
         }
     }
 
-    public var model: String { UserDefaults.standard.string(forKey: modelKey) ?? defaultModel }
+    public var model: String { fixedModel ? defaultModel : (UserDefaults.standard.string(forKey: modelKey) ?? defaultModel) }
 
     public static let openai = ChatCompletions(
         name: "OpenAI", keyAccount: "openai", endpoint: URL(string: "https://api.openai.com/v1/chat/completions")!,
@@ -426,19 +445,33 @@ public struct ChatCompletions: Sendable {
 
     public static let sarvam = ChatCompletions(
         name: "Sarvam", keyAccount: "sarvam", endpoint: URL(string: "https://api.sarvam.ai/v2/chat/completions")!,
-        modelKey: "sarvamModel", defaultModel: "sarvam-105b", extraHeaders: [:],
-        // Sarvam 105B and DeepSeek turn reasoning off with "none"; GLM 5.3 Flash and Kimi can't (always on).
-        reasoningSteps: [.effort("none"), .unsaid])
+        modelKey: "sarvamModel", defaultModel: ModelCatalog.cloudDefault, extraHeaders: [:],
+        // Sarvam 105B and DeepSeek turn reasoning off with "none"; GLM 5.3 Flash can't (it always thinks) but takes
+        // "low" (left to itself it thinks at "high", far slower); Gemma takes neither.
+        reasoningSteps: [.effort("none"), .effort("low"), .unsaid])
 
     /// Murmur Cloud's name, as errors carry it.
     public static let cloudName = "Murmur Cloud"
 
-    /// Sarvam 105B through Murmur Cloud: the sign-in token in place of a key (its own model setting, as Murmur Cloud
-    /// passes on only the models its allowance was priced for).
+    /// Sarvam's Token Factory through Murmur Cloud: the sign-in token in place of a key (its own model setting, as
+    /// Murmur Cloud passes on only the models its allowance was priced for, listed at /models). The header tells it
+    /// the model was chosen here: without it, Sarvam 105B means an app from before there was a choice.
+    /// The model for the task running now (the router's pick for its size); nil: Murmur Cloud's default.
+    nonisolated(unsafe) public static var cloudTaskModel: String?
+
+    /// Murmur Cloud on `model` (nil: the default), for a router of its own (a split task's planner and workers).
+    public static func cloud(model: String?) -> ChatCompletions {
+        let saved = cloudTaskModel
+        cloudTaskModel = model
+        defer { cloudTaskModel = saved }
+        return cloud
+    }
+
     public static var cloud: ChatCompletions {
         ChatCompletions(name: cloudName, keyAccount: MurmurCloud.tokenAccount,
                         endpoint: MurmurCloud.sarvam("/v2/chat/completions"), modelKey: "murmurCloudModel",
-                        defaultModel: "sarvam-105b", extraHeaders: [:], reasoningSteps: [.effort("none"), .unsaid])
+                        defaultModel: cloudTaskModel ?? ModelCatalog.cloudDefault, extraHeaders: ["x-murmur-model": "chosen"],
+                        reasoningSteps: [.effort("none"), .effort("low"), .unsaid], fixedModel: true)
     }
 
     /// The reasoning step each model settled on (by provider and model), for this launch.

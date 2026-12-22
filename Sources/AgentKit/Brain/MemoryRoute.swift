@@ -75,6 +75,10 @@ public enum MemoryRoute: Equatable, Sendable {
             || [" reply ", " replied ", " responded ", " respond ", " get back ", " got back ", " wrote back ", " written back "]
                 .contains(where: text.contains)
         guard theirs, !startsWithAction(words) else { return nil }
+        // "Which laptop should I buy under 80k?", "what's the best phone for me?": advice about the world, which the web
+        // has and memory doesn't.
+        let advice = #" (should|can|could|do|would) (i|we) (buy|get|choose|pick|order|watch|read|learn|eat|cook|wear|visit|try|invest|subscribe)\b| best .* (for|to) (me|us|buy|get)\b| (worth|better) (buying|getting|to buy)\b| to buy (under|below|for|in)\b"#
+        if !mentionsMemory, !askedInside, text.range(of: advice, options: .regularExpression) != nil { return nil }
         // "This" is the screen when it's a thing on it ("this page", "what is this"), not a time ("this week").
         let screen = [" that page ", " the page ", " on screen ", " on the screen ", " here ", " this page ", " this window ",
                       " this tab ", " this screen ", " this email ", " this mail ", " this chat ", " this message ",
