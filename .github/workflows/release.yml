@@ -56,6 +56,36 @@ jobs:
       release: true
     secrets: inherit
 
+  # GitHub often has no Mac free, and gives a job up as "cancelled" after about 15 minutes of waiting without running any
+  # of it ("The job was not acquired by Runner"; 1.11.1, twice). Then it queues again, up to three times. A build that
+  # ran and failed isn't tried again. (To stop a release while it waits, cancel the run again for each try left.)
+  mac2:
+    needs: [check, mac]
+    if: always() && needs.mac.result == 'cancelled'
+    uses: ./.github/workflows/mac.yml
+    with:
+      ref: ${{ needs.check.outputs.tag }}
+      release: true
+    secrets: inherit
+
+  mac3:
+    needs: [check, mac2]
+    if: always() && needs.mac2.result == 'cancelled'
+    uses: ./.github/workflows/mac.yml
+    with:
+      ref: ${{ needs.check.outputs.tag }}
+      release: true
+    secrets: inherit
+
+  mac4:
+    needs: [check, mac3]
+    if: always() && needs.mac3.result == 'cancelled'
+    uses: ./.github/workflows/mac.yml
+    with:
+      ref: ${{ needs.check.outputs.tag }}
+      release: true
+    secrets: inherit
+
   windows:
     needs: check
     uses: ./.github/workflows/windows.yml
@@ -64,7 +94,12 @@ jobs:
     secrets: inherit
 
   publish:
-    needs: [check, mac, windows]
+    needs: [check, mac, mac2, mac3, mac4, windows]
+    # Whichever try got a Mac. (always(): a try given up on would otherwise skip this.)
+    if: >-
+      always() && needs.windows.result == 'success' &&
+      (needs.mac.result == 'success' || needs.mac2.result == 'success' ||
+      needs.mac3.result == 'success' || needs.mac4.result == 'success')
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ needs.check.outputs.tag }}
