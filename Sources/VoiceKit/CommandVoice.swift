@@ -328,6 +328,13 @@ final class CommandVoice: @unchecked Sendable {
         return lock.withLock { Ended(started: started, events: pipeline.events, sttFailures: pipeline.sttFailures) }
     }
 
+    /// The whole request, once the key is up and the last words are in; nil when it was cancelled.
+    func whole() async -> String? {
+        let run = lock.withLock { task }
+        await run?.value
+        return lock.withLock { cancelled ? nil : handed }
+    }
+
     /// Cancelled (Esc, a shortcut, too short): nothing more is handed on.
     func cancel() {
         let run: Task<Void, Never>? = lock.withLock {

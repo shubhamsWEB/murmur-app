@@ -887,6 +887,24 @@ public final class CommandAgent {
         selectionInstruction(utterance) != nil
     }
 
+    /// "make it polite", "rewrite this", "shorten it": a change of wording that means nothing without the text to change.
+    /// Said with nothing selected, Murmur asks for the text; the agent, left to guess, rewrote a file (22 Dec).
+    nonisolated public static func needsSelection(_ utterance: String) -> Bool {
+        guard let task = selectionTask(utterance), !task.shows else { return false }
+        let text = QuickCommands.clean(utterance)
+        let object = #"(it|this|that|the text|this text|that text|the selection|the selected text)"#
+        let wording = #"(polite|politer|casual|formal|informal|friendly|friendlier|professional|natural|warm|warmer|shorter|longer|simpler|clearer|crisp|concise|better)"#
+        return text.range(of: #"^(make|turn)\s+"# + object + #"\b.{0,30}\b"# + wording + #"\b"#, options: .regularExpression) != nil
+            || text.range(of: #"^(rewrite|rephrase|reword|shorten|condense|simplify|proofread|paraphrase|polish)\s+"# + object + #"\b"#,
+                          options: .regularExpression) != nil
+    }
+
+    /// The words point at what's selected ("send this to Priya", "translate the selected text"), so it goes with them.
+    nonisolated public static func refersToSelection(_ utterance: String) -> Bool {
+        isAboutSelection(utterance)
+            || utterance.range(of: #"(?i)\b(this|these|selected|selection|highlighted)\b"#, options: .regularExpression) != nil
+    }
+
     /// More than the edit itself: a second action, or somewhere else for the result to go.
     nonisolated static func goesFurther(_ text: String) -> Bool {
         let nextAction = #"\b(and|then|and then)\b.*\b(add|put|save|send|paste|write|create|make|open|email|mail|share|post|copy|insert|append|store|note|attach|tweet|message|text|search|google|look up|read)\b"#
@@ -904,7 +922,10 @@ public final class CommandAgent {
                                            options: .regularExpression) != nil
         if text.range(of: reading, options: .regularExpression) != nil { return SelectionTask(shows: true) }
         if text.range(of: editing, options: .regularExpression) != nil { return SelectionTask(shows: false) }
-        if text.range(of: needsThis, options: .regularExpression) != nil, mentionsSelection {
+        // "make it full screen", "turn it down": the window or the Mac, not the text that happens to be selected.
+        let theMac = #"\b(full ?screen|window|windows|tab|tabs|screen|volume|brightness|louder|quieter|brighter|darker|mute|unmute|up|down|on|off|(dark|light) mode|side by side)\b"#
+        if text.range(of: needsThis, options: .regularExpression) != nil, mentionsSelection,
+           text.range(of: theMac, options: .regularExpression) == nil {
             return SelectionTask(shows: false)
         }
         return nil
