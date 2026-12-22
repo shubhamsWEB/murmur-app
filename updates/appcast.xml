@@ -6,17 +6,35 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.10.1</title>
-      <pubDate>Thu, 17 Dec 2026 20:45:54 +0000</pubDate>
-      <sparkle:version>39</sparkle:version>
-      <sparkle:shortVersionString>1.10.1</sparkle:shortVersionString>
+      <title>Murmur 1.11.2</title>
+      <pubDate>Tue, 22 Dec 2026 17:55:14 +0000</pubDate>
+      <sparkle:version>42</sparkle:version>
+      <sparkle:shortVersionString>1.11.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Murmur Cloud's free allowance, made fair</h3>
-<p><b>One free allowance per computer.</b> Murmur Cloud's free monthly allowance now belongs to your computer as well as your account. Signing in with another email, or reinstalling Murmur, on the same computer shares what that computer has left instead of starting a new one. A computer can use two Murmur Cloud accounts a month. To tell computers apart, Murmur sends a one-way code made from your computer's own id; the id itself never leaves your computer, and the code can't be turned back into it or matched with any other app.</p>
-<p><b>Live mode on Murmur Cloud.</b> Live can be on in two windows at once at most. A session whose connection stalls is closed after a minute, one still listens for up to 30 minutes as before, and Live stops as soon as the month's allowance runs out.</p>
-<p><b>Fairer counting.</b> Dictation is counted by the audio actually sent, and a command's cost is set aside before it starts, so the allowance can't be overspent by many requests at once. Sign-in codes get five tries in all.</p>
-<p>Nothing changes if you don't use Murmur Cloud. Your own Sarvam, Claude or OpenAI keys, and everything that runs on your computer, work as before.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.10.1/Murmur-1.10.1.dmg" type="application/octet-stream" sparkle:edSignature="Aeih+oBdb1oDwtjoVdZFp92y58tTJ9zEtzHJZ9klrGSEAP6+V2KpN0JJvFqKEPJ9sikpo7DvZ8HbVh0A+ouHBQ==" length="25736275"/>
+      <description><![CDATA[<h3>Live follows you while it works</h3>
+<ul><li><b>It listens as it goes.</b> Say something while Murmur is on a task ("not that one", "you're typing in the wrong place") and it takes that in and carries on, instead of stopping and starting again.</li><li><b>One tab, not five.</b> Follow-ups about the same site stay in the tab Murmur opened. Say "in a new tab" when you want another.</li><li><b>It types where you mean.</b> Text for a box on a page no longer ends up in the browser's address bar. If the box isn't there, Murmur says so.</li><li><b>Pull requests on GitHub.</b> Ask for one file's changes and it opens right at that file.</li><li><b>"Forget about that file" just drops the job.</b> It could erase things from Murmur's memory. Now only "forget Project Orion" or "delete this from your memory" does that.</li><li>"I see", "thanks" and a song in the background no longer interrupt a task.</li><li>Scrolling to the end of a long page takes seconds.</li></ul>
+<h3>Murmur shows you, not just tells you</h3>
+<p><b>Tasks end on your screen.</b> Before it starts, Murmur now works out what you should be looking at when it's done. Ask it to compare two things and it opens a page that covers both, or puts two windows side by side, marks what differs right on the page, and sums it up in a small table. Ask a quick question and you still just get the answer.</p>
+<p><b>It looks things up faster.</b> When a request has parts that don't depend on each other, Murmur Cloud works on them at the same time.</p>
+<p><b>The orb shows every step.</b> In Live, the orb says what Murmur is doing, such as "Clicking" or "Scrolling". It turns amber with Done and Stop buttons when it needs you, green when it's finished and red when something went wrong. Outside Live, Murmur's bird does the same beside your pointer.</p>
+<p><b>Follow-ups make sense.</b> Say "now make it full screen" or "do the same for sedans" and Murmur knows what you mean. Finished tasks are remembered for a while, and it learns your own pages, so "open my portfolio" goes straight there next time.</p>
+<p><b>Longer tasks.</b> Murmur can keep going for longer, stops when it's going round in circles, and tries again when the connection drops. If it has to stop partway, say "continue".</p>
+<h3>Reminders and scheduled tasks</h3>
+<p>Say "remind me in 20 minutes" or "every weekday at 9, open my dashboard". The new <b>Scheduled</b> page lists what's coming up, and you can set or cancel things there by typing.</p>
+<h3>A new Home</h3>
+<p>Home now has your three ways to talk to Murmur, what you did today, what's coming up, and whether everything is ready.</p>
+<h3>Meeting notes</h3>
+<ul><li>Murmur's microphone recording recovers by itself if a call app interrupts it, and warns you if it hears nothing from you, so your side of the call isn't missed.</li><li>Numbers, times and amounts are written as digits.</li><li>The language is picked up by itself, with less confusion between similar ones.</li></ul>
+<h3>Murmur Cloud</h3>
+<ul><li>The free monthly allowance is four times bigger.</li><li>Commands use newer, stronger models, chosen for you by the size of the task.</li><li><b>Meeting notes can now use Murmur Cloud.</b> They follow your commands: if those run on Murmur Cloud, the text of your meetings goes there to write the notes. To keep it on your computer, pick another AI for meetings.</li></ul>
+<h3>Selected text</h3>
+<p>Select some text and say "make it polite", "make it casual" or "shorten this", and Murmur rewrites it in one step, right where it is. If nothing is selected, it asks you to select the text first. "Make it full screen" is about the window, even with text selected.</p>
+<h3>Privacy and safety</h3>
+<ul><li><b>Privacy fix.</b> Murmur's memory is meant to stay on your computer, but with commands on Murmur Cloud, some of it was sent there: when Murmur answered a question from memory, wrote a reply for you, or worked on text you'd selected. Murmur Cloud doesn't store what passes through it, and memory no longer goes there.</li><li>Murmur won't close windows you already had open unless you ask it to.</li><li>Murmur won't press call for someone you didn't name.</li></ul>
+<h3>Also</h3>
+<ul><li>Choose from the current list of Claude, OpenAI or Sarvam models in Commands &amp; AI, when you use your own key.</li><li>Answers stay whole on the screen, beside what they're about.</li></ul>
+<p>Most of this is on the Mac first.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.11.2/Murmur-1.11.2.dmg" type="application/octet-stream" sparkle:edSignature="pmSB00iTIk4uZpNEVpjJ4KrBcQlDmLnRPuY8noiNzIrJoh3J7ha2aA685S8bIwtPq/vfBLFhysXF3e99c8y2BQ==" length="27027538"/>
     </item>
   </channel>
 </rss>
