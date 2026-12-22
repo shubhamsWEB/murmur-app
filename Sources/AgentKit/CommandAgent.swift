@@ -125,6 +125,8 @@ public final class CommandAgent {
     private var browserInUse: String? { lastBrowser?.bundleID ?? openedIn }
     /// This command has put a page up: later pages load in that tab rather than new ones.
     private var openedPage = false
+    /// The sites Murmur opened, and when: the next command goes on in that tab.
+    private static var sitesOpened: [String: Date] = [:]
     /// The user said yes to sending a message in this command: Return in a chat app doesn't ask again.
     private var messageApproved = false
     /// Screen, page or document text has come into this command (the look with it, read_screen, a page read): from then
@@ -420,6 +422,36 @@ public final class CommandAgent {
         host.progress("Stopping…")
     }
 
+    /// What the user said while it works, not taken in yet.
+    private var saidMeanwhile: [String] = []
+
+    /// Something the user said while this task runs: it's taken in before the next step, and the task goes on from where
+    /// it is (22 Dec: every sentence in Live stopped the task and started another, which looked at the page afresh).
+    /// False when no task is running on the model.
+    public func hear(_ said: String) -> Bool {
+        guard isRunning, reachedModel, !fastPathsOnly, !stopRequested, !waitingForUser else { return false }
+        saidMeanwhile.append(said)
+        return true
+    }
+
+    /// What was said too late for the task to take in: the caller's to run next.
+    public func takeUnheard() -> [String] {
+        defer { saidMeanwhile = [] }
+        return saidMeanwhile
+    }
+
+    private func takeInWhatWasSaid(_ turns: [RouterTurn]) -> [RouterTurn] {
+        guard !saidMeanwhile.isEmpty else { return turns }
+        let said = saidMeanwhile.map { "“\($0.prefix(300))”" }.joined(separator: ", then ")
+        saidMeanwhile = []
+        host.log("command: taken in while it works: \(said.prefix(160))")
+        return ContextBudget.appendingState("The user just said, while you work: \(said). It's most likely about this task: "
+            + "a correction, a detail or the next part. Follow it from where things are now, in the same tab or window, and don't "
+            + "repeat steps already done. If it says something is going wrong, do that part another way. If it's plainly a "
+            + "separate request, do it now, then finish this task. (Heard by speech recognition: words "
+            + "may be misheard.)", to: turns)
+    }
+
     /// Whose answer never came, as the message names it.
     private static func whoFailed(_ error: Error) -> String {
         guard let failure = error as? RouterError else { return "The model" }
@@ -450,6 +482,7 @@ public final class CommandAgent {
         isRunning = true
         stopRequested = false
         reachedModel = false
+        saidMeanwhile = []
         userTookOver = false
         // The user's own click or key press while it runs: their input comes first. Where Murmur can wait for them
         // (Live), the task pauses until they say go on; otherwise it stops.
@@ -980,7 +1013,9 @@ public final class CommandAgent {
         switch kind {
         case .forget:
             // As said, never as corrected: forgetting the wrong person can't be undone.
-            let named = brain.store.entities(namedIn: utterance)
+            // Only what was named: never an everyday word that happens to be in the sentence.
+            let named = brain.store.entities(namedIn: MemoryRoute.forgottenName(utterance) ?? utterance)
+                .filter { !MemoryRoute.everydayNames.contains($0.name.lowercased()) }
             guard !named.isEmpty else { return false }
             for row in named { brain.forget(entity: row.id) }
             let names = named.map(\.name)
@@ -1832,7 +1867,11 @@ public final class CommandAgent {
                                 onlyLooked: reply.calls.allSatisfy { lookingTools.contains($0.name) })
             // Finished only when the model says so (done, or a tool that finishes: an answer, pasted text).
             // A step of actions alone ("open YouTube") is a step, not the end: the model goes on from what it sees.
-            if finishedNow { return }
+            if finishedNow, saidMeanwhile.isEmpty || stopRequested { return }
+            if !saidMeanwhile.isEmpty {
+                turns = takeInWhatWasSaid(turns)
+                continue
+            }
             // Looking and looking, never acting: told once to act on what it has read; then stopped, saying what it
             // found, rather than looking until the time runs out.
             if stepProgress.lookingStreak >= StepProgress.lookingStopAt {
@@ -2561,7 +2600,10 @@ public final class CommandAgent {
             }
             // The page can't be scripted: click into the field and type, as a person would.
             guard await ScreenControl.focusField(named: text("field")) else {
-                return Outcome(result: "There's no field to type into on this page.")
+                let fields = ScreenControl.pageFieldNames()
+                return Outcome(result: "Couldn't type: there's no field called “\(text("field"))” on this page"
+                    + (fields.isEmpty ? "." : " (it has: \(fields.map { "“\($0)”" }.joined(separator: ", "))).")
+                    + " Nothing was typed.")
             }
             host.pasteHere(text("text"))
             try? await Task.sleep(nanoseconds: 350_000_000)
@@ -4003,10 +4045,17 @@ public final class CommandAgent {
 
     /// Puts a page up for this command without piling up tabs: a tab that already has it comes to the front, and once
     /// this command has opened a page, the next ones load in that same tab. Otherwise a new tab, as before.
-    private func showPage(_ url: URL, opened: String) async -> String {
+    private func showPage(_ asked: URL, opened: String) async -> String {
+        let url = PageLink.exact(asked)
         let bundleID = lastBrowser?.bundleID ?? openedIn ?? BrowserControl.defaultBrowserID
+        let site = PageLink.site(url)
+        // Each sentence said in Live is a command of its own, which didn't know a page from the one before (22 Dec: one
+        // pull request in five tabs). A site Murmur opened in the last half hour, still in front: it goes on in that tab.
+        let ours = Self.sitesOpened[site].map { Date().timeIntervalSince($0) < 1800 } ?? false
+        let sameSite = ours && !PageLink.wantsOwnTab(PageDigest.saidNow(utterance))
+        Self.sitesOpened[site] = Date()
         if let browser = BrowserControl.running(bundleID),
-           let done = await BrowserControl.show(url, in: browser, reuse: openedPage) {
+           let done = await BrowserControl.show(url, in: browser, reuse: openedPage, sameSite: sameSite) {
             openedIn = browser.bundleID
             openedPage = true
             host.log("command: \(done)")
@@ -4457,7 +4506,8 @@ public final class CommandAgent {
                  ["query": ("string", "what to look for"),
                   "show": ("boolean", "true to show the results to the user and finish, optional")], required: ["query"]),
             tool("open_url", "Open a website, in a named browser if the user said one (\"open youtube on chrome\")",
-                 ["url": ("string", "address, e.g. github.com or youtube.com"),
+                 ["url": ("string", "address, e.g. github.com or youtube.com. One file's changes in a GitHub pull request: "
+                    + "https://github.com/<owner>/<repo>/pull/<n>/files?file=<the file's full path>"),
                   "browser": ("string", "browser to use, e.g. Chrome; empty for the default")], required: ["url"]),
             tool("web_search", "Search the web in the browser", ["query": ("string", "search terms")]),
             tool("set_volume", "Set output volume", ["percent": ("number", "0 to 100")]),

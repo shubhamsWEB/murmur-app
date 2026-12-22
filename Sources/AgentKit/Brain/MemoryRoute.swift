@@ -16,6 +16,28 @@ public enum MemoryRoute: Equatable, Sendable {
     case brief(evening: Bool)
     case question
 
+    /// The one thing "forget …" names when the whole request is that ("Forget Project Orion", "forget about Arjun"). Nil
+    /// when "forget" drops a job instead (22 Dec: "Forget about install.sh file, do the other task" erased what memory
+    /// had under "task" and "file"): more is asked after it, or it names a file, a task or something on the screen.
+    public static func forgottenName(_ utterance: String) -> String? {
+        let text = utterance.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        guard text.range(of: #"[,;:!?]|[.](\s|$)"#, options: .regularExpression) == nil else { return nil }
+        var words = text.lowercased().split { $0.isWhitespace }.map(String.init)
+        guard words.first == "forget", words.count >= 2, words.count <= 7 else { return nil }
+        words.removeFirst()
+        while let first = words.first, ["about", "the", "my", "all", "everything"].contains(first) { words.removeFirst() }
+        let job: Set<String> = ["do", "open", "go", "and", "then", "instead", "just", "now", "it", "this", "that", "to", "what",
+                                "file", "files", "folder", "task", "tasks", "job", "step", "page", "tab", "window", "link", "site",
+                                "website", "one", "first", "second", "last", "previous", "other", "request", "command"]
+        guard !words.isEmpty, !words.contains(where: job.contains), !words.contains(where: { $0.contains(".") }) else { return nil }
+        return words.joined(separator: " ")
+    }
+
+    /// Everyday words that memory may hold as a name ("task", "file"): saying one never names it to be forgotten.
+    public static let everydayNames: Set<String> = ["task", "tasks", "file", "files", "folder", "app", "apps", "page", "website",
+        "site", "link", "document", "doc", "email", "mail", "message", "meeting", "call", "note", "notes", "project", "work",
+        "team", "memory", "murmur", "screen", "window", "tab", "browser", "code", "test", "user", "data", "today", "tomorrow"]
+
     /// `ignoringScreen`: whether it would be a question for memory if it weren't about the screen (the local model's
     /// tool sets: "what am I working on?" still gets the memory tools).
     public static func classify(_ utterance: String, hour: Int = Calendar.current.component(.hour, from: Date()),
@@ -28,7 +50,7 @@ public enum MemoryRoute: Equatable, Sendable {
 
         // Forgetting: said with memory, or "forget" first.
         let forgetting = ["forget", "delete", "remove", "erase", "drop"]
-        if words.contains(where: forgetting.contains), mentionsMemory || words.first == "forget" {
+        if words.contains(where: forgetting.contains), mentionsMemory || forgottenName(utterance) != nil {
             return .forget
         }
 

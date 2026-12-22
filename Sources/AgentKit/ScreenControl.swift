@@ -640,7 +640,9 @@ public enum ScreenControl {
             if let at = position(of: area), top ? at <= 0.005 : at >= 0.995 { return }
         }
         var last = visibleLines(in: area, clip: frame(of: area))
-        for _ in 0..<12 {
+        // A long web page takes seconds to read again after each push: no more than six in all.
+        let until = Date().addingTimeInterval(6)
+        for _ in 0..<12 where Date() < until {
             await wheel(area, by: top ? 6000 : -6000)
             try? await Task.sleep(nanoseconds: 350_000_000)
             if let at = position(of: area), top ? at <= 0.005 : at >= 0.995 { break }
@@ -1027,17 +1029,34 @@ public enum ScreenControl {
             return role == "AXTextField" || role == "AXTextArea" || role == "AXComboBox"
                 || string(element, kAXSubroleAttribute) == "AXSearchField"
         }
-        guard !editable.isEmpty else { return false }
-        let want = name.lowercased().trimmingCharacters(in: .whitespaces)
-        func words(_ element: AXUIElement) -> String {
+        func label(_ element: AXUIElement) -> String {
             [string(element, kAXDescriptionAttribute), string(element, "AXPlaceholderValue"),
-             string(element, kAXTitleAttribute)].compactMap { $0 }.joined(separator: " ").lowercased()
+             string(element, kAXTitleAttribute)].compactMap { $0 }.joined(separator: " ")
         }
-        let pick = (want.isEmpty ? nil : editable.first { words($0.element).contains(want) })
-            ?? editable.first { string($0.element, kAXSubroleAttribute) == "AXSearchField" || words($0.element).contains("search") }
-            ?? editable.first
-        guard let pick else { return false }
-        return await focus(pick.offset + 1)
+        // The page's own fields only, never the browser's address bar (22 Dec: "Filter files..." wasn't found on GitHub,
+        // whose box says "Filter files…", and the text went into "Address and search bar", again and again).
+        var inPage = editable.map { $0.element }.filter(inWebPage)
+        if FieldMatch.best(for: name, among: inPage.map(label)) == nil,
+           let app = workingApp(), let window = viewedWindow(of: app) ?? focusedWindow(of: app) {
+            // The last read lists what's in view first and stops at a limit: the rest of the page's fields too.
+            inPage = textBoxes(in: window).filter(inWebPage)
+        }
+        guard let index = FieldMatch.best(for: name, among: inPage.map(label)) else { return false }
+        let target = inPage[index]
+        if let point = await pointerTarget(target) { await mouseClick(at: point) }
+        AXUIElementSetAttributeValue(target, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        try? await Task.sleep(nanoseconds: 250_000_000)
+        // The keyboard has to be in the page: text pasted anywhere else would go to the wrong place.
+        guard let focused = self.element(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute) else { return true }
+        return inWebPage(focused)
+    }
+
+    /// The names of the text fields on the page in front, for a message that says what there is to type into.
+    public static func pageFieldNames() -> [String] {
+        guard let app = workingApp(), let window = viewedWindow(of: app) ?? focusedWindow(of: app) else { return [] }
+        return textBoxes(in: window).filter(inWebPage).compactMap {
+            string($0, "AXPlaceholderValue") ?? string($0, kAXDescriptionAttribute) ?? string($0, kAXTitleAttribute)
+        }.prefix(8).map { $0 }
     }
 
     /// Puts the cursor in a chat's message box: the text box whose label says it's for a message ("Type a message",
