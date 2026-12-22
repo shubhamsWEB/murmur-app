@@ -46,8 +46,8 @@ public enum ScreenAgentBrain {
     /// How long one task may run. The brain's own defaults (6 turns, 10 when driving, 2 minutes) stopped real tasks
     /// part way: "open my LinkedIn and get the portfolio link" used its 10 turns in 51 s. Runaway runs are still caught
     /// by the brain's repeat guard (the same actions with no change on screen), by this time limit, and by Stop.
-    public static let maxTurns = 30
-    public static let maxSeconds = 300.0
+    public static let maxTurns = 60
+    public static let maxSeconds = 600.0
 
     /// The brain's config for Murmur: Sarvam through the brain's own `sarvam:` provider (text only: the model gets the
     /// element table, never a screenshot) at Murmur's URL, Ollama on this Mac, keys from Murmur only (`environment` is

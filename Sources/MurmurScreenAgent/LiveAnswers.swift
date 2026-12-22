@@ -74,6 +74,67 @@ public final class LiveAnswers {
         return !key.isEmpty && recent.contains { $0.text == key }
     }
 
+    // MARK: A task's answer
+
+    /// What a finished task answers: one box, the newest only, beside `target` (what it's about on screen, which glows)
+    /// or beside the pointer when it's about nothing in view. It closes by itself once read, at a click anywhere else,
+    /// and at "okay". `low`: at the bottom of the screen, clear of what's marked on it. `insert` types it into the app the user was in. False when there was nothing to show.
+    @discardableResult
+    public func showAnswer(_ text: String, target: CGRect?, low: Bool = false, insert: ((String) -> Void)? = nil) -> Bool {
+        dismissAnswer()
+        let words = Double(LiveAnswerTiming.wordCount(text))
+        guard let box = show(text, target: target, item: nil, nearPointer: target == nil, low: low,
+                             reading: min(60, 5 + 0.28 * words)) else { return false }
+        box.isAnswer = true
+        if let insert {
+            box.state.insert = { [weak self, weak box] in
+                guard let self, let box else { return }
+                self.close(box, byUser: true)
+                insert(box.text)
+            }
+        }
+        watchElsewhere(true)
+        return true
+    }
+
+    /// The task's answer goes (a new task starts, or a new answer comes). Boxes the model drew stay.
+    public func dismissAnswer() {
+        for box in boxes where box.isAnswer && !box.closing { close(box, byUser: false, why: "a new request") }
+    }
+
+    private var elsewhere: [Any] = []
+    private var appSwitch: NSObjectProtocol?
+
+    /// While a task's answer is up: a click anywhere else closes it, and once what's behind it moves (a scroll, another
+    /// app) its highlight goes, as it would point at the wrong place. The words stay their time.
+    private func watchElsewhere(_ on: Bool) {
+        if !on {
+            elsewhere.forEach(NSEvent.removeMonitor)
+            elsewhere = []
+            if let appSwitch { NSWorkspace.shared.notificationCenter.removeObserver(appSwitch) }
+            appSwitch = nil
+            return
+        }
+        guard elsewhere.isEmpty, appSwitch == nil else { return }
+        if let clicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.answers { self?.close($0, byUser: true, why: "a click elsewhere") } }
+        }) { elsewhere.append(clicks) }
+        if let scrolls = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel], handler: { [weak self] event in
+            guard abs(event.scrollingDeltaY) + abs(event.scrollingDeltaX) > 1 else { return }
+            MainActor.assumeIsolated { self?.answers { $0.state.anchored = false } }
+        }) { elsewhere.append(scrolls) }
+        appSwitch = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.answers { $0.state.anchored = false } }
+            }
+    }
+
+    /// The task's answers on screen, once they've been up a moment (Murmur's own last click isn't the user's).
+    private func answers(_ act: (Box) -> Void) {
+        guard !acting else { return }
+        for box in boxes where box.isAnswer && !box.closing && Date().timeIntervalSince(box.opened) > 0.5 { act(box) }
+    }
+
     // MARK: Showing and closing
 
     /// Type `text` on screen beside `target` (global points, top-left origin; nil: under the orb).
@@ -81,23 +142,34 @@ public final class LiveAnswers {
         show(text, target: target, item: nil)
     }
 
-    private func show(_ raw: String, target: CGRect?, item: String?) {
+    @discardableResult
+    private func show(_ raw: String, target: CGRect?, item: String?, nearPointer: Bool = false, low: Bool = false,
+                      reading: Double? = nil) -> Box? {
         // Only an answer: never the model's thinking, a log line or a secret (LiveAnswerFilter).
-        let text = LiveAnswerText.plain(LiveAnswerFilter.clean(raw))
-        guard !text.isEmpty else { return }
+        let cleaned = LiveAnswerFilter.clean(raw)
+        let text = LiveAnswerText.plain(cleaned)
+        guard !text.isEmpty else { return nil }
         recent.append((Self.key(text), Date()))
         // Three at most: a new one pushes out the oldest.
         while boxes.filter({ !$0.closing }).count >= 3, let oldest = boxes.first(where: { !$0.closing }) {
             close(oldest, byUser: false, why: "a fourth one came")
         }
-        let size = Self.boxSize(text)
-        let screen = Self.screen(containing: target.map { CGPoint(x: $0.midX, y: $0.midY) } ?? home)
+        let mouse = Self.cgPoint(NSEvent.mouseLocation)
+        let screen = Self.screen(containing: target.map { CGPoint(x: $0.midX, y: $0.midY) } ?? (nearPointer ? mouse : home))
+        // A small table is drawn as one; anything else is plain lines.
+        let table = AnswerTable.split(cleaned).flatMap { parts -> AnswerTableLayout? in
+            parts.table.fits ? AnswerTableLayout(parts, room: min(620, screen.width - 80) - 32) : nil
+        }
+        let size = table?.boxSize ?? Self.boxSize(text)
         var avoid = boxes.filter { !$0.closing }.map(\.place.box)
         if let homeArea { avoid.append(homeArea) }
-        let fallbackHome = CGPoint(x: screen.midX, y: screen.minY + 150)
-        let place = LiveAnswerPlacement.place(size: size, target: target, home: home ?? fallbackHome, screen: screen,
+        let fallbackHome = low ? CGPoint(x: screen.midX, y: screen.maxY - size.height - 24)
+            : nearPointer ? LiveAnswerPlacement.beside(mouse, size: size, screen: screen)
+            : home ?? CGPoint(x: screen.midX, y: screen.minY + 150)
+        let place = LiveAnswerPlacement.place(size: size, target: target, home: fallbackHome, screen: screen,
                                               avoid: avoid)
-        let box = Box(text: text, item: item, target: target, place: place, scrolls: size.height >= Self.maxHeight)
+        let box = Box(text: text, table: table, item: item, target: target, place: place,
+                      scrolls: size.height >= Self.maxHeight, reading: reading)
         box.onClose = { [weak self, weak box] in
             guard let self, let box else { return }
             self.close(box, byUser: true)
@@ -109,6 +181,7 @@ public final class LiveAnswers {
         DispatchQueue.main.async { box.state.shown = true }
         startTimer()
         onChange?(true)
+        return box
     }
 
     /// "Okay": every box goes.
@@ -126,6 +199,7 @@ public final class LiveAnswers {
         log?("closed (\(why.isEmpty ? (byUser ? "by you" : "its time was up") : why)): \(box.text.prefix(40))")
         box.closing = true
         box.state.shown = false
+        if box.isAnswer, !boxes.contains(where: { $0.isAnswer && !$0.closing }) { watchElsewhere(false) }
         box.panel.ignoresMouseEvents = true
         OwnWindows.set(box.panel.windowNumber, ignoresMouseEvents: true)
         if let id = box.item, mirrored.removeValue(forKey: id) != nil {
@@ -189,7 +263,7 @@ public final class LiveAnswers {
         }
     }
 
-    // MARK: The clock: typing, the time line, hiding, hover
+    // MARK: The clock: typing, hiding, hover
 
     private func startTimer() {
         guard timer == nil else { return }
@@ -215,20 +289,26 @@ public final class LiveAnswers {
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         for box in boxes where !box.closing {
             let over = box.place.box.contains(mouse)
-            // Pointing at a box keeps it: its clock stops while the pointer is on it.
-            if over && !acting { box.started += dt }
+            // Pointing at a box keeps it: its clock stops while the pointer is on it (a minute and a half at most). Only
+            // once it's typed in and the pointer has moved: Murmur may have left the pointer where the box opened.
+            if mouse != box.pointerAtStart { box.pointed = true }
+            if over && !acting && box.pointed && box.held < 90 && box.state.typed >= box.text.count {
+                box.started += dt
+                box.held += dt
+            }
+            let hovered = over && !acting && box.pointed
+            if hovered != box.state.hovered { box.state.hovered = hovered }
             let elapsed = now.timeIntervalSince(box.started)
             let count = box.text.count
             let typed = LiveAnswerTiming.typed(count, elapsed: elapsed, reduceMotion: reduce)
             if typed != box.state.typed { box.state.typed = typed }
             let left = LiveAnswerTiming.timeLeft(elapsed: elapsed, typing: box.typing, reading: box.reading)
-            if abs(left - box.state.timeLeft) > 0.004 { box.state.timeLeft = left }
             let takes = over && !acting
             if box.panel.ignoresMouseEvents == takes {
                 box.panel.ignoresMouseEvents = !takes
                 OwnWindows.set(box.panel.windowNumber, ignoresMouseEvents: !takes)
             }
-            if left <= 0 && !over { close(box, byUser: false) }
+            if left <= 0 && (!over || !box.pointed || box.held >= 90) { close(box, byUser: false) }
         }
         publishClicks()
     }
@@ -244,13 +324,13 @@ public final class LiveAnswers {
     static let width: CGFloat = 380
     static let maxHeight: CGFloat = 420
     static let font = NSFont.systemFont(ofSize: 15)
-    /// Padding 12 + 12, the header 18 + 4, the time line 10 + 2.
-    static let chrome: CGFloat = 58
+    /// Padding 12 + 12.
+    static let chrome: CGFloat = 24
 
     /// The box's full size once typed: narrower for a short answer.
     static func boxSize(_ text: String) -> CGSize {
         let one = (text as NSString).size(withAttributes: [.font: font])
-        let width = min(width, max(220, ceil(one.width) + 36))
+        let width = min(width, max(120, ceil(one.width) + 40))
         let r = (text as NSString).boundingRect(with: CGSize(width: width - 32, height: 4000),
                                                 options: [.usesLineFragmentOrigin, .usesFontLeading],
                                                 attributes: [.font: font, .paragraphStyle: Self.paragraph])
@@ -258,6 +338,15 @@ public final class LiveAnswers {
         let lines = max(1, (ceil(r.height) / font.boundingRectForFont.height).rounded())
         let height = ceil(r.height) + 5 * lines + chrome + 4
         return CGSize(width: width, height: min(maxHeight, height))
+    }
+
+    /// The height of `text` in the box's own type, `width` wide.
+    static func textHeight(_ text: String, width: CGFloat) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        let r = (text as NSString).boundingRect(with: CGSize(width: width, height: 4000),
+                                                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                attributes: [.font: font, .paragraphStyle: paragraph])
+        return ceil(r.height) + 5 * max(1, (ceil(r.height) / font.boundingRectForFont.height).rounded())
     }
 
     static let paragraph: NSParagraphStyle = {
@@ -308,13 +397,21 @@ public final class LiveAnswers {
         let typing: Double
         let reading: Double
         var onClose: (() -> Void)?
+        /// A finished task's answer (not a box the model drew while it works).
+        var isAnswer = false
+        let opened = Date()
+        let pointerAtStart = LiveAnswers.cgPoint(NSEvent.mouseLocation)
+        var pointed = false
+        /// Seconds the pointer has kept it open.
+        var held = 0.0
 
-        init(text: String, item: String?, target: CGRect?, place: LiveAnswerPlacement, scrolls: Bool) {
+        init(text: String, table: AnswerTableLayout? = nil, item: String?, target: CGRect?, place: LiveAnswerPlacement,
+             scrolls: Bool, reading: Double? = nil) {
             self.text = text
             self.item = item
             self.place = place
             typing = LiveAnswerTiming.typingTime(text.count)
-            reading = LiveAnswerTiming.readingTime(words: LiveAnswerTiming.wordCount(text))
+            self.reading = reading ?? LiveAnswerTiming.readingTime(words: LiveAnswerTiming.wordCount(text))
             // The window holds the box, its line and dot, and the glow round the target: nothing else of it takes clicks.
             var area = place.box.insetBy(dx: -28, dy: -28)
             if let dot = place.dot { area = area.union(CGRect(x: dot.x - 16, y: dot.y - 16, width: 32, height: 32)) }
@@ -325,7 +422,7 @@ public final class LiveAnswers {
             if let glow { area = area.union(glow.insetBy(dx: -14, dy: -14)) }
             area = area.integral
             func local(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x - area.minX, y: p.y - area.minY) }
-            state = AnswerBoxState(text: text, size: area.size,
+            state = AnswerBoxState(text: text, table: table, size: area.size,
                                    box: place.box.offsetBy(dx: -area.minX, dy: -area.minY),
                                    dot: place.dot.map(local), joint: place.joint.map(local),
                                    glow: glow.map { $0.offsetBy(dx: -area.minX, dy: -area.minY) }, scrolls: scrolls)
@@ -364,6 +461,7 @@ final class AnswerHostingView<V: View>: NSHostingView<V> {
 @MainActor
 final class AnswerBoxState: ObservableObject {
     let text: String
+    let table: AnswerTableLayout?
     let size: CGSize
     let box: CGRect
     let dot: CGPoint?
@@ -371,11 +469,17 @@ final class AnswerBoxState: ObservableObject {
     let glow: CGRect?
     let scrolls: Bool
     @Published var typed = 0
-    @Published var timeLeft: Double = 1
     @Published var shown = false
+    /// What it's about is still where it was: the highlight and the line to it show.
+    @Published var anchored = true
+    @Published var hovered = false
+    /// Types it into the app the user was in, when it can go there.
+    var insert: (() -> Void)?
 
-    init(text: String, size: CGSize, box: CGRect, dot: CGPoint?, joint: CGPoint?, glow: CGRect?, scrolls: Bool) {
+    init(text: String, table: AnswerTableLayout? = nil, size: CGSize, box: CGRect, dot: CGPoint?, joint: CGPoint?, glow: CGRect?,
+         scrolls: Bool) {
         self.text = text
+        self.table = table
         self.size = size
         self.box = box
         self.dot = dot
@@ -414,22 +518,6 @@ public struct LiveFrost: NSViewRepresentable {
     public func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
 }
 
-/// Murmur's starling as one coral shape, for small sizes (the box's header).
-struct LiveBirdShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        // The 100-unit grid of the app icon; the bird spans x 12…89, y 29…79.
-        let s = min(rect.width / 77, rect.height / 50)
-        let ox = rect.midX - 50.5 * s, oy = rect.midY - 54 * s
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
-        var path = Path()
-        path.move(to: p(30, 58)); path.addLine(to: p(12, 47)); path.addLine(to: p(16, 67)); path.closeSubpath()
-        path.addEllipse(in: CGRect(origin: p(24, 41), size: CGSize(width: 48 * s, height: 38 * s)))
-        path.addEllipse(in: CGRect(origin: p(53, 29), size: CGSize(width: 26 * s, height: 26 * s)))
-        path.move(to: p(78, 40.5)); path.addLine(to: p(89, 44)); path.addLine(to: p(78, 47.5)); path.closeSubpath()
-        return path
-    }
-}
-
 /// One box with its line, its dot and the glow round what it's about.
 struct AnswerBoxView: View {
     @ObservedObject var state: AnswerBoxState
@@ -439,11 +527,15 @@ struct AnswerBoxView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear
-            if let glow = state.glow { TargetGlow(rect: glow) }
-            if let dot = state.dot, let joint = state.joint {
-                Leader(from: dot, to: joint, size: state.size)
-                PulseDot(at: dot, reduceMotion: reduceMotion)
+            Group {
+                if let glow = state.glow { TargetGlow(rect: glow) }
+                if let dot = state.dot, let joint = state.joint {
+                    Leader(from: dot, to: joint, size: state.size)
+                    PulseDot(at: dot, reduceMotion: reduceMotion)
+                }
             }
+            .opacity(state.anchored ? 1 : 0)
+            .animation(.easeOut(duration: 0.2), value: state.anchored)
             AnswerCardBody(state: state, close: close)
                 .frame(width: state.box.width, alignment: .topLeading)
                 .offset(x: state.box.minX, y: state.box.minY + (state.shown ? 0 : 8))
@@ -460,8 +552,8 @@ private struct TargetGlow: View {
     let rect: CGRect
     var body: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(LiveLook.coral.opacity(0.16))
-            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(LiveLook.coralLight.opacity(0.45), lineWidth: 1))
+            .fill(LiveLook.coral.opacity(0.18))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(LiveLook.coral.opacity(0.9), lineWidth: 1.5))
             .shadow(color: LiveLook.coral.opacity(0.25), radius: 9)
             .frame(width: rect.width, height: rect.height)
             .offset(x: rect.minX, y: rect.minY)
@@ -509,16 +601,21 @@ private struct PulseDot: View {
     }
 }
 
-/// The box: "Murmur", the typed answer (the newest letters coral, a caret while it types) and the time line.
+/// The box: only the answer, typed in (the newest letters coral, a caret while it types). Copy and Insert come up in its
+/// corner while the pointer is on it.
 private struct AnswerCardBody: View {
     @ObservedObject var state: AnswerBoxState
     let close: () -> Void
 
     private var typing: Bool { state.typed < state.text.count }
 
-    private var typedText: Text {
-        let chars = Array(state.text)
-        let n = min(state.typed, chars.count)
+    private var typedText: Text { typed(state.text, state.typed) }
+
+    /// The first `count` letters of `words`, the newest of them coral, with a caret until they're all there.
+    private func typed(_ words: String, _ count: Int) -> Text {
+        let chars = Array(words)
+        let n = max(0, min(count, chars.count))
+        let typing = n < chars.count
         let freshCount = typing ? min(LiveAnswerTiming.fresh, n) : 0
         let settled = String(chars[0..<(n - freshCount)])
         let fresh = String(chars[(n - freshCount)..<n])
@@ -529,45 +626,87 @@ private struct AnswerCardBody: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                LiveBirdShape().fill(LiveLook.coralLight).frame(width: 14, height: 10)
-                Text("Murmur").font(.system(size: 11.5, weight: .medium)).foregroundColor(LiveLook.header)
-            }
-            .frame(height: 18)
-            words
-            Capsule().fill(Color.white.opacity(0.1))
-                .frame(height: 2)
-                .overlay(alignment: .leading) {
-                    GeometryReader { g in
-                        Capsule()
-                            .fill(LinearGradient(colors: [LiveLook.coral, LiveLook.peach], startPoint: .leading, endPoint: .trailing))
-                            .frame(width: g.size.width * CGFloat(state.timeLeft), height: 2)
-                    }
-                }
-                .padding(.top, 6)
-        }
+        words
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(width: state.box.width, alignment: .leading)
         .background(BoxGlass())
+        .overlay(alignment: .topTrailing) {
+            if state.hovered { actions.padding(6).transition(.opacity) }
+        }
+        .animation(.easeOut(duration: 0.12), value: state.hovered)
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .onTapGesture(perform: close)
         .contextMenu {
-            Button("Copy") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(state.text, forType: .string)
-            }
+            Button("Copy", action: copy)
+            if let insert = state.insert { Button("Insert", action: insert) }
             Button("Close", action: close)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Murmur: \(state.text)")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, close)
+        .accessibilityAction(named: "Copy", copy)
+    }
+
+    @State private var copied = false
+
+    private func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(state.text, forType: .string)
+        copied = true
+    }
+
+    private var actions: some View {
+        HStack(spacing: 2) {
+            action(copied ? "checkmark" : "doc.on.doc", "Copy", copy)
+            if let insert = state.insert { action("text.cursor", "Type it into the app you were in", insert) }
+        }
+        .padding(2)
+        .background(Capsule().fill(LiveLook.glass.opacity(0.92)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+    }
+
+    private func action(_ symbol: String, _ name: String, _ perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+                .foregroundColor(LiveLook.cream)
+                .frame(width: 24, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+    }
+
+    /// The words before the table as they're typed, then the table, then the words after it.
+    private func tabled(_ table: AnswerTableLayout) -> some View {
+        let start = table.before.count
+        let end = state.text.count - table.after.count
+        return VStack(alignment: .leading, spacing: AnswerTableLayout.gap) {
+            if !table.before.isEmpty {
+                typed(table.before, state.typed).font(.system(size: 15)).lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            AnswerTableView(layout: table)
+                .opacity(state.typed >= start ? 1 : 0)
+                .animation(.easeOut(duration: 0.35), value: state.typed >= start)
+            if !table.after.isEmpty {
+                typed(table.after, state.typed - end).font(.system(size: 15)).lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(state.typed > end ? 1 : 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var words: some View {
-        if state.scrolls {
+        if let table = state.table {
+            if state.scrolls {
+                ScrollView(.vertical) { tabled(table) }.frame(maxHeight: LiveAnswers.maxHeight - LiveAnswers.chrome)
+            } else {
+                tabled(table)
+            }
+        } else if state.scrolls {
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     typedText.font(.system(size: 15)).lineSpacing(5)
@@ -586,16 +725,108 @@ private struct AnswerCardBody: View {
     }
 }
 
-/// Frosted dark glass with a coral edge, as in the design.
+/// A small table laid out for the box: how wide each column and how high each row is, and the words around it.
+@MainActor
+struct AnswerTableLayout {
+    static let gap: CGFloat = 10
+    static let font = NSFont.systemFont(ofSize: 13)
+    static let bold = NSFont.systemFont(ofSize: 13, weight: .semibold)
+    static let side: CGFloat = 10
+    static let edge: CGFloat = 7
+
+    let table: AnswerTable
+    let before: String
+    let after: String
+    let widths: [CGFloat]
+    /// The header's height, then each row's.
+    let heights: [CGFloat]
+    let boxSize: CGSize
+
+    init(_ parts: (before: String, table: AnswerTable, after: String), room: CGFloat) {
+        table = parts.table
+        before = LiveAnswerText.plain(parts.before)
+        after = LiveAnswerText.plain(parts.after)
+        let lines = [parts.table.header] + parts.table.rows
+        // Each column as wide as its longest cell; when that's too much, the widest ones wrap.
+        var want: [CGFloat] = []
+        for column in 0..<parts.table.columns {
+            var longest: CGFloat = 0
+            for line in lines {
+                longest = max(longest, ceil((line[column].text as NSString).size(withAttributes: [.font: Self.bold]).width))
+            }
+            want.append(max(44, longest + 2 * Self.side + 2))
+        }
+        var over = want.reduce(0, +) - room
+        while over > 0.5, let widest = want.max(), widest > 60 {
+            let wide = want.indices.filter { want[$0] >= widest - 0.5 }
+            let next = max(60, want.filter { $0 < widest - 0.5 }.max() ?? 60)
+            let cut = min(widest - next, over / CGFloat(wide.count))
+            for i in wide { want[i] -= max(0.5, cut) }
+            over = want.reduce(0, +) - room
+        }
+        let columnWidths = want.map { $0.rounded(.down) }
+        widths = columnWidths
+        var rowHeights: [CGFloat] = []
+        for row in lines {
+            var tallest: CGFloat = 16
+            for (cell, width) in zip(row, columnWidths) {
+                let r = (cell.text as NSString).boundingRect(with: CGSize(width: width - 2 * Self.side, height: 2000),
+                                                             options: [.usesLineFragmentOrigin, .usesFontLeading],
+                                                             attributes: [.font: Self.bold, .paragraphStyle: LiveAnswers.paragraph])
+                tallest = max(tallest, ceil(r.height))
+            }
+            rowHeights.append(tallest + 2 * Self.edge)
+        }
+        heights = rowHeights
+        // The box: at least wide enough for the words around the table to read well.
+        let inner = max(columnWidths.reduce(0, +), before.isEmpty && after.isEmpty ? 0 : min(room, 330))
+        var height: CGFloat = rowHeights.reduce(0, +) + LiveAnswers.chrome + 4
+        for words in [before, after] where !words.isEmpty { height += LiveAnswers.textHeight(words, width: inner) + Self.gap }
+        boxSize = CGSize(width: ceil(inner) + 32, height: min(LiveAnswers.maxHeight, ceil(height)))
+    }
+}
+
+/// The table itself: the better value tinted, a row where nothing differs fainter.
+private struct AnswerTableView: View {
+    let layout: AnswerTableLayout
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            row(layout.table.header, height: layout.heights[0], head: true, faint: false)
+            ForEach(layout.table.rows.indices, id: \.self) { i in
+                Rectangle().fill(Color.white.opacity(0.10)).frame(height: 1)
+                    .padding(.bottom, -1)
+                row(layout.table.rows[i], height: layout.heights[i + 1], head: false, faint: layout.table.same(i))
+            }
+        }
+    }
+
+    private func row(_ cells: [AnswerTable.Cell], height: CGFloat, head: Bool, faint: Bool) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(cells.indices, id: \.self) { i in
+                let best = !head && i > 0 && cells[i].strong
+                Text(cells[i].text)
+                    .font(.system(size: 13, weight: head || best ? .semibold : .regular))
+                    .foregroundColor(best ? LiveLook.coralFresh : head || i == 0 ? LiveLook.header : LiveLook.cream)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, AnswerTableLayout.side)
+                    .padding(.vertical, AnswerTableLayout.edge)
+                    .frame(width: layout.widths[i], height: height, alignment: .topLeading)
+                    .background(best ? LiveLook.coral.opacity(0.16) : Color.clear)
+            }
+        }
+        .opacity(faint ? 0.5 : 1)
+    }
+}
+
+/// Plain frosted dark glass.
 private struct BoxGlass: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let edge = LinearGradient(colors: [LiveLook.coralLight.opacity(0.9), Color.white.opacity(0.14), Color.white.opacity(0.05)],
-                                  startPoint: .topLeading, endPoint: .bottomTrailing)
         ZStack {
             LiveFrost().clipShape(shape)
             shape.fill(LiveLook.glass.opacity(0.72))
-            shape.strokeBorder(edge, lineWidth: 1)
+            shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.45), radius: 22, y: 12)
     }

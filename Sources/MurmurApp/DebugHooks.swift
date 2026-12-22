@@ -83,7 +83,7 @@ enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugLive", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
             || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
     }
@@ -115,6 +115,9 @@ enum DebugHooks {
         }
         if let sentences = defaults.string(forKey: "debugWindows") {
             return windowsCheck(sentences, out: defaults.string(forKey: "debugWindowsOut") ?? "/tmp/murmur-check-windows.txt")
+        }
+        if let file = defaults.string(forKey: "debugLive") {
+            return liveTest(file: file, app)
         }
         if let file = defaults.string(forKey: "debugBrain") {
             return brainTest(file: file, live: defaults.bool(forKey: "debugBrainLive"), app)
@@ -1090,6 +1093,82 @@ enum DebugHooks {
 
 extension DebugHooks {
     /// `-debugBrain FILE`: each non-empty line (not starting with #) through the new agent brain, one after another.
+    /// `-debugLive FILE`: every line of FILE said in Live mode, in order, for real: the orb, the task ledger (a line
+    /// can follow on from the one before), the model Live uses, Murmur's agent on the screen, split tasks. No
+    /// microphone: each line is what Live would have heard. Answers and times to FILE.results.txt, "live test:" lines
+    /// in the log (scripts/live-test.sh shows them as it runs).
+    static func liveTest(file: String, _ app: AppController) {
+        let path = (file as NSString).expandingTildeInPath
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            log("live test: can't read \(file)")
+            return
+        }
+        let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        // A request's replies: the "reply: …" lines after it, said when it waits for the user (a sign-in, a code).
+        var steps: [(request: String, replies: [String])] = []
+        for line in lines {
+            if line.lowercased().hasPrefix("reply:"), !steps.isEmpty {
+                steps[steps.count - 1].replies.append(String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces))
+            } else {
+                steps.append((line, []))
+            }
+        }
+        log("live test: \(steps.count) requests; Accessibility: \(AXIsProcessTrusted()), Screen Recording: "
+            + "\(CGPreflightScreenCaptureAccess())")
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            var rows = ["Murmur Live test, \(Date())", ""]
+            let all = Date()
+            for (index, step) in steps.enumerated() {
+                log("live test: \(index + 1)/\(steps.count) \"\(step.request)\"")
+                let start = Date()
+                final class Box { var answer: String?; var done = false }
+                let box = Box()
+                Task { @MainActor in
+                    box.answer = await app.dictation.runLiveTest(step.request)
+                    box.done = true
+                }
+                var replies = step.replies
+                var waitedSince: Date?
+                while !box.done {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    guard app.dictation.isWaitingForUser else { waitedSince = nil; continue }
+                    let since = waitedSince ?? Date()
+                    waitedSince = since
+                    // A moment for the card to be seen (and for you to do your part), then the next reply.
+                    if !replies.isEmpty, Date().timeIntervalSince(since) > 4 {
+                        let reply = replies.removeFirst()
+                        log("live test: replying \"\(reply)\"")
+                        app.dictation.replyForTest(reply)
+                        waitedSince = nil
+                    } else if replies.isEmpty, Date().timeIntervalSince(since) > 180 {
+                        log("live test: nothing to reply after 3 minutes; ending the wait")
+                        app.dictation.replyForTest("I can't do that now: stop here and say what's left.")
+                        waitedSince = nil
+                    }
+                }
+                let row = "\(index + 1). \"\(step.request)\" (\(String(format: "%.1f", Date().timeIntervalSince(start))) s): "
+                    + (box.answer ?? "(no answer)")
+                log("live test: done \(row.prefix(400))")
+                rows.append(row)
+                // Time to read the answer before the next request, as you would (a minute at most).
+                var reading = 0
+                while app.dictation.answerShowing, reading < 120 {
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    reading += 1
+                }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+            }
+            app.dictation.endLiveTest()
+            rows.append("")
+            rows.append("All \(steps.count) in \(String(format: "%.1f", Date().timeIntervalSince(all))) s")
+            log("live test: finished in \(String(format: "%.1f", Date().timeIntervalSince(all))) s")
+            try? rows.joined(separator: "\n").write(toFile: path + ".results.txt", atomically: true, encoding: .utf8)
+            if UserDefaults.standard.bool(forKey: "debugQuit") { NSApp.terminate(nil) }
+        }
+    }
+
     static func brainTest(file: String, live: Bool, _ app: AppController) {
         let path = (file as NSString).expandingTildeInPath
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {

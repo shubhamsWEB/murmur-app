@@ -60,7 +60,7 @@ public struct LiveAnswerPlacement: Equatable {
     /// The gap between a target and its box (the line runs across it), and the margin kept from the screen's edges.
     public static let gap: CGFloat = 56
     public static let margin: CGFloat = 12
-    /// Where the line meets a box at the side: level with its header.
+    /// Where the line meets a box at the side: level with its first line.
     public static let jointDrop: CGFloat = 21
 
     /// Place a box of `size` beside `target` (nil: under the orb at `home`, below the boxes already there) on a screen
@@ -131,6 +131,16 @@ public struct LiveAnswerPlacement: Equatable {
         }
         if let ok = slid.first(where: fits) { return ok }
         return slid.min { overlap($0.box, t) < overlap($1.box, t) } ?? slid[0]
+    }
+
+    /// `home` for a box of `size` just off the pointer: below and right of it, or on the other side near an edge, so
+    /// it's whole on the screen and never under the pointer.
+    public static func beside(_ pointer: CGPoint, size: CGSize, screen: CGRect) -> CGPoint {
+        let area = screen.insetBy(dx: margin, dy: margin)
+        let off: CGFloat = 22
+        let left = pointer.x + off + size.width > area.maxX ? pointer.x - off - size.width : pointer.x + off
+        let top = pointer.y + off + size.height > area.maxY ? pointer.y - off - size.height : pointer.y + off
+        return CGPoint(x: left + size.width / 2, y: top)
     }
 
     static func clamp(_ r: CGRect, in area: CGRect) -> CGRect {
@@ -297,7 +307,7 @@ public enum LiveAnswerFilter {
 public enum LiveAnswerText {
     public static func plain(_ text: String) -> String {
         var lines: [String] = []
-        for block in AnswerBlock.parse(text) {
+        for block in AnswerBlock.parse(AnswerTable.written(text)) {
             switch block {
             case .heading(_, let t), .paragraph(let t): lines.append(inline(t))
             case .bullet(let t): lines.append("• " + inline(t))

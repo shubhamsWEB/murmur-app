@@ -72,9 +72,43 @@ final class SarvamLiveTests: XCTestCase {
             XCTAssertTrue(SarvamRealtime.isStop(said), said)
         }
         for said in ["How many comments are there on my recent post?", "WhatsApp kholo aur aanchal ko haan bhej do.",
-                     "open Chrome", "theek hai to tu abhi kya kar raha hai?"] {
+                     "open Chrome", "theek hai to tu abhi kya kar raha hai?",
+                     "Stop opening it in Chrome and open it in Safari.", "Wait until the page loads and then click login.",
+                     // 18 Dec: requests that start with a stop word (the video never paused).
+                     "And pause the YouTube.", "Pause the YouTube and continue.", "Pause the YouTube.", "stop the music"] {
             XCTAssertFalse(SarvamRealtime.isStop(said), said)
         }
+        XCTAssertTrue(SarvamRealtime.isStop("Hold on a second."))
+        XCTAssertTrue(SarvamRealtime.isStop("Bas karo yaar, ruk jao."))
+        // 18 Dec: a longer "stop" waited behind the task it was meant to stop.
+        XCTAssertTrue(SarvamRealtime.isStop("Stop whatever you are doing, stop all the task."))
+        XCTAssertTrue(SarvamRealtime.isStop("Cancel everything you are doing right now please"))
+    }
+
+    func testAnInterruptedTaskCarriesOnAfterTheNewOne() {
+        // 18 Dec: "pause the YouTube" while the LinkedIn stats were being read; the stats are read after the pause.
+        let first = SarvamRealtime.resume("Give me my stats of my recent post from LinkedIn.")
+        XCTAssertTrue(first.contains("\"Give me my stats of my recent post from LinkedIn.\""))
+        XCTAssertTrue(first.contains("Look at the screen first"))
+        // Put aside twice: still the task as first said, not wrapped twice.
+        XCTAssertEqual(SarvamRealtime.resume(first), first)
+        XCTAssertEqual(SarvamRealtime.original(first), "Give me my stats of my recent post from LinkedIn.")
+        XCTAssertEqual(SarvamRealtime.original("Open YouTube"), "Open YouTube")
+        // A new request while one runs waits for nothing: it's not a correction, so it goes first, then the resume.
+        XCTAssertEqual(SarvamRealtime.follow("And pause the YouTube.", sinceLast: 8,
+                                             last: "Give me my stats of my recent post from LinkedIn."), .queue)
+    }
+
+    func testACorrectionMidSentenceReplacesTheRunningTask() {
+        // 18 Dec: both waited behind the task that kept opening the portfolio in Chrome.
+        XCTAssertEqual(SarvamRealtime.follow("Open the portfolio link in Safari, not in the Chrome.", sinceLast: 56,
+                                             last: "Now open my portfolio in the. Safari."), .replace)
+        XCTAssertEqual(SarvamRealtime.follow("You are again and again opening the portfolio in the Chrome.", sinceLast: 70,
+                                             last: "Open the portfolio link in Safari, not in the Chrome."), .replace)
+        XCTAssertEqual(SarvamRealtime.follow("Stop opening it in Chrome and open it in Safari.", sinceLast: 20,
+                                             last: "open my portfolio in Safari"), .replace)
+        // A new request of its own still waits its turn.
+        XCTAssertEqual(SarvamRealtime.follow("Open notes in the second window", sinceLast: 20, last: "open my portfolio"), .queue)
     }
 }
 

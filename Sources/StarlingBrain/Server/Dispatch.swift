@@ -435,6 +435,11 @@ public final class WireSink: Executor, @unchecked Sendable {
         {
             result.openedApp = display
         }
+        if cmd.verb == "open" && s.mode == "drive", let observed = reply["observed"]?.object,
+           let browser = observed["opened_in"]?.string, STPy.isPrintable(browser), STPy.len(browser) <= 256
+        {
+            result.openedIn = browser
+        }
         return result
     }
 }

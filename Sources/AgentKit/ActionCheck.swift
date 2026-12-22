@@ -28,11 +28,13 @@ public enum ActionCheck {
         if let window {
             var queue: [(AXUIElement, Int)] = [(window, 0)]
             var seen = 0
-            while !queue.isEmpty, seen < 1200 {
+            while !queue.isEmpty, seen < 2500 {
                 let (node, depth) = queue.removeFirst()
                 seen += 1
                 hasher.combine(ScreenControl.string(node, kAXRoleAttribute) ?? "")
                 hasher.combine(ScreenControl.string(node, kAXTitleAttribute) ?? "")
+                // WhatsApp and other Catalyst apps name things only here: a new chat changes these, not the titles.
+                hasher.combine(ScreenControl.string(node, kAXDescriptionAttribute) ?? "")
                 if let value = ScreenControl.value(node, kAXValueAttribute) {
                     hasher.combine(String(describing: value).prefix(200))
                 }

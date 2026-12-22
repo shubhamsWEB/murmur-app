@@ -132,6 +132,19 @@ public enum Grounding {
         #endif
     }
 
+    /// Names everyone says and speech-to-text gets right: never a mishearing of something memory holds ("India" isn't
+    /// "India's Got Latent", "Sunday" isn't "Sound effects").
+    static let everyday: Set<String> = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
+        "april", "may", "june", "july", "august", "september", "october", "november", "december", "india", "indian",
+        "bharat", "america", "american", "china", "chinese", "japan", "japanese", "russia", "germany", "german", "france",
+        "french", "england", "english", "britain", "london", "dubai", "singapore", "australia", "canada", "pakistan",
+        "nepal", "europe", "asia", "africa", "hindi", "tamil", "telugu", "marathi", "bengali", "gujarati", "kannada",
+        "punjabi", "delhi", "mumbai", "bangalore", "bengaluru", "chennai", "kolkata", "hyderabad", "pune", "jaipur",
+        "raipur", "google", "chrome", "safari", "youtube", "amazon", "flipkart", "apple", "microsoft", "facebook",
+        "instagram", "twitter", "netflix", "spotify", "claude", "chatgpt", "diwali", "holi", "christmas",
+    ]
+
     /// The request with misheard names read as the names memory holds. `isWord`: whether a word is a real word
     /// (the Mac's dictionary by default).
     public static func ground(_ utterance: String, names: [Name], isWord: (String) -> Bool = dictionaryWord) -> Result {
@@ -218,10 +231,16 @@ public enum Grounding {
                 // ("Tanay reply" isn't a mishearing of "Tanay Kothari").
                 if said.contains(where: { $0.allSatisfy(\.isNumber) }) { continue }
                 if span.contains(where: { joined(words[$0]) }) { continue }
+                if size == 1, everyday.contains(saidKey) { continue }
                 if size > 1, said.contains(where: { known.contains(key($0)) }) { continue }
                 // A capital in the middle of a sentence is speech-to-text hearing a name ("reply from Herschel"),
                 // even when the word is also in the dictionary.
-                func heardAsName(_ index: Int) -> Bool { index > 0 && words[index].word.first?.isUppercase == true }
+                func heardAsName(_ index: Int) -> Bool {
+                    guard index > 0, words[index].word.first?.isUppercase == true else { return false }
+                    // The first word of the next sentence has its capital anyway ("… to buy. Which one …").
+                    let between = text[words[index - 1].range.upperBound..<words[index].range.lowerBound]
+                    return !between.contains(where: { ".?!\n।".contains($0) })
+                }
                 // A word on its own that's a real word may have been meant ("diaper").
                 if size == 1, isRealWord(said[0].lowercased()), !heardAsName(start) { continue }
                 let realWords = span.filter { index in
@@ -233,7 +252,10 @@ public enum Grounding {
                 for candidate in candidates where abs(candidate.words - size) <= 1 {
                     // By spelling, or by sound when a word in it isn't one ("Herschel" / "Harshal", "Thanai" / "Tanay").
                     var score = likeness(saidKey, candidate.key)
-                    if realWords < size { score = max(score, 0.97 * soundLikeness(saidSound, candidate.sound)) }
+                    // Two consonants alone say little when the names aren't even as many words ("Priya", "PARA AI").
+                    if realWords < size, candidate.words == size || saidSound.count >= 3 {
+                        score = max(score, 0.97 * soundLikeness(saidSound, candidate.sound))
+                    }
                     // Real words throughout need a closer sound-alike than a run with a stray word in it.
                     let needed = realWords == size ? 0.86 : 0.78
                     guard score >= needed else { continue }

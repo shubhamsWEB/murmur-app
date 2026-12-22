@@ -280,7 +280,10 @@ public enum WindowLayout {
         ids += "return out\nend tell"
         if case .success(let text) = script(ids) {
             let list = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            if list.count == wanted { lastTiled = Tiled(app: name, ids: list, columns: grid(wanted).columns) }
+            if list.count == wanted {
+                lastTiled = Tiled(app: name, ids: list, columns: grid(wanted).columns)
+                lastFrames = targets
+            }
         }
         let shape = shapeName(wanted)
         if report.ok {
@@ -302,6 +305,41 @@ public enum WindowLayout {
         public var columns: Int
     }
     @MainActor public static var lastTiled: Tiled?
+    /// Where those windows were put (global points, top-left origin), in the same order.
+    @MainActor static var lastFrames: [CGRect] = []
+
+    /// "https://a… | https://b…": the addresses, as they are (capitals matter in some).
+    static func addresses(_ text: String) -> [URL] {
+        text.split(whereSeparator: { $0.isWhitespace || $0 == "|" || $0 == "," }).compactMap { part in
+            let s = String(part)
+            guard s.lowercased().hasPrefix("http://") || s.lowercased().hasPrefix("https://"),
+                  !s.contains("\""), !s.contains("\\"), let url = URL(string: s), url.host != nil else { return nil }
+            return url
+        }
+    }
+
+    /// Each page in a new window of `browser`, tiled on one screen; the user's own windows stay as they are.
+    @MainActor
+    static func openSideBySide(_ pages: [URL], browser: String) async -> String {
+        let before = lastTiled?.ids
+        let arranged = await arrange("\(pages.count) \(browser)")
+        guard let tiled = lastTiled, tiled.ids != before, tiled.ids.count == pages.count else {
+            return "Couldn't put new \(browser) windows side by side (\(arranged)). Open the pages one at a time with open_url."
+        }
+        let tab = tiled.app == "Safari" ? "current tab" : "active tab"
+        var lines = ["tell application \"\(tiled.app)\""]
+        for (id, page) in zip(tiled.ids, pages) {
+            lines.append("set URL of \(tab) of (first window whose id is \(id)) to \"\(page.absoluteString)\"")
+        }
+        lines.append("activate")
+        lines.append("end tell")
+        if case .failure(let problem) = script(lines.joined(separator: "\n")) {
+            return "Put \(pages.count) windows side by side, but the pages didn't open: \(problem.text)"
+        }
+        try? await Task.sleep(nanoseconds: 1_800_000_000)
+        return "Opened side by side, left to right: " + pages.enumerated().map { "\($0.offset + 1) \($0.element.host ?? "")" }
+            .joined(separator: ", ") + ". look with whole_screen sees them all; highlight takes \"1: words\", \"2: words\"."
+    }
 
     static let ordinals: [String: Int] = [
         "first": 1, "1st": 1, "one": 1, "1": 1, "second": 2, "2nd": 2, "two": 2, "2": 2, "third": 3, "3rd": 3,

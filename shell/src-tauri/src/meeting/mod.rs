@@ -420,9 +420,9 @@ impl Meeting {
         let assistant = self.app.state::<Arc<Assistant>>();
         let chosen = self.settings().meeting_ai;
         let config = assistant.choices().ai;
-        // Meetings stay on this PC: never Murmur Cloud, even when commands use it.
+        // Meetings may use Murmur Cloud when it's chosen and you're signed in; otherwise the model on this PC.
         let provider = if chosen.trim().is_empty() { config.provider } else { Provider::from_name(&chosen) };
-        if !provider.allowed_for_private_work() {
+        if provider == Provider::Cloud && !Provider::Cloud.has_key() {
             return ai::local(&config);
         }
         if chosen.trim().is_empty() { assistant.router() } else { ai::for_provider(provider, &config) }
@@ -1581,12 +1581,7 @@ impl Meeting {
         let settings = self.settings();
         let ai_name = self.ai_name();
         let commands = self.app.state::<Arc<Assistant>>().router();
-        // Commands on Murmur Cloud: meetings use the model on this PC instead (`router`), and say so.
-        let commands_ai = if matches!(commands, ai::Router::Cloud { .. }) {
-            "the model on this PC, as meetings don't use Murmur Cloud".to_string()
-        } else {
-            commands.display(true)
-        };
+        let commands_ai = commands.display(true);
         let state = self.state.lock().unwrap();
         json!({
             "running": state.running,
@@ -1619,7 +1614,7 @@ impl Meeting {
             "commandsAi": commands_ai,
             "speech": settings.meeting_speech,
             "speechNow": state.speech,
-            "keys": {"anthropic": Provider::Anthropic.has_key(), "openai": Provider::OpenAI.has_key(), "sarvam": Provider::Sarvam.has_key()},
+            "keys": {"anthropic": Provider::Anthropic.has_key(), "openai": Provider::OpenAI.has_key(), "sarvam": Provider::Sarvam.has_key(), "cloud": Provider::Cloud.has_key()},
             "layout": if settings.meeting_layout == "strip" { "strip" } else { "card" },
             "opacity": settings.meeting_opacity.filter(|o| (0.35..=1.0).contains(o)).unwrap_or(1.0),
             "solidOnHover": !settings.meeting_solid_on_hover_off,

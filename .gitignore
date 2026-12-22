@@ -31,3 +31,6 @@ dist/
 
 # The product website lives in its own repo (murmur-web)
 website/
+
+# The Live test's answers (scripts/live-test.sh): yours, from your own screen
+scripts/*.results.txt

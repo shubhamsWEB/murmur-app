@@ -27,13 +27,15 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
         "press_keys", "wait", "run_command", "reply", "plan", "note", "done", "more_tools",
         // A picture of what's on screen as a file, and a file put into a post, message or form: one step each.
         "screenshot", "attach_file",
+        // Marks what matters on the screen.
+        "highlight",
         // The helpers for hard reasoning, when the user turned them on: a small model's way out of its depth.
         "ask_claude", "ask_codex",
     ]
 
     public var tools: Set<String> {
         switch self {
-        case .apps: return ["quit_app", "hide_app", "arrange_windows", "open_in_window", "find_apps", "list_running_apps", "open_folder", "open_settings"]
+        case .apps: return ["quit_app", "hide_app", "arrange_windows", "open_in_window", "open_side_by_side", "find_apps", "list_running_apps", "open_folder", "open_settings"]
         case .system:
             return ["set_volume", "change_volume", "mute", "brightness", "set_brightness", "lock_screen", "media_control",
                     "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut"]

@@ -38,6 +38,8 @@ public final class ExecResult: @unchecked Sendable {
     public var injected: Bool
     public var error: String?
     public var openedApp: String?
+    /// The browser a link opened in (drive), so the brain can see a link went somewhere it didn't want.
+    public var openedIn: String?
 
     public init(_ command: Command, events: [OSEvent] = [], postedT: Double? = nil, postedClientT: Double? = nil,
                 injected: Bool = false, error: String? = nil, openedApp: String? = nil)

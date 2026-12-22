@@ -155,6 +155,29 @@ public enum MeetingLanguage {
         #endif
     }
 
+    /// Whether a line can be English, however short: false for one that's plainly another language, or no language at
+    /// all (what an English-only model writes when it's given Hindi).
+    public static func maybeEnglish(_ text: String) -> Bool {
+        guard script(text) == .latin else { return script(text) == nil }
+        #if canImport(NaturalLanguage)
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return (recognizer.languageHypotheses(withMaximum: 4)[.english] ?? 0) >= 0.3
+        #else
+        return true
+        #endif
+    }
+
+    /// Whether a line of a side that speaks `settled` was probably misheard as some other language: Latin letters that
+    /// aren't English, from someone speaking Hindi ("Deck naar tick betrachtet toe"). `others`: what else is spoken on
+    /// this call.
+    public static func strayed(_ text: String, settled: String, others: [String] = []) -> Bool {
+        let settled = base(settled)
+        guard sarvamLanguages.contains(settled), settled != "en", script(text) == .latin else { return false }
+        if let found = detect(text), others.map(base).contains(found) { return false }
+        return !maybeEnglish(text)
+    }
+
     // MARK: A side's language
 
     /// Settles and switches a side's language from its lines' languages, one line at a time.

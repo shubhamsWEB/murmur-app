@@ -182,6 +182,46 @@ struct SettingsSection<Content: View>: View {
     }
 }
 
+/// A settings group that starts closed: the page shows its title and one line, and opens when you need it.
+struct CollapsibleSettingsSection<Content: View>: View {
+    let title: String
+    var summary: String?
+    @State private var open = false
+    @ViewBuilder var content: Content
+
+    init(_ title: String, summary: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.summary = summary
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { open.toggle() } } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.ink2).frame(width: 10)
+                    SectionLabel(title)
+                    if let summary, !open {
+                        Text(summary).font(.system(size: 12)).foregroundStyle(Theme.ink2).lineLimit(1)
+                    }
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(open ? "expanded" : "collapsed")
+            if open {
+                VStack(alignment: .leading, spacing: 0) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).fill(Theme.card))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).strokeBorder(Theme.line))
+            }
+        }
+    }
+}
+
 /// One setting: what it is and what it does on the left, its control on the right.
 struct SettingRow<Control: View>: View {
     let title: String

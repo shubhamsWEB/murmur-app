@@ -47,6 +47,30 @@ final class MeetingTests: XCTestCase {
         XCTAssertNil(segmenter.flush())
     }
 
+    /// A call app has macOS turn the microphone down: a soft voice is still speech there, a quiet room still isn't.
+    func testAQuietMicrophoneIsHeard() {
+        let voice = hiss(1, level: 0.0002) + tone(2, level: 0.0035) + hiss(1.2, level: 0.0002)
+        var call = MeetingSegmenter(rate: rate)
+        XCTAssertTrue(call.add(voice).isEmpty)
+        var mic = MeetingSegmenter(rate: rate, floor: MeetingSegmenter.microphoneFloor)
+        XCTAssertEqual(mic.add(voice).count, 1)
+        var room = MeetingSegmenter(rate: rate, floor: MeetingSegmenter.microphoneFloor)
+        XCTAssertTrue(room.add(hiss(5, level: 0.001)).isEmpty)
+    }
+
+    /// Numbers heard twice are an echo, however each side cut them.
+    func testNumbersAreComparedDigitByDigit() {
+        XCTAssertTrue(MeetingText.isEcho("6779", of: "67 79"))
+        XCTAssertFalse(MeetingText.isEcho("6779", of: "9081"))
+    }
+
+    func testALineHeardAsAnotherLanguage() {
+        XCTAssertTrue(MeetingLanguage.strayed("Deck naar tick betrachtet toe.", settled: "hi"))
+        XCTAssertFalse(MeetingLanguage.strayed("Can you send me the report today?", settled: "hi"))
+        XCTAssertFalse(MeetingLanguage.strayed("मुझे report भेज दो", settled: "hi"))
+        XCTAssertFalse(MeetingLanguage.strayed("Können wir morgen telefonieren?", settled: "en"))
+    }
+
     func testQuestions() {
         for asked in ["Can you walk me through the design?", "what is your experience with react",
                       "Tell me about a time you disagreed with your manager", "How did that go",
@@ -77,6 +101,8 @@ final class MeetingTests: XCTestCase {
     }
 
     func testNoiseWordsAreDropped() {
+        XCTAssertTrue(MeetingText.isWorthKeeping("797"), "a number is worth keeping though it has no letters")
+        XCTAssertTrue(MeetingText.isSubstantive("6779"))
         XCTAssertFalse(MeetingText.isWorthKeeping("Thank you."))
         XCTAssertFalse(MeetingText.isWorthKeeping("."))
         XCTAssertTrue(MeetingText.isWorthKeeping("Thank you for joining."))

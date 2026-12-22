@@ -641,36 +641,45 @@ impl Assistant {
     /// the pill, its answer in the answer card, Murmur's memory (what you told it) going with it.
     /// `MURMUR_NEW_BRAIN_DRY_RUN=1`: plan and gate every step, post no input.
     fn run_on_new_brain(&self, text: &str, choices: &Choices, me: u64, run: RunId, log: &(dyn Fn(&str) + Sync)) {
-        // The brain plans from screenshots, and Murmur Cloud never gets screen pictures: with Murmur Cloud chosen for
-        // commands it uses the model on this PC, as meetings and memory do.
-        let model = match ai::current(&choices.ai) {
+        // Murmur Cloud never gets screen pictures: the brain on Sarvam's text model reads the screen's element list as
+        // text, never a screenshot, and never Murmur's memory. With Murmur Cloud chosen for commands (or Murmur Agent,
+        // which the brain can't drive, and no Ollama) and a sign-in, it runs there, so a fresh install works at once.
+        let chosen = match ai::current(&choices.ai) {
             ai::Router::Cloud { .. } => ai::local(&choices.ai),
             chosen => chosen,
         };
+        let signed_in = ai::cloud::signed_in();
+        let via_cloud = signed_in && matches!(chosen, ai::Router::BuiltIn);
+        let model = if via_cloud { ai::Router::Cloud { model: ai::DEFAULT_SARVAM_MODEL.into() } } else { chosen };
         let spec = match &model {
             ai::Router::Ollama { model } => format!("ollama:{model}"),
             ai::Router::Anthropic { model, .. } => format!("anthropic:{model}"),
             ai::Router::OpenAI { model } => format!("openai:{model}"),
-            ai::Router::Sarvam { model } => format!("sarvam:{model}"),
-            ai::Router::Cloud { .. } | ai::Router::BuiltIn => {
+            ai::Router::Sarvam { model } | ai::Router::Cloud { model } => format!("sarvam:{model}"),
+            ai::Router::BuiltIn => {
                 // Murmur Agent talks to Murmur's engine over its own pipe, not a chat API the brain can call.
                 crate::dictation::pill_hide(&self.app);
-                answer::show(&self.app, "The new agent brain can't use Murmur Agent yet. Choose an Ollama model, \
-                                         Claude, OpenAI or Sarvam for commands, or turn the new agent brain off.");
+                answer::show(&self.app, "Commands need a model: sign in to Murmur Cloud (free) in Murmur's settings, or \
+                                         choose Claude, OpenAI, Sarvam or an Ollama model for commands.");
                 return;
             }
         };
         let brain = crate::screen_agent::BrainModel {
             spec,
-            sarvam_base: ai::SARVAM.trim_end_matches("/chat/completions").to_string(),
+            sarvam_base: if via_cloud {
+                ai::cloud::chat_url().trim_end_matches("/chat/completions").to_string()
+            } else {
+                ai::SARVAM.trim_end_matches("/chat/completions").to_string()
+            },
         };
-        let keys: crate::screen_agent::KeyLookup = std::sync::Arc::new(|vendor: &str| match vendor {
+        let keys: crate::screen_agent::KeyLookup = std::sync::Arc::new(move |vendor: &str| match vendor {
+            "sarvam" if via_cloud => ai::cloud::token(),
             "anthropic" | "openai" | "sarvam" => ai::keys::get(vendor).filter(|k| !k.trim().is_empty()),
             _ => None,
         });
-        // Never Murmur Cloud here (above), so memory may go with the request.
         let facts: Vec<String> = self.memory.facts().iter().map(|f| format!("- {}: {}", f.subject, f.text)).collect();
-        let memory = (!facts.is_empty()).then(|| facts.join("\n"));
+        // Memory never goes to Murmur Cloud.
+        let memory = (!facts.is_empty() && !via_cloud).then(|| facts.join("\n"));
         let dry_run = std::env::var_os("MURMUR_NEW_BRAIN_DRY_RUN").is_some_and(|v| v == "1");
         log(&format!("command: on the new agent brain ({}{})", brain.spec, if dry_run { ", dry run" } else { "" }));
         let app = self.app.clone();
@@ -690,7 +699,7 @@ impl Assistant {
                 let lines = delegated.clone();
                 std::sync::Arc::new(move |request: &str, should_stop: &dyn Fn() -> bool| {
                     let log = |line: &str| lines.lock().unwrap().push(line.to_string());
-                    this.run_for_brain(request, me, should_stop, &log)
+                    this.run_for_brain(request, me, via_cloud, should_stop, &log)
                 }) as crate::screen_agent::MurmurDelegate
             });
         // The safety gate's questions, `murmur` lines included: the same Yes / Cancel dialog agent.rs asks with. It
@@ -720,7 +729,8 @@ impl Assistant {
     /// `murmur "<request>"` from the new agent brain: agent.rs carries the request out with the commands' AI and all its
     /// tools (and its own confirmations), as the command `me`: Esc and Stop Command end it, and so does the brain's own
     /// stop (`should_stop`: its kill switch, a takeover). Its answer goes back to the brain, not to the answer card.
-    fn run_for_brain(&self, request: &str, me: u64, should_stop: &dyn Fn() -> bool, log: &(dyn Fn(&str) + Sync))
+    fn run_for_brain(&self, request: &str, me: u64, via_cloud: bool, should_stop: &dyn Fn() -> bool,
+                     log: &(dyn Fn(&str) + Sync))
         -> Result<String, String> {
         let choices = self.choices();
         // Never Murmur Cloud: the request was written by an agent that looked at the screen, and agent.rs would add
@@ -746,6 +756,8 @@ impl Assistant {
         let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
         // The request comes from an agent that read the screen: what could carry it off the PC asks first.
         agent.set_screen_text(true);
+        // The brain on Murmur Cloud gets the answer: nothing from memory or the files' names goes into it.
+        agent.set_answers_cloud(via_cloud);
         agent.run(request, &context);
         if agent.was_stopped() {
             return Err("stopped by the user".into());

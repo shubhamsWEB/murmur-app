@@ -198,9 +198,9 @@ public final class MacLiveAgent {
             let verb = cmd.line.split(separator: " ").first.map(String.init) ?? ""
             host.log("live: ran \(cmd.line.prefix(120)) → \(outcome.ok ? "ok" : (outcome.error ?? "failed"))")
             if ["note", "say", "done", "task", "wait"].contains(verb) { return }
-            let shown = cmd.line.count > 60 ? cmd.line.prefix(57) + "..." : cmd.line
-            host.live?(.working, LiveMode.describe(cmd.line))
-            if outcome.ok { host.status(shown + "…") } else { host.problem("Didn't work: \(shown) (\(outcome.error ?? "failed"))") }
+            let shown = LiveMode.describe(cmd.line)
+            host.live?(.working, shown)
+            if outcome.ok { host.status(shown + "…") } else { host.problem(LiveMode.failed(cmd.line)) }
         }
         e.error = { [weak self] err in
             host.log("live: error \(err.code): \(err.message)")

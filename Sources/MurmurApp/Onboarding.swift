@@ -443,7 +443,7 @@ private struct StepArt: View {
     private var caption: String {
         switch step {
         case .welcome: "Talk anywhere. Find anything. Get it done."
-        case .cloud: "Optional. Dictation and commands through Murmur Cloud; your files, memory and meetings stay on this Mac."
+        case .cloud: "Optional. Dictation and commands through Murmur Cloud; your files and memory stay on this Mac. Meeting notes can use it too."
         case .voice: "This is what you'll see at the bottom of the screen while Murmur listens."
         case .folders: "Describe a file the way you remember it. Murmur reads photos, PDFs, documents and recordings."
         case .code: "Search your code by what it does, not just by name."
@@ -600,7 +600,7 @@ private struct WelcomeStep: View {
                            + "about 600 MB. Commands use a model on this Mac or your own key.")
                 choice(.cloud, title: "Murmur Cloud", tag: "Optional · free · needs an email",
                        detail: "No speech download: dictation and commands go to Sarvam in India through Murmur "
-                           + "Cloud, free each month. Your files, memory and meetings stay on this Mac.")
+                           + "Cloud, free each month. Your files and memory stay on this Mac. Meeting notes can use it too.")
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 10)

@@ -7,7 +7,7 @@
 //   POST /auth/verify  {email, code, device, machine}  → {token, ...the allowance}
 //
 // `machine` is the app's signature of the computer (auth.js machineOf): the allowance is per account and per computer,
-// so a second email on the same computer shares what's left instead of bringing a new ₹150.
+// so a second email on the same computer shares what's left instead of bringing a new ₹600.
 //   GET  /me                                    → the allowance: used, left, when it renews
 //   POST /auth/signout                          → this device signed out (its token stops working)
 //   POST /account/delete                        → the account, its devices and its usage deleted
@@ -21,6 +21,7 @@
 import { bridge, chatPaise, chatReserve, day, LiveMeter, liveParams, month, nextMonthStart, rates, usageInStream, wavInfo } from "./meter.js";
 import { codeHash, isThrowaway, isWebmail, machineOf, makeToken, normalEmail, randomId, readToken, sameText, sha256, sixDigits } from "./auth.js";
 import { signInEmail } from "./email.js";
+import { catalogue, CHOSEN_HEADER, modelFor, modelRates, reasoningFor, THINKING_ROOM } from "./models.js";
 
 // No reply is cached anywhere on the way (tokens, emails and allowances are per person).
 const json = (body, status = 200, headers = {}) =>
@@ -32,14 +33,13 @@ const fail = (status, code, message) => json({ error: { code, message } }, statu
 
 const num = (env, key, fallback) => (env[key] !== undefined && env[key] !== "" ? Number(env[key]) : fallback);
 const settings = (env) => ({
-  allowance: num(env, "ALLOWANCE_PAISE", 15000), // ₹150 an account a month
+  allowance: num(env, "ALLOWANCE_PAISE", 60000), // ₹600 an account a month
   dailyCap: num(env, "DAILY_CAP_PAISE", 300000), // ₹3,000 a day, everyone together
   maxDevices: num(env, "MAX_DEVICES", 3),
   accountsPerDevice: num(env, "ACCOUNTS_PER_DEVICE_A_MONTH", 2),
   accountsPerMachine: num(env, "ACCOUNTS_PER_MACHINE_A_MONTH", 2),
   // "1": an app that doesn't send its computer's signature (older than 1.10.1) can't sign in.
   requireMachine: env.REQUIRE_MACHINE === "1",
-  models: String(env.ALLOWED_MODELS || "sarvam-105b,sarvam-105b-conversations").split(",").map((m) => m.trim()),
   maxTokens: num(env, "MAX_OUTPUT_TOKENS", 4096),
   base: String(env.SARVAM_BASE || "https://api.sarvam.ai").replace(/\/$/, ""),
   liveSessions: num(env, "LIVE_SESSIONS", 2),
@@ -55,6 +55,8 @@ export default {
     try {
       if (request.method === "OPTIONS") return new Response(null, { status: 204 });
       if (path === "/" && request.method === "GET") return json({ name: "Murmur Cloud", ok: true });
+      // The chat models the apps can offer (no sign-in needed: it's the same for everyone).
+      if (path === "/models" && request.method === "GET") return json(catalogue());
       if (path === "/auth/start" && request.method === "POST") return await start(request, env);
       if (path === "/auth/verify" && request.method === "POST") return await verify(request, env);
       if (path === "/me" && request.method === "GET") return await me(request, env);
@@ -474,16 +476,23 @@ async function pass(request, env, ctx, endpoint) {
     if (!Array.isArray(given.messages)) return fail(400, "bad_request", "No messages were sent.");
     const sent = {};
     for (const key of CHAT_FIELDS) if (given[key] !== undefined) sent[key] = given[key];
-    // Only the models the allowance was priced for; the reply's length capped (whichever name it was asked under).
-    if (!s.models.includes(sent.model)) sent.model = s.models[0];
+    // Only the models the allowance was priced for (models.js), each charged at its own price; the reply's length
+    // capped (whichever name it was asked under), with room added for a model that always thinks.
+    const model = modelFor(sent.model, request.headers.get(CHOSEN_HEADER) === "chosen");
+    sent.model = model.id;
+    const effort = reasoningFor(model, sent.reasoning_effort);
+    if (effort === undefined) delete sent.reasoning_effort;
+    else sent.reasoning_effort = effort;
     const asked = Number(given.max_tokens ?? given.max_completion_tokens);
-    sent.max_tokens = asked > 0 && asked <= s.maxTokens ? Math.floor(asked) : s.maxTokens;
+    const wanted = asked > 0 ? Math.floor(asked) + (model.reasoning.thinks ? THINKING_ROOM : 0) : s.maxTokens;
+    sent.max_tokens = Math.min(wanted, s.maxTokens);
     if (sent.stream) sent.stream_options = { include_usage: true };
     else delete sent.stream_options;
     if (JSON.stringify(sent.messages).length + JSON.stringify(sent.tools || []).length > s.maxChatChars) {
       return fail(413, "too_long", "That request is too long to send in one piece.");
     }
-    const held = chatReserve(sent, r);
+    const mr = modelRates(model, r);
+    const held = chatReserve(sent, mr);
     const refused = await reserve(env, who, held);
     if (refused) return refused;
     let response;
@@ -503,7 +512,7 @@ async function pass(request, env, ctx, endpoint) {
       const text = await response.text();
       let usage = null;
       try { usage = JSON.parse(text).usage; } catch { /* the held amount stands */ }
-      ctx.waitUntil(settle(env, who, held, usage ? chatPaise(usage, r) : held));
+      ctx.waitUntil(settle(env, who, held, usage ? chatPaise(usage, mr) : held));
       return relay(response, text);
     }
     // Streamed: passed on as it comes, its usage (the last chunk) read on the way and settled at the end. A stream
@@ -516,7 +525,7 @@ async function pass(request, env, ctx, endpoint) {
       if (done) return;
       done = true;
       const usage = usageInStream(seen);
-      ctx.waitUntil(settle(env, who, held, usage ? chatPaise(usage, r) : held));
+      ctx.waitUntil(settle(env, who, held, usage ? chatPaise(usage, mr) : held));
     };
     const stream = new ReadableStream({
       async pull(controller) {
@@ -587,7 +596,8 @@ async function live(request, env, ctx, url) {
   // Charged every 30 s of audio; after each, the account and today's total are looked at again, so other requests
   // (or another Live window) spending the allowance meanwhile end this one too.
   const handle = bridge(here, sarvam, meter, {
-    charge: (seconds) => ctx.waitUntil(charge(env, who, seconds * r.speechPerSecond, seconds).then(async () => {
+    // Each charge also keeps the session's place: one that dropped without saying so frees it within minutes.
+    charge: (seconds) => ctx.waitUntil(liveAlive(env, who, session.id).then(() => charge(env, who, seconds * r.speechPerSecond, seconds)).then(async () => {
       if (await spentOut(env, who)) handle.stop("allowance_used", "Your free Murmur Cloud allowance for this month is used up. Live mode stops here.");
     })),
     onEnd: () => ctx.waitUntil(liveEnd(env, who, session.id)),
@@ -596,19 +606,27 @@ async function live(request, env, ctx, url) {
 }
 
 // At most LIVE_SESSIONS Live sessions an account at once (each listens on its own; more would spend the allowance
-// several times over before the meters noticed). A session's place is held 32 minutes at most, so one that ended
-// without saying so frees itself.
+// several times over before the meters noticed). A session's place is held 3 minutes, and every 30 s of audio holds it
+// 3 minutes more (liveAlive): one that ended without saying so (the Mac slept, the app quit, the network dropped) frees
+// its place within minutes, instead of refusing the next start for half an hour (22 Dec).
 export async function liveStart(env, who, now = Date.now()) {
   const s = settings(env);
   const id = randomId();
   await env.DB.prepare("DELETE FROM live WHERE account = ?1 AND until < ?2").bind(who.account, now).run();
   const placed = await env.DB.prepare(
     "INSERT INTO live (account, id, until) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM live WHERE account = ?1) < ?4 RETURNING id",
-  ).bind(who.account, id, now + 32 * 60e3, s.liveSessions).first();
+  ).bind(who.account, id, now + LIVE_HOLD, s.liveSessions).first();
   if (!placed) {
-    return { refused: fail(429, "live_already_on", "Live mode is already on for this account in another window. Stop it there first.") };
+    // 409, not 429: the app tells this apart from "started too many times this hour".
+    return { refused: fail(409, "live_already_on", "Live mode is already on for this account in another window. Stop it there first, or wait a minute.") };
   }
   return { id };
+}
+
+const LIVE_HOLD = 3 * 60e3;
+
+export async function liveAlive(env, who, id, now = Date.now()) {
+  await env.DB.prepare("UPDATE live SET until = ?3 WHERE account = ?1 AND id = ?2").bind(who.account, id, now + LIVE_HOLD).run();
 }
 
 export async function liveEnd(env, who, id) {

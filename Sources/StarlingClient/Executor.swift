@@ -605,6 +605,16 @@ public final class Executor {
     public var targetBrowser: () -> URL? = { nil }
     public var defaultHandler: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) }
 
+    /// The browser in front, if the app in front is one. When driving, a link opens there rather than in the default
+    /// browser (18 Dec: `open "Safari"` then `open "https://…"` opened the page in Chrome, the default, two dozen
+    /// times, because the brain saw only "ok" and Safari still empty). Replaceable in tests.
+    public var frontmostBrowser: () -> URL? = {
+        guard let app = NSWorkspace.shared.frontmostApplication, let bundle = app.bundleURL?.standardizedFileURL,
+              let probe = URL(string: "https://example.com") else { return nil }
+        let browsers = NSWorkspace.shared.urlsForApplications(toOpen: probe).map(\.standardizedFileURL)
+        return browsers.contains(bundle) ? bundle : nil
+    }
+
     /// With a target app, `open` may only bring that app forward.
     func isTargetApp(_ path: String) -> Bool {
         guard let t = targetApp?.lowercased() else { return true }
@@ -631,6 +641,8 @@ public final class Executor {
                         return fail("off_target_app")
                     }
                     browser = app
+                } else if mode == .drive, url.scheme?.lowercased() != "mailto" {
+                    browser = frontmostBrowser()
                 }
                 target = .link(url: url, browser: browser)
             } else {
@@ -674,6 +686,12 @@ public final class Executor {
             }
         }
         var observed = ["open": kind]
+        // Which browser the link went to, so a task that wanted another one can see it didn't.
+        if mode == .drive, case .link(let url, let browser) = target, kind == "url",
+           let app = browser ?? defaultHandler(url) {
+            observed["opened_in"] = FileManager.default.displayName(atPath: app.path)
+                .replacingOccurrences(of: ".app", with: "")
+        }
         if mode == .drive, case .app(let path) = target, let pid = runningPID(path),
            let app = NSRunningApplication(processIdentifier: pid), app.bundleURL?.path == path {
             observed["opened_app"] = app.localizedName

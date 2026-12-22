@@ -1,7 +1,7 @@
 # Murmur Cloud
 
 Murmur's optional free plan, paid for with the credits from the Sarvam Startup Program. Someone who signs in with
-their email gets dictation (Sarvam's speech-to-text) and commands (Sarvam 105B) through this Worker, up to ₹150 of
+their email gets dictation (Sarvam's speech-to-text) and commands (Sarvam 105B) through this Worker, up to ₹600 of
 Sarvam usage a month, with no model to download and no key of their own.
 
 Murmur works without it: everything on this computer, with no sign-in, stays the default in the Mac and Windows apps.
@@ -14,8 +14,8 @@ Murmur works without it: everything on this computer, with no sign-in, stays the
   usage counts in paise, and each computer's signature: a one-way hash the app makes of a Murmur-only prefix and the
   computer's own id (the Mac's hardware UUID, Windows' MachineGuid). The id itself never leaves the computer, and
   the hash can't be turned back into it or matched with any other app's. Nothing anyone said or wrote.
-- The apps never send files, the search index, memory or meetings to it. Meeting notes and the memory reader can't
-  pick Murmur Cloud at all (`RouterChoice.forPrivateWork` on the Mac, `Provider::allowed_for_private_work` on
+- The apps never send files, the search index or memory to it. The memory reader can't
+  pick Murmur Cloud at all; meeting notes can (when commands use it, or when chosen), on the default fast model (`RouterChoice.forPrivateWork` on the Mac, `Provider::allowed_for_private_work` on
   Windows), and a command on Murmur Cloud gets no memory, profile or learned rules (and self-improvement doesn't
   run on it). When a command searches files, the matches are shown in Murmur's own window instead of being sent to
   the model.
@@ -26,17 +26,32 @@ Set in `wrangler.toml` under `[vars]`:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `ALLOWANCE_PAISE` | `15000` | ₹150 per account per month (renews on the 1st, India time) |
+| `ALLOWANCE_PAISE` | `60000` | ₹600 per account per month (renews on the 1st, India time) |
 | `DAILY_CAP_PAISE` | `300000` | ₹3,000 a day for everyone together, so the credits can't drain in a day |
 | `MAX_DEVICES` | `3` | Devices per account |
 | `ACCOUNTS_PER_DEVICE_A_MONTH` | `2` | New accounts one device (install) can sign in to in a month |
 | `ACCOUNTS_PER_MACHINE_A_MONTH` | `2` | Accounts one computer can sign in to in a month, whatever its installs |
 | `REQUIRE_MACHINE` | unset | `"1"`: apps too old to send their computer's signature (before 1.10.1) can't sign in |
-| `ALLOWED_MODELS` | `sarvam-105b,…` | The only chat models it passes on |
 | `MAX_OUTPUT_TOKENS` | `4096` | The largest reply a command can ask for |
 | `MAX_CHAT_CHARS` | `400000` | The longest command request (messages and tools) passed on |
 | `LIVE_SESSIONS` | `2` | Live sessions one account may have open at once |
 | `ACCOUNTS_PER_DOMAIN_A_DAY` | `5` | New accounts a day on one email domain that isn't a big mail service |
+
+## Models
+
+Commands go to one of the chat models in [`src/models.js`](src/models.js), each charged at its own Token Factory
+price. `GET /models` lists them for the apps (no sign-in needed), default first:
+
+| Model | ₹ per 1M tokens in / cached / out | Note |
+| --- | --- | --- |
+| `glm5.3-flash` (default) | 13.5 / 2.5 / 45 | Always thinks; asked for the least ("low"), with 1,024 tokens of room added for it |
+| `gemma4` | 35 / 10 / 90 | Takes no reasoning setting, so none is sent |
+| `deepseekv4.1-flash-1214` | 14 / 0.25 / 55 | Reasoning off ("none") unless the app asks for more |
+| `sarvam-105b` | 10 / 0.25 / 25 | Only when the app says the user chose it (`x-murmur-model: chosen`) |
+
+A model that isn't listed gets the default. Apps before 1.10.2 always named Sarvam 105B without choosing it, so
+without that header Sarvam 105B means the default too. To add a model, add it to the list with its price: a model
+missing from the list can't be used, so nothing is ever passed on uncounted.
 
 ## How the allowance can't be gamed
 

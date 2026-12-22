@@ -122,6 +122,10 @@ public final class MacScreenAgent {
     private var acted = false
     private var said: String?
     private var lastError: String?
+    /// Why the last task failed (the brain's code: stuck, max_turns, timeout, …); nil when it didn't.
+    public private(set) var lastErrorCode: String?
+    /// Off when a stronger model is waiting to take over from this one: running out of turns hands over, not repeats.
+    public var carryOnOnLimit = true
     /// A final transcript that came before its run began (the voice pipeline's update can beat the run's start): for
     /// that run only, and only for a little while.
     private var pendingFinal: (run: Int, text: String, at: Date)?
@@ -137,6 +141,13 @@ public final class MacScreenAgent {
     private var quietUntil = Date.distantPast
     /// The user touched the mouse or keyboard while a step ran: the task stopped for that.
     private var tookOver = false
+    /// Times this run has carried on after the user's mouse or keyboard paused it.
+    private var carriedOn = 0
+    /// An instant "open X" found no app or folder X: the request goes to the planner instead (once).
+    private var plannerRetry: String?
+    private var retriedInstant = false
+    /// Spots a brain repeating one step (21 Dec: `inspect` 45 times on a model that is sent no pictures).
+    private var loop = LoopGuard()
 
     public init() {}
 
@@ -216,6 +227,24 @@ public final class MacScreenAgent {
         }
     }
 
+    /// Something more the user said while the task runs: given to it as a hint, no restart. False when nothing runs.
+    public func steer(_ text: String) async -> Bool {
+        guard let session, ask != nil else { return false }
+        let hint = "While you work the user also said: \"\(text)\". It most likely repeats or refines this task: fold it "
+            + "in. If it is clearly a separate task, finish this one first, then do it. Don't redo steps already done."
+        return await Task { @BrainActor in
+            guard let brain = session.planning else { return false }
+            brain.hints.append(hint)
+            return true
+        }.value
+    }
+
+    /// A hint to the planner mid-task (the loop guard's), as `steer` gives one.
+    private func nudge(_ hint: String) async {
+        guard let session, ask != nil else { return }
+        await Task { @BrainActor in session.planning?.hints.append(hint) }.value
+    }
+
     /// The final transcript of the request `run` was started with early. Kept, restarted or steered as
     /// `ScreenAgentCorrection` says.
     @discardableResult
@@ -258,6 +287,7 @@ public final class MacScreenAgent {
     /// A fresh client and session for `ask`: session.create, then frames; the request goes once the session is made.
     private func begin() {
         guard let ask else { return }
+        loop = LoopGuard()
         var env = SessionEnv()
         #if canImport(ImageIO)
         env.codec = ImageIOJPEGCodec()
@@ -346,7 +376,11 @@ public final class MacScreenAgent {
         said = nil
         ending = .problem
         lastError = nil
+        lastErrorCode = nil
         tookOver = false
+        carriedOn = 0
+        plannerRetry = nil
+        retriedInstant = false
         asking = false
         ask.host.log("new agent brain: \(ask.model.spec)\(ask.dryRun ? " (dry run)" : ""): \"\(ask.request.prefix(80))\"")
         Task { @BrainActor in
@@ -363,6 +397,7 @@ public final class MacScreenAgent {
             guard let client = self?.client else { return }
             if let memory, !memory.isEmpty { client.setMemory(memory) }
             client.sendText(request)
+            host.live?(.thinking, "Thinking…")
         }
         e.disconnected = { [weak self] why in self?.finish("The agent brain stopped: \(why)") }
         e.say = { [weak self] text in
@@ -372,6 +407,7 @@ public final class MacScreenAgent {
         e.commands = { [weak self] cmds in
             // A step counts as acted once it is sent to run (in flight), not only when it has run.
             if cmds.contains(where: { !Self.bookkeeping($0.line) }) { self?.acted = true }
+            if let first = cmds.first(where: { !Self.bookkeeping($0.line) }) { host.live?(.working, LiveMode.describe(first.line)) }
         }
         e.commandDone = { [weak self] cmd, outcome in
             // Every step in app.log while Live is on: a step run again shows there.
@@ -380,17 +416,39 @@ public final class MacScreenAgent {
             }
             if Self.bookkeeping(cmd.line) { return }
             self?.acted = true
-            let shown = cmd.line.count > 60 ? cmd.line.prefix(57) + "..." : cmd.line
+            if let self {
+                switch self.loop.record(cmd.line, textOnly: self.ask?.model.kind == .sarvam) {
+                case .fine: break
+                case .nudge(let hint):
+                    host.log("new agent brain: repeating \(STRedactLine.short(cmd.line)); told to try something else")
+                    Task { await self.nudge(hint) }
+                case .stop(let why):
+                    host.log("new agent brain: repeating \(STRedactLine.short(cmd.line)); stopping it")
+                    self.lastErrorCode = "stuck"
+                    self.finish(why)
+                    return
+                }
+            }
+            let shown = LiveMode.describe(cmd.line)
             if outcome.ok {
                 host.status(shown + "…")
+                host.live?(.thinking, "Working out the next step")
             } else {
-                host.problem("Didn't work: \(shown) (\(outcome.error ?? "failed"))")
+                host.problem(LiveMode.failed(cmd.line))
             }
         }
         e.error = { [weak self] err in
             guard let self, self.client != nil else { return }
             host.log("new agent brain: error \(err.code): \(err.message)")
+            // "Open my recent LinkedIn post" matched the brain's no-model "open <app>" and found no such app (18 Dec:
+            // the task ended there). It's a task for the planner: asked again in words no shortcut matches.
+            if err.code == "instant", err.message.contains("no app or folder by that name"), !self.retriedInstant {
+                self.retriedInstant = true
+                self.plannerRetry = "Do this on screen: \(request)"
+                return
+            }
             self.lastError = err.message
+            self.lastErrorCode = err.code
             // The session refused the request itself (no key for the model, ...): no task will start.
             if taskID == nil, ["missing_key", "dry_run_only", "bad_event"].contains(err.code) {
                 finish(ScreenAgentBrain.refusal(err.code, err.message))
@@ -406,11 +464,49 @@ public final class MacScreenAgent {
             case "done":
                 // What it said to the user is the answer; failing that, its closing summary (the task's last note);
                 // failing that, "Done."
-                let summary = t.notes?.last?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+                // The brain's own bookkeeping isn't an answer (18 Dec: "verified complete by step_done (p=0.96)
+                // without another planner turn" was shown to the user).
+                let note = t.notes?.last.flatMap { $0.hasPrefix("verified complete by") ? nil : $0 }
+                let summary = note?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
                 ending = said != nil ? .answer : ["", "done", "done.", "answered", "ok", "finished"].contains(summary) ? .done : .summary
-                finish(said ?? t.notes?.last ?? "Done.")
+                finish(said ?? note ?? "Done.")
             case "stopped":
-                if tookOver {
+                if let retry = self.plannerRetry, let client = self.client {
+                    self.plannerRetry = nil
+                    self.taskID = nil
+                    host.log("new agent brain: no app by that name; the planner takes it")
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(300))
+                        client.sendText(retry)
+                    }
+                } else if ["max_turns", "timeout"].contains(self.lastErrorCode ?? ""), self.carryOnOnLimit, self.carriedOn < Self.limitCarryOns,
+                          let client = self.client {
+                    // Out of turns or time on a long task: it carries on from what's on screen instead of stopping.
+                    self.carriedOn += 1
+                    self.lastErrorCode = nil
+                    self.taskID = nil
+                    host.status("Still working on it…")
+                    host.log("new agent brain: hit its turn or time limit; carrying on (\(self.carriedOn))")
+                    client.sendText(Self.continueOn(request))
+                } else if tookOver, self.carriedOn < Self.carryOnTimes, let client = self.client {
+                    // The user's mouse or keyboard paused it (18 Dec: moving the pointer ended the task outright).
+                    // It waits until they're still, then carries on from what's on screen. Esc twice stops it.
+                    self.carriedOn += 1
+                    self.tookOver = false
+                    host.status("Paused while you use the mouse or keyboard. It carries on when you stop.")
+                    host.log("new agent brain: paused for your mouse or keyboard; carries on once they're still")
+                    Task { @MainActor [weak self] in
+                        let still = await Self.waitUntilStill()
+                        guard let self, self.client === client else { return }
+                        guard still else {
+                            self.finish("Stopped: you kept using the mouse or keyboard. Say it again when you're ready.")
+                            return
+                        }
+                        self.taskID = nil
+                        host.log("new agent brain: carrying on")
+                        client.sendText(Self.carryOn(request))
+                    }
+                } else if tookOver {
                     finish("Stopped: you used the mouse or keyboard while Murmur was working. Keep your hands off "
                         + "until it's done; Esc twice stops it on purpose.")
                 } else {
@@ -434,6 +530,9 @@ public final class MacScreenAgent {
         e.ignoresInput = { [weak self] input in
             // Modifier keys alone (Murmur's dictation key fn, ⌃ for a command, ⇧ for typing) act on nothing.
             if input.kind == .flagsChanged { return true }
+            // In Live the user keeps working beside it: their mouse and keys never stop a task (18 Dec: moving the
+            // pointer ended the task and its thinking). Esc twice still stops it (the tap counts Esc before this).
+            if ScreenAgentBrain.live { return true }
             // Murmur's own tools and scripts posted it, not the person.
             if OwnInput.isOwn(input) { return true }
             return MainActor.assumeIsolated {
@@ -446,6 +545,42 @@ public final class MacScreenAgent {
             host.log("new agent brain: stopped because the mouse or keyboard was used")
         }
         return e
+    }
+
+    /// How many times one run carries on after the user's mouse or keyboard paused it.
+    static let carryOnTimes = 5
+    /// How many times a task that ran out of turns or time carries on before it gives up.
+    static let limitCarryOns = 4
+
+    nonisolated static func continueOn(_ request: String) -> String {
+        "Continue this task: \"\(request)\". Look at the screen first: steps already done stay done, so don't repeat "
+            + "them. Do only what's left, and say done when the screen shows the result."
+    }
+    /// How long the mouse and keyboard stay still before it carries on, and how long it waits for that.
+    static let stillFor: TimeInterval = 1.5
+    static let waitForStill: TimeInterval = 60
+
+    /// The request again after a pause, said so the planner looks before acting.
+    nonisolated static func carryOn(_ request: String) -> String {
+        "Carry on with this task: \"\(request)\". The user used the mouse or keyboard for a moment, so the screen "
+            + "may have changed: look at it again, then do only what's left."
+    }
+
+    /// Seconds since the user last moved, clicked, scrolled or typed.
+    nonisolated static func secondsSinceInput() -> TimeInterval {
+        let kinds: [CGEventType] = [.mouseMoved, .leftMouseDown, .rightMouseDown, .leftMouseDragged, .scrollWheel,
+                                    .keyDown, .otherMouseDown]
+        return kinds.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
+    }
+
+    /// Waits until the mouse and keyboard have been still for `stillFor`; false if that doesn't happen in time.
+    static func waitUntilStill() async -> Bool {
+        let start = Date()
+        while Date().timeIntervalSince(start) < waitForStill {
+            if secondsSinceInput() >= stillFor { return true }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return false
     }
 
     /// note, say, done, task and wait change nothing on screen.

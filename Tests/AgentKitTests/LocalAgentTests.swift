@@ -410,6 +410,8 @@ struct PDFTextTests {
         // A window or document to close isn't an app to quit.
         #expect(QuickCommands.parseAll("close this TextEdit document") == nil)
         #expect(QuickCommands.parseAll("close the tab") == nil)
+        // Nor is something on a page (18 Dec: answered "\"update payment banner\" isn't running").
+        #expect(QuickCommands.parseAll("close the update payment banner") == nil)
         // Any verb, not only the listed ones.
         #expect(QuickCommands.parseAll("find the invoice and pass it to rohan") == nil)
         #expect(QuickCommands.parseAll("find my resume and also attach it to the email") == nil)

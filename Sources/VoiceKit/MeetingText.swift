@@ -227,7 +227,10 @@ public enum MeetingText {
     }
 
     private static func sequence(_ text: String) -> [String] {
-        text.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.map(String.init)
+        // A number is compared digit by digit: "6779" and "67 79" are the same words heard twice.
+        text.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.flatMap { word in
+            word.allSatisfy(\.isNumber) ? word.map(String.init) : [String(word)]
+        }
     }
 
     /// How many words the two have in the same order (the longest common subsequence).
@@ -444,6 +447,8 @@ public enum MeetingText {
     /// you hear me", "you're on mute", "good morning", "let me share my screen", "bye everyone").
     public static func isSubstantive(_ text: String) -> Bool {
         let words = text.split(whereSeparator: \.isWhitespace)
+        // A number read out is worth noting however short the line ("6779").
+        if text.filter(\.isNumber).count >= 3 { return true }
         guard words.count >= 4 else { return false }
         let lower = text.lowercased()
         let chatter = [
@@ -484,6 +489,7 @@ public enum MeetingText {
 
     /// A line worth keeping: speech models write a lone "Thank you." or "." for noise.
     public static func isWorthKeeping(_ text: String) -> Bool {
+        if text.contains(where: \.isNumber) { return true }
         let letters = text.filter(\.isLetter)
         guard letters.count >= 2 else { return false }
         let bare = text.lowercased().trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))

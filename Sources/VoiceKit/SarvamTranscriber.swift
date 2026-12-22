@@ -96,25 +96,28 @@ actor SarvamTranscriber {
 
     /// The words, and the language Sarvam heard them in ("hi-IN"), together: a meeting's two sides ask at once, so
     /// `lastLanguage` could be the other side's by the time it's read.
-    func transcribeHeard(_ samples: [Float], keyterms: [String] = []) async throws -> (text: String, language: String?) {
+    /// `asSpoken`: each language in its own script and found by itself, whatever dictation is set to (meetings).
+    func transcribeHeard(_ samples: [Float], keyterms: [String] = [], asSpoken: Bool = false) async throws
+        -> (text: String, language: String?) {
         let key = try access()
-        let output = Self.output
+        let output = asSpoken ? SarvamAudio.Output.spoken : Self.output
+        let expected = asSpoken ? "unknown" : Self.language
         let pieces = SarvamAudio.pieces(samples)
         guard !pieces.isEmpty else { return ("", nil) }
         do {
-            return try await transcribe(samples, pieces: pieces, output: output, keyterms: keyterms, key: key)
+            return try await transcribe(samples, pieces: pieces, output: output, keyterms: keyterms, language: expected, key: key)
         } catch Failure.refused(let code, _) where (code == 400 || code == 422) && output != .spoken && !Self.onV3 {
             // v4 doesn't take this mode after all: v3, from now on.
             lastLanguage = nil
             Self.onV3 = true
-            return try await transcribe(samples, pieces: pieces, output: output, keyterms: keyterms, key: key)
+            return try await transcribe(samples, pieces: pieces, output: output, keyterms: keyterms, language: expected, key: key)
         }
     }
 
     private func transcribe(_ samples: [Float], pieces: [Range<Int>], output: SarvamAudio.Output, keyterms: [String],
-                            key: Access) async throws -> (text: String, language: String?) {
+                            language expected: String, key: Access) async throws -> (text: String, language: String?) {
         let onV3 = Self.onV3
-        var fields = output.fields(onV3: onV3) + [("language_code", Self.language)]
+        var fields = output.fields(onV3: onV3) + [("language_code", expected)]
         if output.takesKeyterms(onV3: onV3), let terms = SarvamAudio.keyterms(keyterms) { fields.append(("keyterms", terms)) }
         let results = try await withThrowingTaskGroup(of: (Int, String, String?).self) { group in
             for (index, piece) in pieces.enumerated() {

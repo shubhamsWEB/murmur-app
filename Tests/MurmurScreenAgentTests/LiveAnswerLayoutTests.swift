@@ -56,6 +56,15 @@ final class LiveAnswerLayoutTests: XCTestCase {
         XCTAssertEqual(p.joint?.x, p.box.maxX)
     }
 
+    func testABoxByThePointerIsAlwaysWholeAndNeverUnderIt() {
+        for p in [CGPoint(x: 1435, y: 895), CGPoint(x: 5, y: 40), CGPoint(x: 1430, y: 60), CGPoint(x: 700, y: 890)] {
+            let beside = LiveAnswerPlacement.beside(p, size: size, screen: screen)
+            let box = LiveAnswerPlacement.place(size: size, target: nil, home: beside, screen: screen, avoid: []).box
+            XCTAssertTrue(screen.contains(box), "\(p)")
+            XCTAssertFalse(box.contains(p), "\(p)")
+        }
+    }
+
     func testBelowWhenNeitherSideHasRoom() {
         let wide = CGRect(x: 100, y: 200, width: 1240, height: 40)
         let p = LiveAnswerPlacement.place(size: size, target: wide, home: home, screen: screen, avoid: [])

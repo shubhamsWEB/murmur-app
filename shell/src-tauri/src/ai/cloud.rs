@@ -3,7 +3,8 @@
 //! Sarvam 105B through Murmur Cloud, within a free monthly allowance. Murmur works fully without it.
 //!
 //! Only those: what you say to dictate, and a command with what Murmur reads on the screen to carry it out. Files, the
-//! search index, memory and meetings stay on this PC and never go to Murmur Cloud (`Provider::allowed_for_private_work`).
+//! search index and memory stay on this PC and never go to Murmur Cloud (`Provider::allowed_for_private_work`); meeting
+//! notes use it when commands do, unless another AI is picked for them.
 //!
 //! The sign-in token lives only in the Credential Manager (`TOKEN_ACCOUNT`), is sent only to `base()` (https, or
 //! http://127.0.0.1 for a local test server), and is never logged.
@@ -561,8 +562,9 @@ fn allowance_of(json: &Value) -> Value {
 pub const WHAT: &str = "Optional and free each month: no download and no API key. Murmur works fully without it.";
 pub const PROMISE: &str = "Everything stays on this PC.";
 pub const ONLY: &str = "Murmur Cloud does two jobs, and only the ones you turn on: it turns what you dictate into text, \
-                        and it works out your commands. Your files and their search index, memory, dictation history \
-                        and meetings stay on this PC and never go to it.";
+                        and it works out your commands and meeting notes. Your files, their search index, \
+                        your dictation history and what Murmur remembers stay on this PC and never go to it. Meeting \
+                        notes use it when your commands do, unless you pick another AI for them.";
 pub const GOES: &str = "For those two jobs, your dictation, and each command with the text on screen it needs, pass \
                         through Murmur Cloud to Sarvam in India. Murmur Cloud keeps none of it.";
 pub const DICTATION: &str = "What you say goes to Sarvam's speech-to-text through Murmur Cloud. Hindi, English and 20 \

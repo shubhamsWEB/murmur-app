@@ -31,16 +31,16 @@ final class Wire: @unchecked Sendable {
 }
 
 final class LiveModeTests: XCTestCase {
-    func testCommandEngineSettingKeepsTheOldSwitch() {
+    func testCommandEngineUsesOneBrainAndMigratesOldSettings() {
         let d = UserDefaults(suiteName: "LiveModeTests-\(UUID())")!
         XCTAssertEqual(CommandEngine.stored(d), .newBrain)  // the default
         d.set(false, forKey: "useNewAgentBrain")
-        XCTAssertEqual(CommandEngine.stored(d), .murmur)  // switched off before the picker
-        d.set(true, forKey: "useNewAgentBrain")
-        XCTAssertEqual(CommandEngine.stored(d), .newBrain)  // the switch from before the picker
+        XCTAssertEqual(CommandEngine.stored(d), .newBrain)  // old off switch cannot restore the retired path
+        d.set("murmur", forKey: "commandEngine")
+        XCTAssertEqual(CommandEngine.stored(d), .newBrain)  // old picker choice also migrates
         CommandEngine.store(.live, d)
         XCTAssertEqual(CommandEngine.stored(d), .live)
-        XCTAssertFalse(d.bool(forKey: "useNewAgentBrain"))
+        XCTAssertTrue(d.bool(forKey: "useNewAgentBrain"))
         CommandEngine.store(.newBrain, d)
         XCTAssertTrue(d.bool(forKey: "useNewAgentBrain"))
         XCTAssertEqual(LiveModel.stored(d), .gemini)
@@ -123,7 +123,7 @@ final class LiveModeTests: XCTestCase {
 
     func testWithoutAKeyLiveSaysWhereToAddIt() async throws {
         defer { ScreenAgentBrain.useKeys(nil) }
-        for model in LiveModel.allCases {
+        for model in LiveModel.allCases where model != .sarvam {  // Sarvam Live is SarvamLive, not a brain-server provider
             let (wire, inbox, _, _, reqs) = try await start(model, key: nil)
             let off = try XCTUnwrap(wire.states().last, model.display)
             XCTAssertEqual(off["on"], .bool(false))
