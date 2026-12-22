@@ -121,7 +121,7 @@ if [ "$(code)" != 0 ] && out | grep -q "macOS 14"; then ok "macOS 13 refused"; e
 
 # 8. Windows gets the PowerShell line; Linux is told there's no build.
 run "$r" "$work/x" MURMUR_OS=MINGW64_NT-10.0
-if [ "$(code)" = 0 ] && out | grep -q "irm https://usemurmur.live/install.ps1 | iex"; then ok "Windows gets the PowerShell line"; else bad "windows" "$(out)"; fi
+if [ "$(code)" = 0 ] && out | grep -q "irm https://usemurmur.org/install.ps1 | iex"; then ok "Windows gets the PowerShell line"; else bad "windows" "$(out)"; fi
 run "$r" "$work/x" MURMUR_OS=Linux
 if [ "$(code)" != 0 ] && out | grep -q "no Murmur for Linux"; then ok "Linux told plainly"; else bad "linux" "$(out)"; fi
 

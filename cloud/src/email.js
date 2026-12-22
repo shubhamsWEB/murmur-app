@@ -1,6 +1,6 @@
 // The sign-in email: the code large and alone on its line, what it's for, how long it works, and what to do if you
 // didn't ask for it. A plain-text part for every mail app, and simple HTML (tables and inline styles, which every
-// client renders, dark mode included) for the rest. Nothing in it links anywhere but usemurmur.live.
+// client renders, dark mode included) for the rest. Nothing in it links anywhere but usemurmur.org.
 
 const escape = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -19,7 +19,7 @@ export function signInEmail(code, { minutes = 10 } = {}) {
     "Murmur Cloud handles only your dictation and commands. Your files, search index, memory and meetings stay on",
     "your computer.",
     "",
-    "Murmur · https://usemurmur.live",
+    "Murmur · https://usemurmur.org",
   ].join("\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,7 +43,7 @@ export function signInEmail(code, { minutes = 10 } = {}) {
 <p style="margin:0;font-size:13px;line-height:1.55;color:#7a716a;">Murmur Cloud handles only your dictation and commands. Your files, search index, memory and meetings stay on your computer.</p>
 </td></tr>
 </table>
-<p style="margin:16px 0 0;font-size:12px;color:#8a8178;"><a href="https://usemurmur.live" style="color:#8a8178;">usemurmur.live</a></p>
+<p style="margin:16px 0 0;font-size:12px;color:#8a8178;"><a href="https://usemurmur.org" style="color:#8a8178;">usemurmur.org</a></p>
 </td></tr></table>
 </body></html>`;
   return { subject, text, html };

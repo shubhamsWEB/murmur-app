@@ -58,7 +58,7 @@ def main():
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Murmur</title>
-    <link>https://usemurmur.live/</link>
+    <link>https://usemurmur.org/</link>
     <description>Murmur's updates</description>
     <language>en</language>
     <item>

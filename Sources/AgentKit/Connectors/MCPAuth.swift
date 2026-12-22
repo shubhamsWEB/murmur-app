@@ -138,7 +138,7 @@ public enum MCPAuth {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         var body: [String: Any] = [
-            "client_name": "Murmur", "client_uri": "https://usemurmur.live", "redirect_uris": [redirect],
+            "client_name": "Murmur", "client_uri": "https://usemurmur.org", "redirect_uris": [redirect],
             "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],
             "token_endpoint_auth_method": "none", "application_type": "native",
         ]

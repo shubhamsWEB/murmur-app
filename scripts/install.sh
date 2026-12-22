@@ -1,7 +1,7 @@
 #!/bin/sh
 # Murmur, installed with one line in Terminal:
 #
-#   curl -fsSL https://usemurmur.live/install.sh | sh
+#   curl -fsSL https://usemurmur.org/install.sh | sh
 #
 # On a Mac with Apple silicon and macOS 14 or later, it:
 #   1. downloads Murmur.dmg and SHA256SUMS.txt from the newest release of github.com/shubhamsWEB/murmur-app,
@@ -23,7 +23,7 @@ set -eu
 app_id='com.copico.Murmur'
 dmg='Murmur.dmg'
 sums='SHA256SUMS.txt'
-windows_line='irm https://usemurmur.live/install.ps1 | iex'
+windows_line='irm https://usemurmur.org/install.ps1 | iex'
 
 workdir=''
 mountpoint=''
