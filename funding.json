@@ -16,7 +16,7 @@
     {
       "guid": "murmur",
       "name": "Murmur",
-      "description": "A free, MIT-licensed voice assistant for Mac and Windows. Hold one key and speak: Murmur types into any app, finds files by what's inside them, runs small jobs on the computer and takes meeting notes. Speech is recognised on the device, in English, 25 European languages and Hinglish, with Sarvam's models available for other Indian languages. Website and film: https://usemurmur.live/",
+      "description": "A free, MIT-licensed voice assistant for Mac and Windows. Hold one key and speak: Murmur types into any app, finds files by what's inside them, runs small jobs on the computer and takes meeting notes. Speech is recognised on the device, in English, 25 European languages and Hinglish, with Sarvam's models available for other Indian languages. Website and film: https://usemurmur.org/",
       "webpageUrl": {
         "url": "https://github.com/shubhamsWEB/murmur-app",
         "wellKnown": "https://github.com/shubhamsWEB/murmur-app/blob/main/.well-known/funding-manifest-urls"

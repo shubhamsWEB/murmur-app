@@ -10,7 +10,7 @@ files from a description, and does small jobs for you. Speech is recognised on y
   ·
   <a href="https://github.com/shubhamsWEB/murmur-app/releases/latest/download/Murmur-Windows-Setup.exe"><b>Download for Windows</b></a>
   ·
-  <a href="https://usemurmur.live/">Website</a>
+  <a href="https://usemurmur.org/">Website</a>
   ·
   <a href="https://github.com/shubhamsWEB/murmur-app/releases">All releases</a>
 </p>
@@ -27,10 +27,10 @@ files from a description, and does small jobs for you. Speech is recognised on y
 </p>
 
 <p align="center">
-  <a href="https://usemurmur.live/film/"><img src="docs/media/film-poster.jpg" width="820" alt="Watch the film: a day with Murmur, 1 minute 10 seconds. A video call beside Murmur's meeting notes, with an answer already written."></a>
+  <a href="https://usemurmur.org/film/"><img src="docs/media/film-poster.jpg" width="820" alt="Watch the film: a day with Murmur, 1 minute 10 seconds. A video call beside Murmur's meeting notes, with an answer already written."></a>
   <br>
   <sub><b>A day with Murmur, in 70 seconds:</b> voice typing in any app, a 400-page report read for you, a whole job done,
-  meeting notes hidden from the screen share, and memory. <a href="https://usemurmur.live/film/">Watch the film</a></sub>
+  meeting notes hidden from the screen share, and memory. <a href="https://usemurmur.org/film/">Watch the film</a></sub>
 </p>
 
 ---
@@ -53,12 +53,12 @@ something.
 From Terminal, in one line:
 
 ```bash
-curl -fsSL https://usemurmur.live/install.sh | sh
+curl -fsSL https://usemurmur.org/install.sh | sh
 ```
 
 It downloads the latest Murmur.dmg, checks it against the release's `SHA256SUMS.txt` and that the app is signed with
 Murmur's Developer ID and notarized by Apple, then puts Murmur in Applications and opens it. Nothing is installed if a
-check fails, and it never asks for your password. On Windows, in PowerShell: `irm https://usemurmur.live/install.ps1 | iex`
+check fails, and it never asks for your password. On Windows, in PowerShell: `irm https://usemurmur.org/install.ps1 | iex`
 (the same checks, then the installer runs for your account only). The scripts are `scripts/install.sh` and
 `scripts/install.ps1`; `bash scripts/test-install.sh` tests them.
 
@@ -284,7 +284,7 @@ Windows betas between releases are published by **Windows release** from `.githu
 
 ## Related
 
-- **Website:** [usemurmur.live](https://usemurmur.live/), source in
+- **Website:** [usemurmur.org](https://usemurmur.org/), source in
   [shubhamsWEB/murmur](https://github.com/shubhamsWEB/murmur)
 
 ## Credits and license

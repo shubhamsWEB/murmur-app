@@ -1,6 +1,6 @@
 # Murmur for Windows, installed with one line in PowerShell:
 #
-#   irm https://usemurmur.live/install.ps1 | iex
+#   irm https://usemurmur.org/install.ps1 | iex
 #
 # It downloads Murmur-Windows-Setup.exe and SHA256SUMS.txt from the newest release of github.com/shubhamsWEB/murmur-app,
 # stops unless the installer's SHA-256 is the one listed for it, then runs the installer silently. Murmur installs for
@@ -27,7 +27,7 @@
     # scripts/test-install.sh runs this on any computer, with a stand-in installer, and sets MURMUR_TEST.
     if ($env:MURMUR_TEST -ne '1') {
         if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) {
-            Stop-Install 'This is the Windows installer. On a Mac, run: curl -fsSL https://usemurmur.live/install.sh | sh'
+            Stop-Install 'This is the Windows installer. On a Mac, run: curl -fsSL https://usemurmur.org/install.sh | sh'
         }
         if (-not [Environment]::Is64BitOperatingSystem) { Stop-Install 'Murmur needs 64-bit Windows.' }
         if ([Environment]::OSVersion.Version.Major -lt 10) { Stop-Install 'Murmur needs Windows 10 or 11.' }
