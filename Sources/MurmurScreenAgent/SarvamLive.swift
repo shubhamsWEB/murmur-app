@@ -142,9 +142,42 @@ public enum SarvamRealtime {
         // "Stop opening it in Chrome and open it in Safari": a stop that goes on to ask for something else.
         if let first = said.first, hardStops.contains(first) { return true }
         let pairs = zip(said, said.dropFirst()).map { "\($0) \($1)" }
+        // "Forget about install.sh, do the other task": the job in hand is dropped for what comes next.
+        if pairs.first == "forget about" { return true }
         let phrases: Set<String> = ["not in", "not on", "not with", "not the", "not that", "again and", "baar baar",
                                     "not this", "nahi chahiye", "mat karo"]
         return pairs.contains { phrases.contains($0) }
+    }
+
+    /// "I see.", "got it", "nice", "thank you": said to nobody in particular, nothing to do (22 Dec: "I see." became a task
+    /// of its own, was put aside for the next sentence, and came back twice).
+    static let remarks: Set<String> = ["i see", "got it", "i got it", "nice", "cool", "great", "wow", "thanks", "thank you",
+                                       "very good", "very nice", "interesting", "awesome", "i know", "samajh gaya", "samajh gayi", "badhiya", "sahi hai", "shukriya"]
+    static func isRemark(_ text: String) -> Bool {
+        let said = words(text)
+        guard said.count <= 5 else { return false }
+        if remarks.contains(said.joined(separator: " ")) { return true }
+        let kept = said.filter { !fillers.contains($0) }
+        return !kept.isEmpty && remarks.contains(kept.joined(separator: " "))
+    }
+
+    /// Something asked for: a request word, a question, or how Hindi ends one. A sentence without any (a song, talk with
+    /// someone else in the room) never stops the task that's running.
+    static func asksForSomething(_ text: String) -> Bool {
+        let said = words(text)
+        let more: Set<String> = ["want", "need", "do", "does", "did", "is", "are", "give", "get", "use", "try", "check", "compare",
+                                 "add", "change", "fix", "remind", "schedule", "translate", "summarise", "summarize", "explain",
+                                 "take", "put", "let", "look", "help", "download", "save", "share", "book", "order", "point",
+                                 "karna", "chahiye", "kya", "kaise", "kahan", "kitna", "kitne", "dedo", "do", "lagao", "bajao"]
+        return said.contains { requestStarts.contains($0) || requestEnds.contains($0) || more.contains($0) || continuations.contains($0) }
+    }
+
+    /// "You are typing everything in the search bar", "why are you opening tabs": how the running task is going.
+    static func isAboutHowItGoes(_ text: String) -> Bool {
+        let said = words(text)
+        let start = said.prefix(3).joined(separator: " ")
+        return ["you are", "you re", "you keep", "you were", "you have", "you did", "you didn", "why are you", "why did you",
+                "that s not", "that is not", "it s not", "it is not", "tum kya", "ye kya"].contains { start.hasPrefix($0) }
     }
 
     /// Whether `text` is about the task that's running (a rephrase, an echo, a detail added) and not a new job.
@@ -157,6 +190,7 @@ public enum SarvamRealtime {
     public static func relates(_ text: String, to running: String) -> Bool {
         let said = words(text)
         if said.count <= 3 { return !said.isEmpty && !isStop(text) }
+        if isAboutHowItGoes(text) { return true }
         // "And give me an update on my emails too", "Choose the first account": the next step or the rest of the
         // sentence of what's running (21 Dec: each of these stopped the task and queued it again).
         if let first = said.first, said.count <= 14, continuations.contains(first) { return true }
@@ -173,7 +207,7 @@ public enum SarvamRealtime {
         if isStop(text) { return .stop }
         let said = words(text)
         // "Hello.", "haan.", "ok": nothing to do (17 Dec: they were joined to "open my portfolio" and restarted it).
-        if said.allSatisfy({ fillers.contains($0) }) { return .ignore }
+        if said.allSatisfy({ fillers.contains($0) }) || isRemark(text) { return .ignore }
         guard let since = sinceLast else { return .queue }
         if isCorrection(text) { return .replace }
         // The rest of a sentence cut at a pause: the request before ended mid-sentence, or a short fragment came
@@ -206,6 +240,7 @@ public enum SarvamRealtime {
     /// (18 Dec: "And pause the YouTube" was taken as "stop" three times running, so the video never paused).
     public static func isStop(_ text: String) -> Bool {
         let said = words(text)
+        if ["never mind", "nevermind", "leave it", "forget about it", "rehne do"].contains(said.joined(separator: " ")) { return true }
         guard !said.isEmpty, said.count <= 12, said.contains(where: stopWords.contains) else { return false }
         return said.allSatisfy { stopWords.contains($0) || stopFillers.contains($0) }
     }
@@ -298,6 +333,8 @@ public final class SarvamLive {
     public static var actsOnPartials: Bool { UserDefaults.standard.bool(forKey: "sarvamLiveActsOnPartials") }
     private var queue: [String] = []
     private var working = false
+    /// The task the running request also carries to its end, as it was first asked.
+    private var goal: String?
     /// The request running now (nil between them).
     private var current: String?
     /// The last request said, and when it was first said (fragments joined to it keep that time).
@@ -551,7 +588,7 @@ public final class SarvamLive {
                         if await hooks.steer(request) { return }
                         // It couldn't take them: the old way, this first and then the one it interrupted.
                         if self.working, self.current != nil {
-                            self.queue = [request, SarvamRealtime.resume(running)] + self.queue
+                            self.queue = [request, SarvamRealtime.resume(self.goal ?? running)] + self.queue
                             hooks.cancel()
                         } else {
                             self.queue.append(request)
@@ -560,7 +597,15 @@ public final class SarvamLive {
                     }
                     return
                 }
-                if working, let running = current {
+                if working, !SarvamRealtime.asksForSomething(request) {
+                    // Not a request by the look of it: the task goes on, and this waits its turn.
+                    hooks.log("live: \"\(request)\" isn't a request; the task goes on first")
+                    queue.append(request)
+                    queue = queue.suffix(3).map { $0 }
+                    lastSaid = (request, Date())
+                    return
+                }
+                if working, let running = goal ?? current {
                     // The new request first, then the one it interrupted carries on (18 Dec: "pause the YouTube" while
                     // the LinkedIn stats were being read).
                     hooks.log("live: \"\(request)\" first, then back to \"\(SarvamRealtime.original(running))\"")
@@ -604,7 +649,16 @@ public final class SarvamLive {
     public func putAsideIsCovered() {
         guard let aside = putAside else { return }
         queue.removeAll { $0.hasPrefix(SarvamRealtime.resumePrefix) && SarvamRealtime.original($0) == aside }
+        // Interrupted again, it's the task that comes back, not the remark about it.
+        goal = aside
         hooks?.log("live: this one finishes \"\(aside.prefix(80))\" too")
+    }
+
+    /// Something said as the task was finishing, which it didn't take in: the next thing done.
+    public func doNext(_ request: String) {
+        guard isRunning else { return }
+        hooks?.log("live: \"\(request)\" came as the task ended; doing it now")
+        queue.insert(request, at: 0)
     }
 
     /// One command at a time, in the order they were said.
@@ -613,11 +667,13 @@ public final class SarvamLive {
         let next = queue.removeFirst()
         working = true
         current = next
+        goal = nil
         Task { @MainActor [weak self] in
             await hooks.command(next)  // quick commands first there too, then the brain
             guard let self else { return }
             self.working = false
             self.current = nil
+            self.goal = nil
             if self.isRunning {
                 hooks.status("Live: Sarvam is listening · Esc twice stops")
                 hooks.phase(.listening, "")

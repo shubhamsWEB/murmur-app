@@ -2312,6 +2312,7 @@ extension DictationController {
                 self.commandTask = run
                 await run.value
                 if self.commandTask == run { self.commandTask = nil }
+                for said in self.agent.takeUnheard() where !run.isCancelled { self.sarvamLive.doNext(said) }
             },
             ended: { [weak self] message in
                 guard let self else { return }
@@ -2333,7 +2334,12 @@ extension DictationController {
         hooks.cancel = { [weak self] in self?.stopRunningCommand() }
         // A task waiting for the user: what they say next is their answer ("done", "the second one"), and it goes on.
         hooks.reply = { [weak self] text in self?.answerUser(text) ?? false }
-        hooks.steer = { [weak self] text in await self?.screenAgent.steer(text) ?? false }
+        // Murmur's own agent takes it in before its next step; else the brain, when that's what drives the task.
+        hooks.steer = { [weak self] text in
+            guard let self else { return false }
+            if self.agent.hear(text) { return true }
+            return await self.screenAgent.steer(text)
+        }
         hooks.level = { [weak self] value in self?.liveBar.level(value) }
         if let cloudToken {
             log("live: Sarvam through Murmur Cloud (no Sarvam key)")

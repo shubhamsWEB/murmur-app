@@ -51,7 +51,7 @@ public enum QuickCommands {
         .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
 
     /// Words that make "the pdf …" a sentence about the one on screen, not what to search for.
-    static let aboutTheOpenOne = #"\b(is|are|was|you|can|it|scroll|read|summari[sz]e|summary|explain|on screen|open in|opened)\b"#
+    static let aboutTheOpenOne = #"\b(is|are|was|you|can|it|scroll|read|summari[sz]e|summary|explain|on screen|open in|opened|changes?|changed|diff|differences?|point out|highlight|lines?|pull request|pr|commit|branch|repo|repository)\b"#
 
     private static let rules: [(String, (Match) -> Action?)] = [
         // "in the second window open youtube", "now in the top right window open instagram": a site in one of the

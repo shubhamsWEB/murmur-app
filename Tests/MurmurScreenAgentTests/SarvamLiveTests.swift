@@ -149,4 +149,19 @@ final class SarvamCloudTests: XCTestCase {
         XCTAssertEqual(items.first { $0.name == "silence_duration_ms" }?.value, "800")
         XCTAssertEqual(items.first { $0.name == "mode" }?.value, "codemix")
     }
+
+    /// 22 Dec: "I see." and a song in the room each stopped the task and started another.
+    func testWhatIsSaidWhileATaskRuns() {
+        for said in ["I see.", "Okay, got it.", "Thank you!", "Nice."] {
+            XCTAssertEqual(SarvamRealtime.follow(said, sinceLast: 10, last: "Open the latest PR"), .ignore, said)
+        }
+        for said in ["I see skies of blue.", "Cloud, wait for the sun."] { XCTAssertFalse(SarvamRealtime.asksForSomething(said), said) }
+        for said in ["Can you open the far day webp?", "Show me the exact changes", "what is the price of Nifty", "mera calendar dikhao"] {
+            XCTAssertTrue(SarvamRealtime.asksForSomething(said), said)
+        }
+        XCTAssertTrue(SarvamRealtime.relates("You are typing everything on the search bar.", to: "Can you open the far day webp?"))
+        XCTAssertEqual(SarvamRealtime.follow("Forget about install.sh file, do the other task.", sinceLast: 60), .replace)
+        XCTAssertEqual(SarvamRealtime.follow("Never mind.", sinceLast: 5), .stop)
+        XCTAssertEqual(SarvamRealtime.follow("Sure.", sinceLast: nil), .queue)
+    }
 }
