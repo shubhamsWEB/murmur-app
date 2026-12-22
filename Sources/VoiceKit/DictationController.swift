@@ -1262,14 +1262,16 @@ public final class DictationController: ObservableObject {
                 "As of \(DateFormatter.localizedString(from: $0.generated, dateStyle: .medium, timeStyle: .none)):\n"
                     + String($0.text.prefix(2200))
             }
-            let knowing = ReplyWriter.Knowledge(
-                profile: profile, digest: current, partner: partner, dossier: about, memory: thread,
-                sent: WriteMemory.shared.examples(app: context.app, partner: partner),
-                corrections: WriteMemory.shared.corrections(app: context.app))
+            // Memory never goes to Murmur Cloud: there, the reply is written from what's on the screen.
+            let knowing = router.name == ChatCompletions.cloudName ? ReplyWriter.Knowledge(partner: partner)
+                : ReplyWriter.Knowledge(
+                    profile: profile, digest: current, partner: partner, dossier: about, memory: thread,
+                    sent: WriteMemory.shared.examples(app: context.app, partner: partner),
+                    corrections: WriteMemory.shared.corrections(app: context.app))
             let kept = [knowing.digest, knowing.memory].compactMap { ReplyWriter.relevant($0, to: context, me: me) }
                 .reduce(0) { $0 + $1.count }
             log("write: to \(partner == nil ? "nobody named" : "a named person"); memory: \(knowing.dossier?.count ?? 0) characters about "
-                + "them, \(kept) about this conversation; profile \(profile == nil ? "none" : "in"); the user's own "
+                + "them, \(kept) about this conversation; profile \(knowing.profile == nil ? "none" : "in"); the user's own "
                 + "messages here: \(ReplyWriter.ownLines(context).count), sent before: \(knowing.sent.count), corrections: "
                 + "\(knowing.corrections.count)")
             if echo {
@@ -2425,7 +2427,7 @@ extension DictationController {
         // Murmur Agent answers through Murmur's engine, not a chat API the brain can call (as OllamaClient decides).
         if model.kind == .local, BuiltInAgent.installed, BuiltInAgent.serves(model.model) || !OllamaProbe.isInstalled {
             // Signed in to Murmur Cloud, the brain runs on its text model, as Live does: the screen's element list
-            // goes as text (no screenshot; Murmur's memory goes with it, as the user asked), so a fresh download works at once.
+            // goes as text (no screenshot, and never Murmur's memory), so a fresh download works at once.
             if MurmurCloud.isSignedIn {
                 model = ScreenAgentModel(.sarvam, model: ChatCompletions.cloud.model,
                                          sarvamBase: Self.chatBase(ChatCompletions.cloud.endpoint))
@@ -2493,7 +2495,7 @@ extension DictationController {
         let firstAnswer = await screenAgent.run(asked, model: model, key: { vendor in
             if vendor == "sarvam", viaCloud { return MurmurCloud.token }
             return ["anthropic", "openai", "sarvam"].contains(vendor) ? Keychain.get(vendor) : nil
-        }, host: host, memory: Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
+        }, host: host, memory: viaCloud ? nil : Self.newBrainMemory(), dryRun: newAgentBrainDryRun,
            delegate: { [weak self] request, shouldStop in
                guard let self else { return ("", "Murmur's agent isn't available") }
                return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
@@ -2514,7 +2516,7 @@ extension DictationController {
             answer = await screenAgent.run(TaskRouter.handover(asked), model: next, key: { vendor in
                 if vendor == "sarvam", viaCloud { return MurmurCloud.token }
                 return ["anthropic", "openai", "sarvam"].contains(vendor) ? Keychain.get(vendor) : nil
-            }, host: host, memory: Self.newBrainMemory(), dryRun: false,
+            }, host: host, memory: viaCloud ? nil : Self.newBrainMemory(), dryRun: false,
                delegate: { [weak self] request, shouldStop in
                    guard let self else { return ("", "Murmur's agent isn't available") }
                    return await self.runForNewAgentBrain(request, shouldStop: shouldStop)
@@ -2597,8 +2599,12 @@ extension DictationController {
             if stopped { liveBar.set(.listening, "") } else { liveBar.flash("Done", problem: false) }
         }
         let said = answer.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !stopped, said.hasSuffix("?") { lastQuestion = (said, Date()) }
-        if let plan { conductor.finish(plan.taskID, status: stopped ? .stopped : .done, message: answer) }
+        // An answer read from memory isn't kept for the next request, which would take it to Murmur Cloud.
+        let fromMemory = !split && agent.answerStaysOnMac
+        if !stopped, !fromMemory, said.hasSuffix("?") { lastQuestion = (said, Date()) }
+        if let plan {
+            conductor.finish(plan.taskID, status: stopped ? .stopped : .done, message: fromMemory ? "Answered." : answer)
+        }
         hud.hide()
     }
 
@@ -2630,7 +2636,7 @@ extension DictationController {
         return testAnswer ?? "Done."
     }
 
-    /// One of Murmur's reading tools for a split task's job (memory, past work, calendar, reminders), by an agent of
+    /// One of Murmur's reading tools for a split task's job (calendar, reminders), by an agent of
     /// its own so jobs can run at the same time.
     private func splitRead(_ tool: String, _ value: String, request: String) async -> String {
         final class Said { var text: String? }

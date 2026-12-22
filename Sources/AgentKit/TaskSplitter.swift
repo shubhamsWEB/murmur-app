@@ -12,7 +12,7 @@ public final class TaskSplitter: @unchecked Sendable {
         public var log: @Sendable (String) -> Void
         /// Runs a screen job through Murmur's agent and returns its answer. Nil: no screen here (the test tool).
         public var screen: (@Sendable (String) async -> String)?
-        /// Murmur's own reading tools (ask_memory, recall, calendar_events, reminders_list): name, value → result.
+        /// Murmur's own reading tools (calendar_events, reminders_list): name, value → result. Never memory.
         /// Nil: not available (the test tool).
         public var murmur: (@Sendable (String, String) async -> String)?
         /// Murmur's agent carries the task on to its finish on the screen (SplitPlan.finish) from what was found, and
@@ -60,7 +60,7 @@ public final class TaskSplitter: @unchecked Sendable {
     don't depend on each other, so they can run at the same time.
     Kinds of job:
     - read: finding something out without touching the screen: searching the web, reading a web page by its address, \
-    the user's memory and past work, their calendar and reminders.
+    their calendar and reminders. The user's memory and past work stay on their Mac: no job for looking there.
     - screen: anything done on the screen or in an app: clicking, typing, opening apps or sites, filling forms, a page \
     or document the user has open, sending messages.
     Answer with JSON only:
@@ -249,7 +249,7 @@ public final class TaskSplitter: @unchecked Sendable {
 
     static let readingPrompt = """
     You find information for the user's assistant, without touching the screen. Tools: web_search, fetch_page, and \
-    Murmur's memory and calendar tools when listed. Search, open the one or two best pages, and stop as soon as you \
+    the user's calendar and reminders when listed. Search, open the one or two best pages, and stop as soon as you \
     have the answer. Then reply with what you found: the facts, figures and dates, with the address each came from. \
     Never make up a figure: if you couldn't find it, say so.
     """
@@ -266,8 +266,6 @@ public final class TaskSplitter: @unchecked Sendable {
         ]
         if hooks.murmur != nil {
             tools += [
-                spec("ask_memory", "Answer from what Murmur knows about the user's world (people, projects, plans)", "query", "the question"),
-                spec("recall", "Search the user's past work, meetings and notes", "query", "what to look up"),
                 spec("calendar_events", "The user's calendar events", "start", "today, tomorrow or a date"),
                 spec("reminders_list", "The user's reminders", "search", "words, or all"),
             ]
@@ -309,8 +307,8 @@ public final class TaskSplitter: @unchecked Sendable {
         case "web_search": return await Self.webSearch(value)
         case "fetch_page": return await Self.fetchPage(value)
         default:
-            guard let murmur = hooks.murmur,
-                  ["ask_memory", "recall", "calendar_events", "reminders_list"].contains(name) else {
+            // Never ask_memory or recall: these jobs run on Murmur Cloud, and memory stays on this Mac.
+            guard let murmur = hooks.murmur, ["calendar_events", "reminders_list"].contains(name) else {
                 return "Unknown tool \(name)."
             }
             return String(await murmur(name, value).prefix(4000))

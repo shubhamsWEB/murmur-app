@@ -1,6 +1,6 @@
 import Foundation
 
-/// A big request split into jobs. Reading jobs (the web, the user's memory, calendar, reminders) touch nothing on the
+/// A big request split into jobs. Reading jobs (the web, the user's calendar, reminders) touch nothing on the
 /// screen, so the ones that don't wait on each other run at the same time, each on a fast model. Screen jobs (clicking,
 /// typing, an app or page that's open) run one after another: the Mac has one pointer and one keyboard. A strong model
 /// plans the split and writes the answer from every job's result.

@@ -213,6 +213,8 @@ public final class CommandAgent {
     private var marked = false
     /// The answer came from memory: on Murmur Cloud it isn't kept for the next commands, which would send it there.
     private var answeredFromMemory = false
+    /// The last answer was read from memory while commands run on Murmur Cloud: it mustn't go with the next one.
+    public var answerStaysOnMac: Bool { answeredFromMemory && onMurmurCloud }
     /// Each app's windows as they were before this task's first script in it: the user's own.
     private var usersWindows: [String: [ScriptWindows.Window]] = [:]
     /// Something in a list was opened (an email, a post): the screen is that one item now, not the list, so reading
@@ -917,7 +919,7 @@ public final class CommandAgent {
         reply with only the result: no preamble, no quotation marks, no notes about what you did. Keep the text's \
         language unless asked to translate. A summary is at most \(max(30, selection.split(separator: " ").count / 4)) \
         words: a few short sentences or bullet points, never longer than the text. An explanation is short and plain.
-        """ + (prefs.notes.isEmpty ? "" : "\nWhat the user told you about themselves and how they like things (follow it "
+        """ + (prefs.notes.isEmpty || onMurmurCloud ? "" : "\nWhat the user told you about themselves and how they like things (follow it "
             + "where it applies):\n" + prefs.notes.prefix(20).map { "- \($0)" }.joined(separator: "\n"))
         let turns: [RouterTurn] = [.user("Instruction: \(WakeName.strip(instruction) ?? instruction)\n\n"
             + "Selected text:\n\"\"\"\n\(selection.prefix(12_000))\n\"\"\"")]

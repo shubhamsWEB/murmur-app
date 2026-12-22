@@ -164,6 +164,8 @@ pub struct Agent<'a> {
     /// Text from the screen (or from an agent that read it) is in this command: a command that reaches the network
     /// asks first even when it only reads.
     screen_text: bool,
+    /// The answer goes to the new agent brain on Murmur Cloud: memory stays out of it, as on Murmur Cloud itself.
+    answers_cloud: bool,
     /// How it ended when it didn't finish (stopped, ran out of steps or time), for the next command to go on from.
     ending: Option<String>,
 }
@@ -172,12 +174,23 @@ impl<'a> Agent<'a> {
     pub fn new(host: &'a mut dyn Host, memory: &'a Memory, model: &'a dyn Model, local: &'a dyn Model) -> Agent<'a> {
         Agent { host, memory, model, local, utterance: String::new(), prefs: Preferences::default(), did: Vec::new(),
                 answer: None, offered: Vec::new(), awaiting_pick: false, browser: None, stopped: false, lessons: None,
-                steps: Vec::new(), sent_back: Vec::new(), used_model: false, screen_text: false, ending: None }
+                steps: Vec::new(), sent_back: Vec::new(), used_model: false, screen_text: false,
+                answers_cloud: false, ending: None }
     }
 
     /// Screen text is in this command from the start (a request from the new agent brain, which read the screen).
     pub fn set_screen_text(&mut self, on: bool) {
         self.screen_text = on;
+    }
+
+    /// The answer goes to a brain on Murmur Cloud, so memory isn't read for it.
+    pub fn set_answers_cloud(&mut self, on: bool) {
+        self.answers_cloud = on;
+    }
+
+    /// Murmur Cloud reads this command or its answer.
+    fn on_cloud(&self) -> bool {
+        self.answers_cloud || self.model.name() == "Murmur Cloud"
     }
 
     /// Rules learned from earlier mistakes, given to the model with its instructions.
@@ -340,7 +353,7 @@ impl<'a> Agent<'a> {
              and reply with only the result: no preamble, no quotation marks, no notes about what you did. Keep the text's \
              language unless asked to translate. A summary is at most {} words: a few short sentences or bullet points, \
              never longer than the text. An explanation is short and plain.", (words / 4).max(30));
-        if !self.prefs.notes.is_empty() {
+        if !self.prefs.notes.is_empty() && !self.on_cloud() {
             system += "\nWhat the user told you about themselves and how they like things (follow it where it applies):\n";
             system += &self.prefs.notes.iter().take(20).map(|n| format!("- {n}")).collect::<Vec<_>>().join("\n");
         }
@@ -382,7 +395,7 @@ impl<'a> Agent<'a> {
             situation += &format!(" Its window: \"{}\".", ai::cut(title, 150));
         }
         // Commands on Murmur Cloud get nothing from memory: what you told Murmur and your past commands stay on this PC.
-        let on_cloud = self.model.name() == "Murmur Cloud";
+        let on_cloud = self.on_cloud();
         if let Some(memory) = self.memory.working_set().filter(|_| !on_cloud) {
             situation += &format!("\nMemory (what \"she\", \"him\", \"it\", \"also\", \"again\" and \"that\" refer to):\n{memory}");
         }
@@ -725,7 +738,7 @@ impl<'a> Agent<'a> {
                 Outcome::said(result)
             }
             "forget_fact" => Outcome::said(self.memory.unremember(&text("about"))),
-            "recall" if self.model.name() == "Murmur Cloud" =>
+            "recall" if self.on_cloud() =>
                 Outcome::said("Past commands stay on this PC: commands on Murmur Cloud don't read them."),
             "recall" => Outcome::said(self.memory.recall(&text("query"), call.number("days").unwrap_or(30.0))),
             "quit_app" => {
@@ -845,7 +858,7 @@ impl<'a> Agent<'a> {
         }
         // On Murmur Cloud the matches' names and paths aren't sent for the model to pick from: they're shown in
         // Murmur's window, on this PC, to pick there.
-        if self.model.name() == "Murmur Cloud" {
+        if self.on_cloud() {
             self.host.show_search(&search_words(&query));
             return (Outcome::ended(format!("Showing the files that match \"{query}\" in Murmur's window to pick from. \
                                             File names stay on this PC with Murmur Cloud.")), None);

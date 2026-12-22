@@ -14,10 +14,10 @@ Murmur works without it: everything on this computer, with no sign-in, stays the
   usage counts in paise, and each computer's signature: a one-way hash the app makes of a Murmur-only prefix and the
   computer's own id (the Mac's hardware UUID, Windows' MachineGuid). The id itself never leaves the computer, and
   the hash can't be turned back into it or matched with any other app's. Nothing anyone said or wrote.
-- The apps never send files or the search index to it. The memory reader can't
-  pick Murmur Cloud at all; meeting notes can (when chosen), on the default fast model (`RouterChoice.forPrivateWork` on the Mac, `Provider::allowed_for_private_work` on
-  Windows), and a command on Murmur Cloud gets no profile or learned rules (and self-improvement doesn't
-  run on it); the screen agent's commands do carry the memory the user has told Murmur. When a command searches files, the matches are shown in Murmur's own window instead of being sent to
+- The apps never send files, the search index or memory to it. The memory reader can't
+  pick Murmur Cloud at all; meeting notes can (when commands use it, or when chosen), on the default fast model (`RouterChoice.forPrivateWork` on the Mac, `Provider::allowed_for_private_work` on
+  Windows), and a command on Murmur Cloud gets no memory, profile or learned rules (and self-improvement doesn't
+  run on it). When a command searches files, the matches are shown in Murmur's own window instead of being sent to
   the model.
 
 ## Limits
