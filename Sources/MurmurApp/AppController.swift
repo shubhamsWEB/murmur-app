@@ -453,7 +453,7 @@ final class AppController {
         // Come to the desktop you're on, not the Space the window was last open on (it looked like nothing happened).
         if !window.collectionBehavior.contains(.canJoinAllSpaces) { window.collectionBehavior.insert(.moveToActiveSpace) }
         if window.isMiniaturized { window.deminiaturize(nil) }
-        NSApp.setActivationPolicy(.regular)
+        DockIcon.shared.show()
         // macOS can decline a menu bar app's request to come forward; ask both ways, and put the window in front
         // regardless, so it never opens behind the app you're in.
         NSRunningApplication.current.activate(options: [.activateAllWindows])
@@ -477,7 +477,7 @@ final class AppController {
             let open = [searchWindow?.isVisible, settingsWindow?.isVisible, onboarding?.isVisible, home?.isVisible]
                 .contains { $0 == true }
             if !open {
-                NSApp.setActivationPolicy(.accessory)
+                DockIcon.shared.hide()
                 Thumbnails.shared.clear()
                 Previews.shared.clear()
             }

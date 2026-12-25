@@ -101,7 +101,7 @@ final class MeetingPanel: NSObject, NSWindowDelegate {
         panel.hidesOnDeactivate = false
         panel.isMovableByWindowBackground = true
         panel.isExcludedFromWindowsMenu = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle]
         panel.setAccessibilityLabel("Murmur meeting notes")
         // Left out of capture before it first shows.
         PrivateWindows.keepPrivate(panel)
@@ -1654,7 +1654,7 @@ final class MeetingPrompt {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.isExcludedFromWindowsMenu = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle]
         panel.setAccessibilityLabel("Murmur: take notes of this meeting?")
         PrivateWindows.keepPrivate(panel)
         let host = NSHostingView(rootView: PromptView(app: app, start: { [weak self] in

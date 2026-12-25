@@ -271,6 +271,9 @@ and this README link to), and writes the update feeds on `main` that installed c
 (Sparkle, Mac) and `updates/windows-x86_64.json` (Windows). If either build fails, nothing is published; fix it and run
 the same command again.
 
+When GitHub has no Mac free (the Mac job ends as cancelled), wait for the Windows job to finish, then run
+`scripts/release-from-mac.sh <version>` on your own Mac: it builds the Mac app there and publishes both.
+
 It needs these repository secrets (Settings → Secrets and variables → Actions):
 
 | Secret | What |

@@ -66,7 +66,7 @@ final class Updates: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate
                                                    state: SPUUserUpdateState) {
         if handleShowingUpdate {
             // Sparkle's window comes up: like Murmur's own windows, with the Dock icon while it's open.
-            NSApp.setActivationPolicy(.regular)
+            DockIcon.shared.show()
             bringAppToFront()
         } else {
             model.updateAvailable = update.displayVersionString
