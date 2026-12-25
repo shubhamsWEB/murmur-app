@@ -96,7 +96,7 @@ final class AnswerPanel: NSObject, NSWindowDelegate {
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary]
         panel.contentMinSize = NSSize(width: 380, height: 150)
         PrivateWindows.apply(panel)
         panel.delegate = self

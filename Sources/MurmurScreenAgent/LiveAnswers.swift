@@ -437,7 +437,7 @@ public final class LiveAnswers {
             panel.canHide = false
             panel.becomesKeyOnlyIfNeeded = true
             panel.isMovable = false
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             panel.isReleasedWhenClosed = false
             panel.sharingType = .none
             let host = AnswerHostingView(rootView: AnswerBoxView(state: state, close: { [weak self] in self?.onClose?() }))

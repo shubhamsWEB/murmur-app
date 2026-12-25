@@ -46,7 +46,7 @@ public final class ScreenMarks {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.canHide = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.isReleasedWhenClosed = false
         panel.sharingType = .none
         let host = NSHostingView(rootView: view)

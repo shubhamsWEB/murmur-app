@@ -152,7 +152,7 @@ final class SubtitleBar {
         panel.isExcludedFromWindowsMenu = true
         panel.contentMinSize = NSSize(width: 280, height: 70)
         panel.contentMaxSize = NSSize(width: 2_000, height: 220)
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .stationary]
+        panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle, .stationary]
         panel.setAccessibilityLabel("Murmur subtitles")
         PrivateWindows.keepPrivate(panel)
         let host = NSHostingView(rootView: SubtitleView(model: model))
