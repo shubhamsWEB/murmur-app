@@ -85,6 +85,17 @@ public enum SarvamRealtime {
         }
     }
 
+    /// Where a final transcript's speech began and ended, in seconds of the sound sent since the connection opened
+    /// (Sarvam's `speech_start_s`, `speech_end_s`); nil when the frame doesn't say.
+    public static func times(_ text: String) -> (start: Double, end: Double)? {
+        guard text.contains("speech_end_s"), let data = text.data(using: .utf8),
+              let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              o["event"] as? String == "transcript.final",
+              let start = (o["speech_start_s"] as? NSNumber)?.doubleValue,
+              let end = (o["speech_end_s"] as? NSNumber)?.doubleValue, end > start, start >= 0 else { return nil }
+        return (start, end)
+    }
+
     /// 24 kHz PCM16 (the microphone streamer's) to 16 kHz: two samples out of every three in, the second the mean of
     /// its two neighbours. Chunks of a multiple of three samples (40 ms is 960); a remainder is dropped.
     public static func resample24to16(_ pcm24: Data) -> Data {
@@ -163,7 +174,7 @@ public enum SarvamRealtime {
 
     /// Something asked for: a request word, a question, or how Hindi ends one. A sentence without any (a song, talk with
     /// someone else in the room) never stops the task that's running.
-    static func asksForSomething(_ text: String) -> Bool {
+    public static func asksForSomething(_ text: String) -> Bool {
         let said = words(text)
         let more: Set<String> = ["want", "need", "do", "does", "did", "is", "are", "give", "get", "use", "try", "check", "compare",
                                  "add", "change", "fix", "remind", "schedule", "translate", "summarise", "summarize", "explain",
@@ -245,6 +256,12 @@ public enum SarvamRealtime {
         return said.allSatisfy { stopWords.contains($0) || stopFillers.contains($0) }
     }
 
+    /// "Pause", "pause it please": on its own, with a film or music playing, it's for what plays, not a stop for
+    /// Murmur (26 Dec: "Pause." ended the task that was pausing Netflix, and the film played on).
+    public static func isBarePause(_ text: String) -> Bool {
+        words(text).filter { !stopFillers.contains($0) } == ["pause"]
+    }
+
     /// Words that add nothing to a stop: "stop it now", "ruk ja bhaai", "cancel everything you are doing".
     static let stopFillers: Set<String> = fillers.union([
         "it", "that", "this", "now", "please", "the", "a", "task", "tasks", "everything", "all", "whatever", "what",
@@ -308,6 +325,20 @@ public final class SarvamLive {
         public var phase: (LivePhase, String) -> Void = { _, _ in }
         /// How loud the microphone is, 0 to 1.
         public var level: (Float) -> Void = { _ in }
+        /// Listen selectively (Settings): each sentence goes through `ListenGate` before anything is done with it.
+        /// Off, every sentence is taken as it always was.
+        public var selective: () -> Bool = { false }
+        /// What's going on around a sentence that the app knows: what the Mac plays, a call, a question that waits.
+        public var scene: () -> ListenScene = { ListenScene() }
+        /// Whose voice a stretch of sound is (16 kHz; seconds of speech in it). Nil: voices aren't in use.
+        public var voice: (([Float], Double) async -> (who: VoiceMatch, alike: Float?))?
+        /// Whether a sentence was said to Murmur; nil when the model gave no answer.
+        public var judge: (Heard, ListenScene) async -> Bool? = { _, _ in nil }
+        /// One of the app's quick commands ("volume 30", "next track", "lock the screen"): a request, whatever words
+        /// it's made of, so it never waits for a model's word.
+        public var looksLikeCommand: (String) -> Bool = { _ in false }
+        /// What the Mac is playing, for taking it out of the microphone. Nil: the plain microphone, always.
+        public var sound: (() -> EchoGuard.Sound)?
 
         public init(status: @escaping (String) -> Void, log: @escaping (String) -> Void,
                     quick: @escaping (String) async -> Bool, command: @escaping (String) async -> Void,
@@ -339,6 +370,18 @@ public final class SarvamLive {
     private var current: String?
     /// The last request said, and when it was first said (fragments joined to it keep that time).
     private var lastSaid: (text: String, at: Date)?
+
+    /// What the microphone sent, to cut each sentence's sound out of for its voiceprint.
+    private let tape = HeardTape()
+    private var echo: EchoGuard?
+    /// Where each utterance began and ended by when Sarvam said so (seconds of sound sent), when it gives no times.
+    private var began: [Int: Double] = [:]
+    private var finished: [Int: Double] = [:]
+    /// The sentence before this one, still being decided: sentences are acted on in the order they were said.
+    private var deciding: Task<Void, Never>?
+    /// Counts the stops: a sentence said before a stop isn't acted on after it.
+    private var stops = 0
+    private var budget = ListenBudget()
 
     public init() {}
 
@@ -380,14 +423,26 @@ public final class SarvamLive {
         let level = hooks.level
         mic.onLevel = { value in Task { @MainActor in level(Float(value)) } }
         let link = self.link
+        let tape = self.tape
         mic.onChunk = { chunk in
             guard let socket = link.socket else { return }
-            let message = SarvamRealtime.audioMessage(SarvamRealtime.resample24to16(chunk))
-            socket.send(.string(message)) { _ in }
+            let pcm = SarvamRealtime.resample24to16(chunk)
+            tape.append(pcm)
+            socket.send(.string(SarvamRealtime.audioMessage(pcm))) { _ in }
         }
+        began = [:]
+        finished = [:]
+        deciding = nil
+        budget = ListenBudget()
         do {
             try mic.start()
             self.mic = mic
+            if let sound = hooks.sound {
+                let echo = EchoGuard(mic: mic, sound: sound, log: hooks.log)
+                echo.lost = { [weak self] in self?.stop("Live mode lost the microphone. Start it again.") }
+                echo.start()
+                self.echo = echo
+            }
             hooks.log("live: Sarvam listening (\(language), saaras:v4)")
             hooks.status("Live: Sarvam is listening · Esc twice stops")
             hooks.phase(.listening, "")
@@ -401,8 +456,13 @@ public final class SarvamLive {
     public func stop(_ message: String?) {
         guard isRunning else { return }
         isRunning = false
+        stops += 1  // a sentence still being decided isn't acted on in the next session
         steady?.cancel()
         steady = nil
+        deciding?.cancel()
+        deciding = nil
+        echo?.stop()
+        echo = nil
         mic?.stop()
         mic = nil
         socket?.send(.string(SarvamRealtime.endMessage)) { _ in }
@@ -427,6 +487,10 @@ public final class SarvamLive {
         let socket = session.webSocketTask(with: request)
         self.session = session
         self.socket = socket
+        // Sarvam counts a sentence's times from the first sound of this connection: so does the tape.
+        tape.restart()
+        began = [:]
+        finished = [:]
         link.socket = socket
         socket.resume()
         receive(socket)
@@ -453,7 +517,7 @@ public final class SarvamLive {
                 guard let self, self.socket === socket, self.isRunning else { return }
                 switch result {
                 case .success(.string(let text)):
-                    if let event = SarvamRealtime.parse(text) { self.handle(event) }
+                    if let event = SarvamRealtime.parse(text) { self.handle(event, times: SarvamRealtime.times(text)) }
                     self.receive(socket)
                 case .success:
                     self.receive(socket)
@@ -496,14 +560,17 @@ public final class SarvamLive {
         }
     }
 
-    private func handle(_ event: SarvamRealtimeEvent) {
+    private func handle(_ event: SarvamRealtimeEvent, times: (start: Double, end: Double)? = nil) {
         guard let hooks else { return }
         switch event {
         case .partial(let idx, let text):
             guard !text.isEmpty else { return }
             partials[idx] = text
-            hooks.status("You: \(text.suffix(80))")
-            if !working { hooks.phase(.hearing, String(text.suffix(90))) }
+            // Listening selectively, words aren't shown until they're known to be for Murmur: a film's lines and other
+            // people's talk used to scroll through the bar as "You: …". The orb still shows that it hears.
+            let shown = !hooks.selective()
+            if shown { hooks.status("You: \(text.suffix(80))") }
+            if !working { hooks.phase(.hearing, shown ? String(text.suffix(90)) : "") }
             // Only on request: a partial is Sarvam's first guess ("हाथ घ" for what the final heard as "हाँ भेज"), and
             // running on it did the wrong thing. The final comes about a second after you stop.
             guard SarvamLive.actsOnPartials else { return }
@@ -522,6 +589,10 @@ public final class SarvamLive {
             steady?.cancel()
             let partial = partials[idx]
             partials[idx] = nil
+            let start = times?.start ?? began[idx].map { $0 - 0.4 }
+            let end = times?.end ?? finished[idx] ?? tape.seconds - 0.6
+            began[idx] = nil
+            finished[idx] = nil
             guard !text.isEmpty else { return }
             hooks.log("live: heard: \(text)" + (partial.map { $0 == text ? "" : " (partial: \($0))" } ?? ""))
             if let done = ran[idx] {
@@ -532,97 +603,11 @@ public final class SarvamLive {
                     return
                 }
             }
-            // "Ruk ja", "wait", "bas": stop now, and drop anything waiting.
-            if SarvamRealtime.isStop(text) {
-                queue = []
-                if working { hooks.cancel() }
-                hooks.log("live: stopped by voice (\(text))")
-                hooks.phase(.listening, "Stopped")
+            guard hooks.selective() else {
+                act(on: text, partial: partial)
                 return
             }
-            // The task is waiting for the user: this is their answer ("done", "the second account"), and it goes on.
-            if working, hooks.reply(text) {
-                hooks.log("live: \"\(text)\" answers the task that was waiting")
-                lastSaid = (text, Date())
-                hooks.phase(.working, "")
-                return
-            }
-            // "Okay", "got it", "theek hai" while answers are up: they close, and that's all.
-            if LiveAnswerWords.isOkay(text), hooks.okay() {
-                hooks.log("live: answers closed (\(text))")
-                if !working { hooks.phase(.listening, "") }
-                return
-            }
-            let request = SarvamRealtime.request(final: text, partial: partial)
-            let since = lastSaid.map { Date().timeIntervalSince($0.at) }
-            let follow = SarvamRealtime.follow(text, sinceLast: working || !queue.isEmpty ? since : nil,
-                                               last: lastSaid?.text ?? "")
-            switch follow {
-            case .ignore:
-                hooks.log("live: nothing to do in \"\(text)\"")
-                if !working { hooks.phase(.listening, "") }
-                return
-            case .join:
-                // The rest of the sentence before: one request, started again with all of it.
-                let joined = (lastSaid?.text ?? "") + " " + request
-                hooks.log("live: joined to the request before: \(joined)")
-                if !queue.isEmpty {
-                    queue[queue.count - 1] = joined
-                } else {
-                    queue = [joined]
-                    if working { hooks.cancel() }
-                }
-                lastSaid = (joined, lastSaid?.at ?? Date())
-            case .replace:
-                hooks.log("live: a correction; the running request stops")
-                queue = [request]
-                if working { hooks.cancel() }
-                lastSaid = (request, Date())
-            case .queue, .stop, .ignore:
-                if working, let running = current, SarvamRealtime.relates(request, to: running) {
-                    // About what's running already: it gets the words and goes on (no stop, no new session).
-                    hooks.log("live: \"\(request)\" goes to the running task")
-                    lastSaid = (request, Date())
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        if await hooks.steer(request) { return }
-                        // It couldn't take them: the old way, this first and then the one it interrupted.
-                        if self.working, self.current != nil {
-                            self.queue = [request, SarvamRealtime.resume(self.goal ?? running)] + self.queue
-                            hooks.cancel()
-                        } else {
-                            self.queue.append(request)
-                        }
-                        self.drain()
-                    }
-                    return
-                }
-                if working, !SarvamRealtime.asksForSomething(request) {
-                    // Not a request by the look of it: the task goes on, and this waits its turn.
-                    hooks.log("live: \"\(request)\" isn't a request; the task goes on first")
-                    queue.append(request)
-                    queue = queue.suffix(3).map { $0 }
-                    lastSaid = (request, Date())
-                    return
-                }
-                if working, let running = goal ?? current {
-                    // The new request first, then the one it interrupted carries on (18 Dec: "pause the YouTube" while
-                    // the LinkedIn stats were being read).
-                    hooks.log("live: \"\(request)\" first, then back to \"\(SarvamRealtime.original(running))\"")
-                    let resume = SarvamRealtime.resume(running)
-                    // One way back to each task, and no more than two waiting: a chain of interruptions replayed
-                    // tasks that were long done.
-                    queue = ([request, resume] + queue.filter {
-                        SarvamRealtime.original($0) != SarvamRealtime.original(running)
-                    }).prefix(3).map { $0 }
-                    hooks.cancel()
-                } else {
-                    queue.append(request)
-                }
-                lastSaid = (request, Date())
-            }
-            hooks.phase(.thinking, text)
-            drain()
+            decide(text, partial: partial, sound: start.flatMap { tape.cut(from: $0, to: end) } ?? soundForTest)
         case .error(let code, let message, let fatal):
             hooks.log("live: Sarvam error \(code): \(message)")
             if fatal {
@@ -632,12 +617,242 @@ public final class SarvamLive {
             }
         case .ended:
             if isRunning { stop("Sarvam ended the session.") }
-        case .speechStart:
+        case .speechStart(let idx):
+            began[idx] = tape.seconds
             if !working { hooks.phase(.hearing, "") }
-        case .begun, .speechEnd:
+        case .speechEnd(let idx):
+            finished[idx] = tape.seconds
+        case .begun:
             break
         }
     }
+
+    /// What's going on around a sentence: what the app knows, and what this session does.
+    private func scene(_ hooks: Hooks) -> ListenScene {
+        var scene = hooks.scene()
+        scene.working = working
+        scene.echoCancelled = echo?.cancelling ?? false
+        scene.noisy = budget.noisy()
+        scene.task = (goal ?? current ?? lastSaid?.text).map(SarvamRealtime.original)
+        scene.sinceActed = lastSaid.map { Date().timeIntervalSince($0.at) }
+        return scene
+    }
+
+    /// Listening selectively: a sentence goes through `ListenGate` with its voice and what's around it, and is acted
+    /// on only when it was said to Murmur. A request in a voice Murmur knows, or by name, costs no time; a doubtful
+    /// one waits about a second for a small model's word. Sentences keep the order they were said in.
+    private func decide(_ text: String, partial: String?, sound: [Float]?) {
+        guard let hooks else { return }
+        let request = SarvamRealtime.request(final: text, partial: partial)
+        let named = LiveName.addressed(text)
+        // "Pause" alone while something plays pauses it (a quick command), and isn't a stop for Murmur.
+        let bare = named ? LiveName.without(text) : text
+        let pausesMedia = SarvamRealtime.isBarePause(bare) && hooks.scene().mediaPlaying
+        // "Murmur, stop" is a stop.
+        let stop = SarvamRealtime.isStop(bare) && !pausesMedia
+        // "Hmm", "I see": nothing to do in it whoever said it (the words alone say so).
+        if !stop, SarvamRealtime.follow(text, sinceLast: nil) == .ignore, !LiveAnswerWords.isOkay(text),
+           !(working && hooks.scene().asked != nil) {
+            act(on: text, partial: partial)
+            return
+        }
+        let asks = ListenGate.asks(request) || hooks.looksLikeCommand(request)
+        // The voiceprint starts now, while the sentence before is still being decided. By name, and for a stop (too
+        // short to rule a voice out by), nothing waits for one, unless Murmur is playing a recording to listen to it:
+        // then whose voice it is decides.
+        let hearing = hooks.scene().hearingMac
+        var voice: Task<(who: VoiceMatch, alike: Float?), Never>?
+        if hearing || (!named && !stop), let whose = hooks.voice, let sound {
+            let speech = HeardAudio.speechSeconds(sound)
+            voice = Task { @MainActor in
+                await ListenGate.within(0.6) { @MainActor in await whose(sound, speech) } ?? (.unsure, nil)
+            }
+        }
+        let stopsBefore = stops
+        // A stop, and what's said by name, don't wait their turn behind a sentence still being decided.
+        let jumps = stop || named
+        let before = jumps ? nil : deciding
+        let task = Task { @MainActor [weak self] in
+            let whose = await voice?.value ?? (who: VoiceMatch.unsure, alike: nil)
+            await before?.value
+            guard let self, self.isRunning, !Task.isCancelled, let hooks = self.hooks else { return }
+            if !stop, self.stops != stopsBefore {
+                hooks.log("live: \"\(text)\" was said before the stop; left")
+                return
+            }
+            // What it is, as things stand now (the sentence before has been acted on by this point).
+            let scene = self.scene(hooks)
+            let kind: Heard.Kind = stop ? .stop
+                : self.working && scene.asked != nil ? .reply
+                : LiveAnswerWords.isOkay(text) ? .okay : .request
+            let since = self.lastSaid.map { Date().timeIntervalSince($0.at) }
+            let follow = SarvamRealtime.follow(text, sinceLast: self.working || !self.queue.isEmpty ? since : nil,
+                                               last: self.lastSaid?.text ?? "")
+            let continues = kind == .request && (follow == .join || follow == .replace
+                || (self.working && (self.current.map { SarvamRealtime.relates(request, to: $0) } ?? false)))
+            let heard = Heard(text: text, named: named, voice: whose.who, asks: asks, continues: continues, kind: kind)
+            var verdict = ListenGate.decide(heard, scene)
+            if case .ask(let why) = verdict {
+                var answer: Bool?
+                if self.budget.mayAsk() {
+                    answer = await ListenGate.within(2.5) { @MainActor in await hooks.judge(heard, scene) } ?? nil
+                    guard self.isRunning, !Task.isCancelled else { return }
+                    if self.stops != stopsBefore {
+                        hooks.log("live: \"\(text)\" was said before the stop; left")
+                        return
+                    }
+                }
+                switch answer {
+                case true?: verdict = .act("meant for Murmur; asked because: \(why)")
+                case false?: verdict = .ignore("not meant for Murmur; asked because: \(why)")
+                case nil:
+                    verdict = ListenGate.unanswered(heard, scene)
+                        ? .act("no answer in time, taken as before; asked because: \(why)")
+                        : .ignore("no answer in time, and other sound around; asked because: \(why)")
+                }
+            }
+            let about = "voice \(whose.who)" + (whose.alike.map { String(format: " %.2f", $0) } ?? "")
+                + (scene.macPlaying ? scene.echoCancelled ? ", Mac playing (taken out)" : ", Mac playing" : "")
+                + (scene.onCall ? ", on a call" : "")
+            switch verdict {
+            case .act(let why):
+                hooks.log("live: acting on \"\(text)\": \(why) (\(about))")
+                if stop { self.stops += 1 }
+                // "Murmur." alone: you have its ear, and nothing to do yet.
+                let said = named ? LiveName.without(text) : text
+                guard !SarvamRealtime.words(said).isEmpty else {
+                    if !self.working { hooks.phase(.listening, "Yes?") }
+                    return
+                }
+                self.act(on: said, partial: partial, media: pausesMedia)
+            case .ignore(let why):
+                hooks.log("live: let \"\(text)\" pass: \(why) (\(about))")
+                self.budget.ignored()
+                // Nothing is shown for what's let pass: it wasn't for Murmur, and the screen stays as it was.
+                if !self.working { hooks.phase(.listening, "") }
+            case .ask:
+                break
+            }
+        }
+        if !jumps { deciding = task }
+    }
+
+    /// What a sentence does: stop, answer the task that waits, close the answers, join or correct the request
+    /// before, or start a request of its own.
+    private func act(on text: String, partial: String?, media: Bool = false) {
+        guard let hooks else { return }
+        // "Ruk ja", "wait", "bas": stop now, and drop anything waiting. (`media`: a "pause" for what's playing.)
+        if !media, SarvamRealtime.isStop(text) {
+            queue = []
+            if working { hooks.cancel() }
+            hooks.log("live: stopped by voice (\(text))")
+            hooks.phase(.listening, "Stopped")
+            return
+        }
+        // The task is waiting for the user: this is their answer ("done", "the second account"), and it goes on.
+        if working, hooks.reply(text) {
+            hooks.log("live: \"\(text)\" answers the task that was waiting")
+            lastSaid = (text, Date())
+            hooks.phase(.working, "")
+            return
+        }
+        // "Okay", "got it", "theek hai" while answers are up: they close, and that's all.
+        if LiveAnswerWords.isOkay(text), hooks.okay() {
+            hooks.log("live: answers closed (\(text))")
+            if !working { hooks.phase(.listening, "") }
+            return
+        }
+        let request = SarvamRealtime.request(final: text, partial: partial)
+        let since = lastSaid.map { Date().timeIntervalSince($0.at) }
+        let follow = SarvamRealtime.follow(text, sinceLast: working || !queue.isEmpty ? since : nil,
+                                           last: lastSaid?.text ?? "")
+        switch follow {
+        case .ignore:
+            hooks.log("live: nothing to do in \"\(text)\"")
+            if !working { hooks.phase(.listening, "") }
+            return
+        case .join:
+            // The rest of the sentence before: one request, started again with all of it.
+            let joined = (lastSaid?.text ?? "") + " " + request
+            hooks.log("live: joined to the request before: \(joined)")
+            if !queue.isEmpty {
+                queue[queue.count - 1] = joined
+            } else {
+                queue = [joined]
+                if working { hooks.cancel() }
+            }
+            lastSaid = (joined, lastSaid?.at ?? Date())
+        case .replace:
+            hooks.log("live: a correction; the running request stops")
+            queue = [request]
+            if working { hooks.cancel() }
+            lastSaid = (request, Date())
+        case .queue, .stop, .ignore:
+            if working, let running = current, SarvamRealtime.relates(request, to: running) {
+                // About what's running already: it gets the words and goes on (no stop, no new session).
+                hooks.log("live: \"\(request)\" goes to the running task")
+                lastSaid = (request, Date())
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    if await hooks.steer(request) { return }
+                    // It couldn't take them: the old way, this first and then the one it interrupted.
+                    if self.working, self.current != nil {
+                        self.queue = [request, SarvamRealtime.resume(self.goal ?? running)] + self.queue
+                        hooks.cancel()
+                    } else {
+                        self.queue.append(request)
+                    }
+                    self.drain()
+                }
+                return
+            }
+            if working, !SarvamRealtime.asksForSomething(request) {
+                // Not a request by the look of it: the task goes on, and this waits its turn.
+                hooks.log("live: \"\(request)\" isn't a request; the task goes on first")
+                queue.append(request)
+                queue = queue.suffix(3).map { $0 }
+                lastSaid = (request, Date())
+                return
+            }
+            if working, let running = goal ?? current {
+                // The new request first, then the one it interrupted carries on (18 Dec: "pause the YouTube" while
+                // the LinkedIn stats were being read).
+                hooks.log("live: \"\(request)\" first, then back to \"\(SarvamRealtime.original(running))\"")
+                let resume = SarvamRealtime.resume(running)
+                // One way back to each task, and no more than two waiting: a chain of interruptions replayed
+                // tasks that were long done.
+                queue = ([request, resume] + queue.filter {
+                    SarvamRealtime.original($0) != SarvamRealtime.original(running)
+                }).prefix(3).map { $0 }
+                hooks.cancel()
+            } else {
+                queue.append(request)
+            }
+            lastSaid = (request, Date())
+        }
+        hooks.phase(.thinking, text)
+        drain()
+    }
+
+    /// Tests: a session with no microphone and no socket. `hear` gives it what Sarvam would have sent.
+    func startForTest(hooks: Hooks) {
+        stop(nil)
+        self.hooks = hooks
+        isRunning = true
+        partials = [:]
+        ran = [:]
+        queue = []
+        began = [:]
+        finished = [:]
+        deciding = nil
+        stops = 0
+        budget = ListenBudget()
+    }
+
+    func hear(_ event: SarvamRealtimeEvent) { handle(event) }
+
+    /// Tests: the sound every sentence is taken to have been said in (there's no tape without a microphone).
+    var soundForTest: [Float]?
 
     /// The task put aside for the request running now, as it was asked; nil when there's none.
     public var putAside: String? {

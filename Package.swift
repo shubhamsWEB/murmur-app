@@ -93,7 +93,7 @@ let appTargets: [Target] = [
     .target(name: "StarlingCore", swiftSettings: [.swiftLanguageMode(.v5)]),
     .target(
         name: "StarlingClient",
-        dependencies: ["StarlingCore"],
+        dependencies: ["StarlingCore", "MurmurObjC"],
         swiftSettings: [.swiftLanguageMode(.v5)],
         linkerSettings: [
             .linkedFramework("ScreenCaptureKit"), .linkedFramework("AVFoundation"),

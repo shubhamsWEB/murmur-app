@@ -2,19 +2,22 @@ import AudioToolbox
 import AVFoundation
 import Combine
 import Foundation
+import MurmurObjC
 
 /// Converts any PCM buffer to 24 kHz mono 16-bit little-endian samples.
 public final class PCMConverter {
     public static let outputFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000, channels: 1, interleaved: true)!
     let converter: AVAudioConverter
 
-    public init?(from input: AVAudioFormat) {
+    /// `firstChannelOnly`: voice processing's voice is its first channel (it can report more, empty or unprocessed).
+    public init?(from input: AVAudioFormat, firstChannelOnly: Bool = false) {
         guard let c = AVAudioConverter(from: input, to: Self.outputFormat) else { return nil }
         // A discrete microphone layout has no speaker positions for a mono
         // downmix. Core Audio may return full buffers of zeros in that case.
         // Take the first input channel, leaving standard layouts unchanged.
         if input.channelCount > 1,
-           input.channelLayout?.layoutTag == (kAudioChannelLayoutTag_DiscreteInOrder | input.channelCount) {
+           firstChannelOnly
+            || input.channelLayout?.layoutTag == (kAudioChannelLayoutTag_DiscreteInOrder | input.channelCount) {
             c.channelMap = [0]
         }
         converter = c
@@ -137,7 +140,7 @@ public final class MicrophonePermission: ObservableObject {
 /// Microphone -> 24 kHz mono PCM16 chunks. Starting it opens the mic (and may
 /// prompt for permission); nothing starts it until the user holds the talk key.
 public final class MicStreamer {
-    let engine = AVAudioEngine()
+    var engine = AVAudioEngine()
     var converter: PCMConverter?
     var chunker = PCMChunker()
     public var onChunk: ((Data) -> Void)?
@@ -145,6 +148,16 @@ public final class MicStreamer {
     public private(set) var running = false
     /// Core Audio device to open; nil = the system default input.
     public var deviceID: UInt32?
+    /// Murmur: take the Mac's own sound out of the microphone (macOS's voice processing, as calls use), for Live while
+    /// a film or a video plays. Set before `start`, or change it with `restart`.
+    public var echoCancelling = false
+    /// Whether that's on now: it can fail for a microphone, and then the plain microphone is used.
+    public private(set) var cancelsEcho = false
+    /// Why it didn't start, for the log.
+    public private(set) var echoProblem: String?
+    /// Buffers the microphone has delivered since it last started: whether sound is really arriving.
+    public private(set) var buffers = 0
+    private var firstChannelOnly = false
 
     public init() {}
 
@@ -152,39 +165,113 @@ public final class MicStreamer {
 
     public func start() throws {
         guard !running else { return }
+        echoProblem = nil
+        if echoCancelling {
+            do {
+                try begin(voiceProcessing: true)
+                return
+            } catch {
+                // This microphone can't do it: a fresh engine, and the plain microphone.
+                echoProblem = error.localizedDescription
+                engine = AVAudioEngine()
+            }
+        }
+        try begin(voiceProcessing: false)
+    }
+
+    private func begin(voiceProcessing: Bool) throws {
         let input = engine.inputNode
         if var id = deviceID, let unit = input.audioUnit {
             // A device that vanished since Settings listed it: keep the default.
             _ = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
                                      &id, UInt32(MemoryLayout<UInt32>.size))
         }
+        if voiceProcessing {
+            // AVAudioEngine raises Objective-C exceptions for a device it can't process: caught, so they can't quit the app.
+            var failure: Error?
+            let exception = MurmurCatchException {
+                do { try input.setVoiceProcessingEnabled(true) } catch { failure = error }
+            }
+            if let failure { throw failure }
+            if let exception { throw MicError.engine(exception.reason ?? "voice processing didn't start") }
+            input.isVoiceProcessingAGCEnabled = true
+            // What's playing is turned down as little as macOS allows.
+            input.voiceProcessingOtherAudioDuckingConfiguration =
+                AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+        }
         let fmt = input.outputFormat(forBus: 0)
-        converter = PCMConverter(from: fmt)
-        input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in self?.handle(buf) }
-        do {
-            try engine.start()
-        } catch {
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { throw MicError.engine("the microphone gave no format") }
+        firstChannelOnly = voiceProcessing
+        converter = PCMConverter(from: fmt, firstChannelOnly: voiceProcessing)
+        let tapProblem = MurmurCatchException {
+            input.installTap(onBus: 0, bufferSize: 1024, format: fmt) { [weak self] buf, _ in self?.handle(buf) }
+        }
+        if let tapProblem { throw MicError.engine(tapProblem.reason ?? tapProblem.name.rawValue) }
+        var startError: Error?
+        let exception = MurmurCatchException { [engine] in
+            do { try engine.start() } catch { startError = error }
+        }
+        if exception != nil || startError != nil {
             // Left in place, this tap makes the next start install a second
             // one on bus 0, and AVAudioEngine raises an uncaught exception.
-            input.removeTap(onBus: 0)
-            throw error
+            _ = MurmurCatchException { input.removeTap(onBus: 0) }
+            throw startError ?? MicError.engine(exception?.reason ?? "the audio engine didn't start")
         }
+        buffers = 0
         running = true
+        cancelsEcho = voiceProcessing
     }
 
     public func stop() {
         guard running else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        running = false
+        halt()
         if let tail = chunker.flush() { onChunk?(tail) }
+    }
+
+    private func halt() {
+        _ = MurmurCatchException { [engine] in
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        running = false
+        cancelsEcho = false
+    }
+
+    /// Murmur: starts the microphone again with echo cancelling on or off (a fresh engine: voice processing can't be
+    /// switched on a running one). Under a second of sound is lost. False when the microphone didn't come back.
+    @discardableResult
+    public func restart(echoCancelling on: Bool) -> Bool {
+        if running { halt() }
+        engine = AVAudioEngine()
+        converter = nil
+        chunker = PCMChunker()
+        echoCancelling = on
+        do {
+            try start()
+            return true
+        } catch {
+            echoProblem = error.localizedDescription
+            return false
+        }
     }
 
     /// Public so tests can feed generated buffers without a microphone.
     public func handle(_ buf: AVAudioPCMBuffer) {
-        if converter == nil { converter = PCMConverter(from: buf.format) }
+        if converter == nil { converter = PCMConverter(from: buf.format, firstChannelOnly: firstChannelOnly) }
         guard let samples = converter?.convert(buf), !samples.isEmpty else { return }
+        buffers &+= 1
         onLevel?(AudioLevel.level(samples))
         for c in chunker.push(samples) { onChunk?(c) }
+    }
+}
+
+/// Why the microphone didn't start.
+public enum MicError: LocalizedError {
+    case engine(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .engine(let why): return why
+        }
     }
 }

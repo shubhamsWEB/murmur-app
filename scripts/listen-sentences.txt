@@ -1,0 +1,48 @@
+# What Live's listening does with a sentence, without doing anything: scripts/listen-test.sh
+# A line is a sentence, with what's around it in front (film: the Mac is playing aloud; call: an app has the
+# microphone on; working: a task is running; owner / other: whose voice; hearing: Murmur is listening to the Mac;
+# nothing in front: a quiet desk and a voice Murmur can't place yet). "=> act" or "=> pass" is what should happen.
+
+# A quiet desk: commands go straight through, with no model asked.
+open my mail => act
+WhatsApp kholo => act
+what's on my calendar tomorrow => act
+isko band karo => act
+refresh the page => act
+timer for 5 minutes => act
+volume badhao => act
+Murmur, I think that's fine => act
+
+# Talk that asks for nothing: the model is asked, and should let it pass.
+We both have a car. => pass
+haan, a gae ghar. => pass
+I never said that to her => pass
+it's raining again => pass
+
+# Your own voice on a quiet desk is taken at its word.
+owner: the second one looks better => act
+
+# A film or a video playing aloud.
+film: open the door => pass
+film: call me when you reach home => pass
+film: I can't do this anymore => pass
+film: tell me the truth, where were you last night => pass
+film: pause the video => act
+film: turn the volume down => act
+film: search for flights to Raipur => act
+film: Murmur, pause the video => act
+film owner: open my mail => act
+
+# On a call.
+call: can you send me the file by tonight => pass
+call owner: yes, let's meet at five tomorrow => pass
+call owner: Murmur, open the sales deck => act
+
+# A voice Murmur knows isn't yours or anyone's you added.
+other: open my mail => pass
+other: Murmur, open my mail => act
+
+# While Murmur listens to a voice note.
+film hearing: call me back tonight => pass
+film hearing: Murmur, stop => act
+film hearing: Murmur, send him the photos => pass

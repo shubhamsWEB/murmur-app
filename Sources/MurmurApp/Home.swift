@@ -1160,6 +1160,94 @@ private struct Fix: View {
 
 /// Fitting text to the sentence, and the Ultra update for English or other languages. Its own view, so the download's progress
 /// refreshes.
+/// What Live acts on: only what's said to it, your voice and the people you add, the Mac's own sound out of its
+/// microphone, and a question before what can't be taken back.
+private struct LiveListeningRows: View {
+    @ObservedObject var dictation: DictationController
+    @ObservedObject private var voices = LiveVoices.shared
+    @State private var teaching: String?
+    @State private var asking = false
+    @State private var name = ""
+    @State private var problem = false
+
+    var body: some View {
+        Group {
+            RowDivider()
+            SettingRow(title: "Listen selectively",
+                       detail: "Live acts only on what's said to it. A film or video playing on this Mac, other people and "
+                           + "calls are let pass. Start with “Murmur, …” and it always listens.") {
+                MurmurSwitch(label: "Listen selectively",
+                             isOn: Binding(get: { dictation.liveListensSelectively }, set: { dictation.liveListensSelectively = $0 }))
+            }
+            if dictation.liveListensSelectively {
+                RowDivider()
+                SettingRow(title: "Know my voice",
+                           detail: teaching ?? (voices.summary + ". Learned as you dictate, kept as a voiceprint on this "
+                               + "Mac. Voices it doesn't know are let pass.")) {
+                    HStack(spacing: 8) {
+                        if dictation.liveKnowsVoices {
+                            Menu("Voices") {
+                                Button("Teach it my voice now (8 seconds)") { teach(nil) }
+                                Button("Add a person…") {
+                                    name = ""
+                                    asking = true
+                                }
+                                ForEach(voices.known.others.map(\.name), id: \.self) { person in
+                                    Button("Forget \(person)") { voices.forget(person) }
+                                }
+                                Divider()
+                                Button("Forget every voice") { voices.forgetAll() }
+                            }
+                            .fixedSize()
+                            .disabled(teaching != nil)
+                        }
+                        MurmurSwitch(label: "Know my voice",
+                                     isOn: Binding(get: { dictation.liveKnowsVoices }, set: { dictation.liveKnowsVoices = $0 }))
+                    }
+                }
+                RowDivider()
+                SettingRow(title: "Take the Mac's own sound out",
+                           detail: "While another app plays through the speakers, Live's microphone removes that sound, as a "
+                               + "call does. What's playing may sound a touch quieter.") {
+                    MurmurSwitch(label: "Take the Mac's own sound out",
+                                 isOn: Binding(get: { dictation.liveCancelsEcho }, set: { dictation.liveCancelsEcho = $0 }))
+                }
+            }
+            RowDivider()
+            SettingRow(title: "Ask before payments and deletions in Live",
+                       detail: "Live goes ahead without asking, except before paying or buying, deleting, and account "
+                           + "changes. You answer with a click or a key, so nothing the microphone hears can.") {
+                MurmurSwitch(label: "Ask before payments and deletions in Live",
+                             isOn: Binding(get: { dictation.liveAsksBeforeRisky }, set: { dictation.liveAsksBeforeRisky = $0 }))
+            }
+        }
+        .alert("Whose voice?", isPresented: $asking) {
+            TextField("Their name", text: $name)
+            Button("Record 8 seconds") {
+                let who = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !who.isEmpty { teach(who) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Live will also act on what this person says. After you press Record, they talk normally for 8 seconds.")
+        }
+        .alert("That didn't work", isPresented: $problem) {
+            Button("OK") {}
+        } message: {
+            Text("Murmur couldn't make out a voice. Try again closer to the microphone, with nothing else playing.")
+        }
+    }
+
+    private func teach(_ person: String?) {
+        teaching = "Listening… talk normally for 8 seconds."
+        Task {
+            let learned = await dictation.teachLiveVoice(name: person)
+            teaching = nil
+            problem = !learned
+        }
+    }
+}
+
 private struct SpeechAccuracyRows: View {
     @ObservedObject var dictation: DictationController
 
@@ -1592,6 +1680,7 @@ private struct SettingsPage: View {
                                      isOn: state.bind(get: { dictation.liveSpeaks }, set: { dictation.liveSpeaks = $0 }))
                     }
                     }
+                    LiveListeningRows(dictation: dictation)
                 }
                 RowDivider()
                 SettingRow(title: "AI for commands", detail: RouterChoice.current.display) {
