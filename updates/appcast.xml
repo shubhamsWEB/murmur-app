@@ -2,39 +2,19 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
     <title>Murmur</title>
-    <link>https://usemurmur.live/</link>
+    <link>https://usemurmur.org/</link>
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.11.2</title>
-      <pubDate>Tue, 22 Dec 2026 17:55:14 +0000</pubDate>
-      <sparkle:version>42</sparkle:version>
-      <sparkle:shortVersionString>1.11.2</sparkle:shortVersionString>
+      <title>Murmur 1.11.3</title>
+      <pubDate>Sat, 26 Dec 2026 08:30:36 +0000</pubDate>
+      <sparkle:version>43</sparkle:version>
+      <sparkle:shortVersionString>1.11.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Live follows you while it works</h3>
-<ul><li><b>It listens as it goes.</b> Say something while Murmur is on a task ("not that one", "you're typing in the wrong place") and it takes that in and carries on, instead of stopping and starting again.</li><li><b>One tab, not five.</b> Follow-ups about the same site stay in the tab Murmur opened. Say "in a new tab" when you want another.</li><li><b>It types where you mean.</b> Text for a box on a page no longer ends up in the browser's address bar. If the box isn't there, Murmur says so.</li><li><b>Pull requests on GitHub.</b> Ask for one file's changes and it opens right at that file.</li><li><b>"Forget about that file" just drops the job.</b> It could erase things from Murmur's memory. Now only "forget Project Orion" or "delete this from your memory" does that.</li><li>"I see", "thanks" and a song in the background no longer interrupt a task.</li><li>Scrolling to the end of a long page takes seconds.</li></ul>
-<h3>Murmur shows you, not just tells you</h3>
-<p><b>Tasks end on your screen.</b> Before it starts, Murmur now works out what you should be looking at when it's done. Ask it to compare two things and it opens a page that covers both, or puts two windows side by side, marks what differs right on the page, and sums it up in a small table. Ask a quick question and you still just get the answer.</p>
-<p><b>It looks things up faster.</b> When a request has parts that don't depend on each other, Murmur Cloud works on them at the same time.</p>
-<p><b>The orb shows every step.</b> In Live, the orb says what Murmur is doing, such as "Clicking" or "Scrolling". It turns amber with Done and Stop buttons when it needs you, green when it's finished and red when something went wrong. Outside Live, Murmur's bird does the same beside your pointer.</p>
-<p><b>Follow-ups make sense.</b> Say "now make it full screen" or "do the same for sedans" and Murmur knows what you mean. Finished tasks are remembered for a while, and it learns your own pages, so "open my portfolio" goes straight there next time.</p>
-<p><b>Longer tasks.</b> Murmur can keep going for longer, stops when it's going round in circles, and tries again when the connection drops. If it has to stop partway, say "continue".</p>
-<h3>Reminders and scheduled tasks</h3>
-<p>Say "remind me in 20 minutes" or "every weekday at 9, open my dashboard". The new <b>Scheduled</b> page lists what's coming up, and you can set or cancel things there by typing.</p>
-<h3>A new Home</h3>
-<p>Home now has your three ways to talk to Murmur, what you did today, what's coming up, and whether everything is ready.</p>
-<h3>Meeting notes</h3>
-<ul><li>Murmur's microphone recording recovers by itself if a call app interrupts it, and warns you if it hears nothing from you, so your side of the call isn't missed.</li><li>Numbers, times and amounts are written as digits.</li><li>The language is picked up by itself, with less confusion between similar ones.</li></ul>
-<h3>Murmur Cloud</h3>
-<ul><li>The free monthly allowance is four times bigger.</li><li>Commands use newer, stronger models, chosen for you by the size of the task.</li><li><b>Meeting notes can now use Murmur Cloud.</b> They follow your commands: if those run on Murmur Cloud, the text of your meetings goes there to write the notes. To keep it on your computer, pick another AI for meetings.</li></ul>
-<h3>Selected text</h3>
-<p>Select some text and say "make it polite", "make it casual" or "shorten this", and Murmur rewrites it in one step, right where it is. If nothing is selected, it asks you to select the text first. "Make it full screen" is about the window, even with text selected.</p>
-<h3>Privacy and safety</h3>
-<ul><li><b>Privacy fix.</b> Murmur's memory is meant to stay on your computer, but with commands on Murmur Cloud, some of it was sent there: when Murmur answered a question from memory, wrote a reply for you, or worked on text you'd selected. Murmur Cloud doesn't store what passes through it, and memory no longer goes there.</li><li>Murmur won't close windows you already had open unless you ask it to.</li><li>Murmur won't press call for someone you didn't name.</li></ul>
-<h3>Also</h3>
-<ul><li>Choose from the current list of Claude, OpenAI or Sarvam models in Commands &amp; AI, when you use your own key.</li><li>Answers stay whole on the screen, beside what they're about.</li></ul>
-<p>Most of this is on the Mac first.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.11.2/Murmur-1.11.2.dmg" type="application/octet-stream" sparkle:edSignature="pmSB00iTIk4uZpNEVpjJ4KrBcQlDmLnRPuY8noiNzIrJoh3J7ha2aA685S8bIwtPq/vfBLFhysXF3e99c8y2BQ==" length="27027538"/>
+      <description><![CDATA[<h3>Murmur stays with you in full screen</h3>
+<ul><li><b>The orb no longer disappears over full-screen apps.</b> On the Mac, if Murmur's own window was open, the Live orb went missing when you switched to an app in full screen. It now stays where you can see it, and so do the floating button, answers, questions Murmur asks you, meeting notes and subtitles.</li><li>While an app is in full screen, Murmur's Dock icon steps aside. It comes back when you return to the desktop.</li></ul>
+<p>The Windows app is the same as 1.11.2, with the new version number.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.11.3/Murmur-1.11.3.dmg" type="application/octet-stream" sparkle:edSignature="qU2fP9qcGB0i63EAgCIPLFQdZrsquFbNPuJIPKIfEV+vcGmacDlUrfc8/KETMSjvUoGzUqvcHQsijZ+K8D+pCQ==" length="27042386"/>
     </item>
   </channel>
 </rss>
