@@ -83,7 +83,7 @@ enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugLive", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugLive", "debugListen", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
             || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
     }
@@ -118,6 +118,9 @@ enum DebugHooks {
         }
         if let file = defaults.string(forKey: "debugLive") {
             return liveTest(file: file, app)
+        }
+        if let file = defaults.string(forKey: "debugListen") {
+            return listenTest(file: file, app)
         }
         if let file = defaults.string(forKey: "debugBrain") {
             return brainTest(file: file, live: defaults.bool(forKey: "debugBrainLive"), app)
@@ -1092,6 +1095,44 @@ enum DebugHooks {
 }
 
 extension DebugHooks {
+    /// `-debugListen FILE`: every line of FILE through Live's listening rules, and through the model that judges the
+    /// doubtful ones, for real; nothing is done with any of them. A line is a sentence, with what's around it in
+    /// front ("film: open the door", "call owner: send me the file tonight"). A line's expected outcome can end it
+    /// ("=> act", "=> pass"). Results to FILE.results.txt, and "listen test:" lines in the log.
+    static func listenTest(file: String, _ app: AppController) {
+        let path = (file as NSString).expandingTildeInPath
+        guard let text = try? String(contentsOfFile: path, encoding: .utf8) else {
+            log("listen test: can't read \(file)")
+            return
+        }
+        let lines = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            var rows = ["Murmur listening test, \(Date())", ""]
+            var right = 0, expected = 0
+            for line in lines {
+                let parts = line.components(separatedBy: "=>")
+                let said = parts[0].trimmingCharacters(in: .whitespaces)
+                let want = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces).lowercased() : ""
+                let result = await app.dictation.listenTest(said)
+                var mark = ""
+                if !want.isEmpty {
+                    expected += 1
+                    let ok = result.hasPrefix(want.hasPrefix("act") ? "ACT" : "LET PASS")
+                    if ok { right += 1 }
+                    mark = ok ? "  [as expected]" : "  [EXPECTED \(want.uppercased())]"
+                }
+                log("listen test: \(said) → \(result)\(mark)")
+                rows.append("\(said)\n    \(result)\(mark)\n")
+            }
+            if expected > 0 { rows.append("\(right) of \(expected) as expected") }
+            log("listen test: done" + (expected > 0 ? ": \(right) of \(expected) as expected" : ""))
+            try? rows.joined(separator: "\n").write(toFile: path + ".results.txt", atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+        }
+    }
+
     /// `-debugBrain FILE`: each non-empty line (not starting with #) through the new agent brain, one after another.
     /// `-debugLive FILE`: every line of FILE said in Live mode, in order, for real: the orb, the task ledger (a line
     /// can follow on from the one before), the model Live uses, Murmur's agent on the screen, split tasks. No

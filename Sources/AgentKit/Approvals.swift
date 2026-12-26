@@ -60,12 +60,32 @@ public enum ConfirmPolicy {
         + #"passkey|two-factor|2fa|security|sign out of all|revoke|authori[sz]e|grant access|permission|permissions|"#
         + #"api key|rm|rmdir|shred)\b"#
 
-    /// A Live session is on: nothing asks until it ends (Esc twice stops it).
+    /// A Live session is on: nothing asks until it ends (Esc twice stops it), but what `asksInLive` names.
     nonisolated(unsafe) public static var live = false
+
+    /// What still asks in a Live session: paying or buying, deleting, and changes to an account. Fewer words than
+    /// `pattern` (no "remove", "reset", "destroy", "permission", "authorize", "bank" or "security" on their own), so a session that never
+    /// asked before asks only where it matters. The same words as the brain's `STConfirmPolicy.livePattern`.
+    public static let livePattern = #"(?i)\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|checkout|"#
+        + #"check out|place (?:the |my |your )?order|order now|subscribe|transfer|send money|wire|upi|withdraw|donate|"#
+        + #"card number|cvv|delete|deletes|deleting|erase|trash|bin|discard|rm|rmdir|shred|uninstall|wipe|factory|deactivate|"#
+        + #"close (?:my |your |the )?account|password|passcode|passkey|two-factor|2fa|sign out of all|revoke|"#
+        + #"api key)\b"#
+
+    /// In Live, paying, deleting and account changes ask first (Settings; on unless turned off). A Live session acts
+    /// on what it hears, and a microphone hears more than its owner.
+    public static var liveAsksBeforeRisky: Bool {
+        UserDefaults.standard.object(forKey: "liveAsksBeforeRisky") as? Bool ?? true
+    }
+
+    /// Whether an action described by `text` still asks during a Live session.
+    public static func asksInLive(_ text: String) -> Bool {
+        liveAsksBeforeRisky && text.range(of: livePattern, options: .regularExpression) != nil
+    }
 
     /// Whether an action described by `text` stops to ask.
     public static func asks(_ text: String) -> Bool {
-        if live { return false }
+        if live { return asksInLive(text) }
         return asksAboutEverything || text.range(of: pattern, options: .regularExpression) != nil
     }
 }

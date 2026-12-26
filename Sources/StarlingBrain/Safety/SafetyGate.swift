@@ -526,6 +526,19 @@ public enum STConfirmPolicy {
     /// Nothing asks (Murmur's Live mode: the user chose a session that acts as they talk; Esc twice stops it). Deny
     /// rules still deny.
     public static let never = "never"
+    /// Murmur's Live mode, as it starts: nothing asks but paying or buying, deleting, and changes to an account
+    /// (a password, two-factor, closing it). A Live session acts on what it hears, and a microphone hears more than
+    /// its owner: what can't be taken back gets a look first. Quit and close go ahead, as with `never`.
+    public static let liveRisky = "live_risky"
+
+    /// The words that still ask in Live: fewer than `pattern` (no "remove", "reset", "permission", "bank", "security"
+    /// on their own), so a session that never asked before asks only where it matters.
+    public static let livePattern = PyPattern(#"\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|"#
+        + #"checkout|check out|place (?:the |my |your )?order|order now|subscribe|transfer|send money|wire|upi|"#
+        + #"withdraw|donate|card number|cvv|delete|deletes|deleting|erase|trash|bin|discard|rm|rmdir|shred|uninstall|wipe|"#
+        + #"factory|deactivate|"#
+        + #"close (?:my |your |the )?account|password|passcode|passkey|two-factor|2fa|sign out of all|revoke|"#
+        + #"api key)\b"#, ignoreCase: true)
 
     /// Words that make an action a payment, a deletion or an account or security change.
     public static let pattern = PyPattern(#"\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|"#
@@ -537,6 +550,9 @@ public enum STConfirmPolicy {
 
     /// Whether a confirm about `text` (the action, what it lands on) still asks under `policy`.
     public static func asks(_ policy: String, _ text: String, reason: String) -> Bool {
+        // In Live the action itself has to say so (or be a delete shortcut): a reason that only says the request
+        // "may send, delete, pay or sign in" is true of half of what's asked aloud.
+        if policy == liveRisky { return livePattern.isSearch(text) || reason.hasPrefix("deletes") }
         guard policy == paymentsAndDeletions else { return true }
         // Rules that guard the agent itself keep asking.
         if reason.contains("starts another") { return true }
@@ -995,6 +1011,17 @@ public final class SafetyGate: @unchecked Sendable {
         }
         if v.action == "confirm" && confirmPolicy == STConfirmPolicy.never {
             return Verdict("allow", v.reason + " (Live: no prompts)", v.risk, v.decisionMs, v.backend)
+        }
+        if v.action == "confirm" && confirmPolicy == STConfirmPolicy.liveRisky {
+            // Words the user dictated (typed text) or handed to the app's own agent (which asks for itself) aren't the
+            // action: for those only what the line lands on counts.
+            var text = v.about.isEmpty ? cmd.raw : v.about
+            if STSafetyGate.TEXT_VERBS.contains(cmd.verb) || STCommands.appVerbs.contains(cmd.verb) {
+                text = text.replacingOccurrences(of: cmd.raw, with: "")
+            }
+            if STConfirmPolicy.asks(confirmPolicy, text, reason: v.reason) { return v }
+            return Verdict("allow", v.reason + " (Live: asks only before payments, deletions and account changes)",
+                           v.risk, v.decisionMs, v.backend)
         }
         if v.action == "confirm" && !confirmations {
             if let closes = closes(cmd) {

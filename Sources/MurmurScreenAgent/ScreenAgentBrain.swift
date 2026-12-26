@@ -94,13 +94,27 @@ public enum ScreenAgentBrain {
     /// Which actions stop to ask: only payments and purchases, deletions, and account or security changes (the
     /// default), or every one the safety gate flags (`defaults write com.copico.Murmur agentConfirmPolicy all`).
     public static var confirmPolicy: String {
-        if live { return STConfirmPolicy.never }
+        if live { return liveAsksBeforeRisky ? STConfirmPolicy.liveRisky : STConfirmPolicy.never }
         return UserDefaults.standard.string(forKey: "agentConfirmPolicy") == STConfirmPolicy.all
             ? STConfirmPolicy.all : STConfirmPolicy.paymentsAndDeletions
     }
 
-    /// A Live session is on: nothing asks "Go ahead?" until it ends (the user's choice; Esc twice stops it).
+    /// A Live session is on: nothing asks "Go ahead?" until it ends (the user's choice; Esc twice stops it), but
+    /// what can't be taken back (`liveAsksBeforeRisky`).
     nonisolated(unsafe) public static var live = false
+
+    /// A realtime Live session (OpenAI, Gemini, Qwen) is told who it answers (`STLiveAgent.SELECTIVE`): set from
+    /// Murmur's "Listen selectively" setting before the session starts.
+    public static var listensSelectively: Bool {
+        get { STLiveAgent.listensSelectively }
+        set { STLiveAgent.listensSelectively = newValue }
+    }
+
+    /// In Live, paying, deleting and account changes still ask first (Settings; on unless turned off): a session
+    /// that acts on what it hears shouldn't be able to spend or delete on a sentence from a film.
+    public static var liveAsksBeforeRisky: Bool {
+        UserDefaults.standard.object(forKey: "liveAsksBeforeRisky") as? Bool ?? true
+    }
 
     /// What the brain is in Murmur: it is called Murmur in its prompts and messages.
     public static func murmurBrain() {

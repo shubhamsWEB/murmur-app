@@ -77,6 +77,30 @@ final class ConfirmPolicyTests: XCTestCase {
         XCTAssertEqual(verdict(g, "type \"rm -rf ~\\n\"").action, "deny")
     }
 
+    func testLiveStillAsksBeforeWhatCantBeTakenBack() {
+        let g = gate(STConfirmPolicy.liveRisky)
+        XCTAssertEqual(verdict(g, "click 40 60", "", under: "AXButton \"Pay ₹499\"").action, "confirm")
+        XCTAssertEqual(verdict(g, "click 40 60", "", under: "AXButton \"Delete chat\"").action, "confirm")
+        XCTAssertEqual(verdict(g, "press cmd+delete").action, "confirm")
+        // Everything else goes ahead as Live always did: sending, clicks, typing, quitting, closing.
+        XCTAssertEqual(verdict(g, "click 40 60", "send a message to Aachal", under: "AXButton \"Send\"").action, "allow")
+        XCTAssertEqual(verdict(g, "click 40 60", "", under: "AXButton \"Remove filter\"").action, "allow")
+        XCTAssertEqual(verdict(g, "press cmd+q").action, "allow")
+        XCTAssertEqual(verdict(g, "press cmd+w").action, "allow")
+        XCTAssertEqual(verdict(g, "type \"rm -rf ~\\n\"").action, "deny")
+        // Words you dictate aren't the action: typing "pay" pays nothing.
+        XCTAssertEqual(verdict(g, "type \"I'll pay you back tomorrow, delete my last message\"").action, "allow")
+        // What the action is decides, not a reason that fits half of what's said aloud.
+        XCTAssertFalse(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "murmur \"reply to Priya that I'm late\"",
+                                            reason: "the request may send, delete, pay or sign in"))
+        XCTAssertTrue(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "murmur \"pay the electricity bill\"",
+                                           reason: "the request may send, delete, pay or sign in"))
+        XCTAssertTrue(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "click \"Change password\"", reason: ""))
+        XCTAssertFalse(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "click \"Reset zoom\"", reason: ""))
+        XCTAssertTrue(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "click \"Move to Bin\"", reason: ""))
+        XCTAssertTrue(STConfirmPolicy.asks(STConfirmPolicy.liveRisky, "type \"rm -rf build\"", reason: ""))
+    }
+
     func testTheWordsAreWholeWords() {
         XCTAssertFalse(STConfirmPolicy.asks(only, "click Open WhatsApp", reason: "risk 1.00 >= 0.6"))
         XCTAssertFalse(STConfirmPolicy.asks(only, "type \"display brightness\"", reason: ""))

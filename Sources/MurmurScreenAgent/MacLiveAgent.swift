@@ -19,6 +19,10 @@ public final class MacLiveAgent {
     private var session: StarlingBrain.Session?
     private var inbox: BrainInbox?
     private var mic: MicStreamer?
+    /// Takes the Mac's own sound out of the microphone while another app plays aloud (`EchoGuard`).
+    private var echo: EchoGuard?
+    /// What the Mac is playing now, from the app; nil: the plain microphone, always (the Settings switch is off).
+    public static var sound: (() -> EchoGuard.Sound)?
     /// The drawing layer: the model's answer cards and marks.
     private var overlay: OverlayController?
     private var seq: UInt32 = 0
@@ -241,6 +245,15 @@ public final class MacLiveAgent {
             try mic.start()
             self.mic = mic
             host.log("live: microphone on (24 kHz to the model)")
+            if let sound = Self.sound {
+                let echo = EchoGuard(mic: mic, sound: sound, log: { line in host.log(line) })
+                echo.lost = { [weak self] in
+                    self?.client?.stopLive()
+                    self?.finish("Live mode lost the microphone. Start it again.")
+                }
+                echo.start()
+                self.echo = echo
+            }
         } catch {
             host.log("live: can't start the microphone: \(error)")
             client?.stopLive()
@@ -249,6 +262,8 @@ public final class MacLiveAgent {
     }
 
     private func teardown() {
+        echo?.stop()
+        echo = nil
         mic?.stop()
         mic = nil
         // The drawing layer goes with the session; answers already typed keep their own time and then hide.

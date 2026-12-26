@@ -421,6 +421,17 @@ enum MicUsers {
         return nil
     }
 
+    /// Another app is playing sound now (a film, a video, music, a call): what Live's microphone would pick up from
+    /// the speakers. System daemons (no bundle identifier) and Murmur itself don't count.
+    static func otherAppPlaying() -> Bool {
+        guard #available(macOS 14.2, *) else { return false }
+        let own = ProcessInfo.processInfo.processIdentifier
+        for process in processes() where isRunning(process, kAudioProcessPropertyIsRunningOutput) && pid(process) != own {
+            if let bundle = AudioDevices.string(process, kAudioProcessPropertyBundleID), !bundle.isEmpty { return true }
+        }
+        return false
+    }
+
     /// The name shown for an app's bundle identifier when it's a meeting app or a browser (a call on the web).
     static func meetingName(_ bundle: String) -> String? {
         for (prefix, name) in known where bundle == prefix || bundle.hasPrefix(prefix + ".") { return name }
@@ -453,7 +464,12 @@ enum MicUsers {
 
     @available(macOS 14.2, *)
     private static func isRunningInput(_ process: AudioObjectID) -> Bool {
-        var address = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyIsRunningInput,
+        isRunning(process, kAudioProcessPropertyIsRunningInput)
+    }
+
+    @available(macOS 14.2, *)
+    private static func isRunning(_ process: AudioObjectID, _ selector: AudioObjectPropertySelector) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: selector,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
                                                  mElement: kAudioObjectPropertyElementMain)
         var value: UInt32 = 0
