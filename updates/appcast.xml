@@ -6,15 +6,16 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.11.3</title>
-      <pubDate>Sat, 26 Dec 2026 08:30:36 +0000</pubDate>
-      <sparkle:version>43</sparkle:version>
-      <sparkle:shortVersionString>1.11.3</sparkle:shortVersionString>
+      <title>Murmur 1.12.0</title>
+      <pubDate>Sat, 26 Dec 2026 16:50:49 +0000</pubDate>
+      <sparkle:version>44</sparkle:version>
+      <sparkle:shortVersionString>1.12.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Murmur stays with you in full screen</h3>
-<ul><li><b>The orb no longer disappears over full-screen apps.</b> On the Mac, if Murmur's own window was open, the Live orb went missing when you switched to an app in full screen. It now stays where you can see it, and so do the floating button, answers, questions Murmur asks you, meeting notes and subtitles.</li><li>While an app is in full screen, Murmur's Dock icon steps aside. It comes back when you return to the desktop.</li></ul>
-<p>The Windows app is the same as 1.11.2, with the new version number.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.11.3/Murmur-1.11.3.dmg" type="application/octet-stream" sparkle:edSignature="qU2fP9qcGB0i63EAgCIPLFQdZrsquFbNPuJIPKIfEV+vcGmacDlUrfc8/KETMSjvUoGzUqvcHQsijZ+K8D+pCQ==" length="27042386"/>
+      <description><![CDATA[<h3>Live listens only to you</h3>
+<ul><li><b>A film, a video or other people no longer give Murmur orders.</b> Live used to act on almost every sentence its microphone picked up. Now it acts only on what's said to it.</li><li><b>Say "Murmur, …" and it always listens</b>, whatever is playing and whoever is talking.</li><li><b>What your Mac is playing is taken out of the microphone.</b> While a video or music plays through the speakers, Live removes that sound the way a call does. What's playing may sound a touch quieter meanwhile.</li><li><b>It learns your voice.</b> As you dictate, Murmur builds a voiceprint on your Mac. The sound isn't kept and nothing leaves the Mac. Once it knows you, your commands go straight through and other voices are let pass. Add people it should also obey in Settings › Live.</li><li><b>"Listen to this voice note and reply."</b> Murmur can now hear what your Mac plays (a voice note, a video) and work with what was said. macOS asks once for permission.</li><li><b>Payments, deletions and account changes ask first in Live.</b> Everything else still goes ahead without a question.</li><li><b>"Pause" pauses.</b> With a film or music on, "pause" on its own pauses it instead of stopping Murmur, and "pause the Netflix" works at once. Pausing a video in Chrome no longer answers "nothing is playing" while it plays.</li></ul>
+<p>All of this is in Settings › Live and on to begin with; turn "Listen selectively" off for Live as it was. The voice check and the sentence-by-sentence judgement work with Sarvam Live, your own key or Murmur Cloud. OpenAI, Gemini and Qwen Live get the sound removal and are told who to answer.</p>
+<p>The Windows app is the same as 1.11.3, with the new version number.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.12.0/Murmur-1.12.0.dmg" type="application/octet-stream" sparkle:edSignature="Jb29TrT4M8owdjaKeEfSBDnpPSxUcnHAKWsigzVV8sWzRNT3hLbhmJB/YivUeNx9iqHsrOVbOJh83PWrDA+6DQ==" length="27203155"/>
     </item>
   </channel>
 </rss>
