@@ -566,8 +566,11 @@ public final class SarvamLive {
         case .partial(let idx, let text):
             guard !text.isEmpty else { return }
             partials[idx] = text
-            hooks.status("You: \(text.suffix(80))")
-            if !working { hooks.phase(.hearing, String(text.suffix(90))) }
+            // Listening selectively, words aren't shown until they're known to be for Murmur: a film's lines and other
+            // people's talk used to scroll through the bar as "You: …". The orb still shows that it hears.
+            let shown = !hooks.selective()
+            if shown { hooks.status("You: \(text.suffix(80))") }
+            if !working { hooks.phase(.hearing, shown ? String(text.suffix(90)) : "") }
             // Only on request: a partial is Sarvam's first guess ("हाथ घ" for what the final heard as "हाँ भेज"), and
             // running on it did the wrong thing. The final comes about a second after you stop.
             guard SarvamLive.actsOnPartials else { return }
@@ -725,10 +728,8 @@ public final class SarvamLive {
             case .ignore(let why):
                 hooks.log("live: let \"\(text)\" pass: \(why) (\(about))")
                 self.budget.ignored()
-                guard !self.working else { return }
-                // Said in a voice Murmur knows, or in a quiet room: the user may have meant it. How to make it count.
-                let hint = whose.who.isTrusted || !scene.doubtful ? "Not for me? Start with “Murmur, …”" : ""
-                hooks.phase(.listening, hint)
+                // Nothing is shown for what's let pass: it wasn't for Murmur, and the screen stays as it was.
+                if !self.working { hooks.phase(.listening, "") }
             case .ask:
                 break
             }
