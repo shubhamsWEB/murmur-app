@@ -3805,15 +3805,17 @@ public final class CommandAgent {
             address = await BrowserControl.currentTab(in: browser)?.url ?? site
             host.log("command: media → the \(site) tab")
         }
-        // The window's title, and what Core Audio hears from the browser. The title is believed when it says sound is
-        // playing; when it says none and the browser is heard playing, the title is wrong (26 Dec: Netflix played
-        // with no "Audio playing" in it, and pause was refused four times running).
+        // The window's title, and what Core Audio hears from the browser. The title saying "Audio playing" is certain;
+        // its silence isn't (26 Dec: Netflix played with none, and pause was refused four times running). Core Audio's
+        // silence is certain; its sound isn't, as a browser keeps its sound open for a while after a pause (26 Dec,
+        // later: "play" was refused as "already playing" straight after a pause). So each is believed only for what
+        // it's sure of, and in between the key is pressed: you asked for it.
         let titled = Self.soundPlaying(Self.windowTitles(of: app), browser: browser)
         let heard = AppSound.playing(bundleID: browser.bundleID)
-        let titlesTell = !(titled == false && heard == true)
-        let playing: Bool? = titled == true || heard == true ? true : titled
-        if action == "pause", playing == false { return "Nothing is playing in \(browser.name): it's already paused." }
-        if action == "play", playing == true { return "It's already playing in \(browser.name)." }
+        if action == "pause", titled != true, heard == false || (heard == nil && titled == false) {
+            return "Nothing is playing in \(browser.name): it's already paused."
+        }
+        if action == "play", titled == true { return "It's already playing in \(browser.name)." }
         ScreenControl.raiseViewedWindow(of: app)
         app.activate()
         try? await Task.sleep(nanoseconds: 250_000_000)
@@ -3821,16 +3823,18 @@ public final class CommandAgent {
         try? await Task.sleep(nanoseconds: 900_000_000)
         let titledNow = Self.soundPlaying(Self.windowTitles(of: app), browser: browser)
         let heardNow = AppSound.playing(bundleID: browser.bundleID)
+        host.log("command: media \(action): title \(Self.said(titled)) → \(Self.said(titledNow)), sound \(Self.said(heard)) → \(Self.said(heardNow))")
         if action == "pause" {
             if titledNow == true { return "Pressed pause in \(browser.name), but it still shows sound playing." }
-            // A browser keeps its sound open a moment after a pause: only its silence says "paused" for sure.
-            if (titlesTell && titledNow == false) || heardNow == false { return "Paused the video in \(browser.name)." }
+            if titled == true || heardNow == false { return "Paused the video in \(browser.name)." }
             return "Pressed pause on the video in \(browser.name) (the page's own key, in its tab)."
         }
-        if titledNow == true || heardNow == true { return "Playing the video in \(browser.name)." }
-        if titledNow == nil, heardNow == nil { return "Pressed play on the video in \(browser.name)." }
-        return "Pressed play in \(browser.name), but no sound is playing yet (an ad or a slow start?)."
+        if titledNow == true || (heard == false && heardNow == true) { return "Playing the video in \(browser.name)." }
+        if heardNow == false { return "Pressed play in \(browser.name), but no sound is playing yet (an ad or a slow start?)." }
+        return "Pressed play on the video in \(browser.name) (the page's own key, in its tab)."
     }
+
+    private static func said(_ playing: Bool?) -> String { playing.map { $0 ? "playing" : "silent" } ?? "unknown" }
 
     /// What "this" points at, for a request that points at the screen: Finder's selection, and the front app's screen
     /// (the page itself, in a browser), with its buttons and links to act on.
