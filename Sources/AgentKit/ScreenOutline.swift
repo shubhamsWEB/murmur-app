@@ -2,7 +2,7 @@
 //
 // Until 27 Dec the model got two lists, the words and the buttons, and a button's name was listed once however many
 // there were ("pages repeat the same link many times"). Under a post with four comments it was told of one "Reply",
-// and not whose: asked to answer Shalina it pressed whichever came first, and told that was the wrong one it had no
+// and not whose: asked to answer Priya it pressed whichever came first, and told that was the wrong one it had no
 // way to find the right one, which it had never been shown. Here every control has its own number and its place among
 // the words, and one whose name repeats says what it belongs to.
 //
@@ -41,7 +41,7 @@ public enum ScreenOutline {
         public let kind: String
         public let label: String
         public let state: String?
-        /// What it belongs to ("Shalina Bhargava · Great work! Have plenty…"), when others share its name.
+        /// What it belongs to ("Priya Menon · Lovely work! I have…"), when others share its name.
         public internal(set) var of: String?
         public let inView: Bool
         /// Inside a web page, not the browser around it.
@@ -49,7 +49,7 @@ public enum ScreenOutline {
         public let node: Node
 
         public var editable: Bool { ScreenOutline.editableKinds.contains(kind) }
-        /// `button "Reply" of: Shalina Bhargava · Great work!`
+        /// `button "Reply" of: Priya Menon · Lovely work!`
         public var described: String {
             kind + (label.isEmpty ? "" : " \"\(label)\"") + (state.map { " (\($0))" } ?? "") + (of.map { " of: \($0)" } ?? "")
         }
@@ -332,7 +332,7 @@ public enum ScreenOutline {
     }
 
     /// The control that `words` name, among those `eligible`. `near`: words close to it (a person's name, a title).
-    /// The words may also describe it: "Reply under Shalina Bhargava's comment".
+    /// The words may also describe it: "Reply under Priya Menon's comment".
     public static func pick<Node>(_ words: String, near: String = "", in controls: [Control<Node>],
                                   eligible: (Control<Node>) -> Bool = { _ in true }) -> Pick<Node> {
         let want = folded(words)

@@ -147,7 +147,7 @@ public enum ScreenHighlight {
         }
         var marks: [ScreenMark] = [], marked: [Point] = [], missing: [Point] = [], unclear: [String] = []
         for point in points {
-            // Two that say the same are told apart by the note ("Shalina's comment").
+            // Two that say the same are told apart by the note ("Priya's comment").
             var hit = ScreenOutline.place(point.words, near: point.note, in: places)
             for words in shorter(point.words) where hit.many == 0 { hit = ScreenOutline.place(words, near: point.note, in: places) }
             guard let (place, range) = hit.found else {

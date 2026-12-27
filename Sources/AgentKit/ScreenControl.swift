@@ -127,7 +127,7 @@ public enum ScreenControl {
     }
 
     /// The front window in reading order: what it says, and between the words what you can press or type into, numbered:
-    /// `[7] button "Reply" of: Shalina Bhargava · Great work!…`. Fresh numbers every read. When the app doesn't share its contents
+    /// `[7] button "Reply" of: Priya Menon · Lovely work!…`. Fresh numbers every read. When the app doesn't share its contents
     /// through Accessibility (canvas apps, some Electron apps, pictures of text), the window's text is read from a
     /// capture of it instead (needs Screen Recording).
     /// `quick`: the look every command takes (CommandAgent.glance): the app you're in as it is (never brought

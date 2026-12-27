@@ -1,7 +1,7 @@
 import XCTest
 @testable import AgentKit
 
-/// 27 Dec: "reply to Shalina's comment" pressed the Reply under the user's own comment, because the model was shown one
+/// 27 Dec: "reply to Priya's comment" pressed the Reply under the user's own comment, because the model was shown one
 /// "Reply" for the whole page and not whose it was.
 final class ScreenOutlineTests: XCTestCase {
     private final class Node {
@@ -26,10 +26,10 @@ final class ScreenOutlineTests: XCTestCase {
         Node("AXWindow", "Activity", [Node("AXToolbar", nil, [button("Reload")]), Node("AXWebArea", "Activity", [group([
             group([link("Shubham Agrawal"), text("4d")]), text("It's 11:40 at night. You have one more message to send."),
             group([button("Like"), button("Comment")]), Node("AXTextArea", "Text editor for creating comment"),
-            comment("Shubham Agrawal", "Murmur is free to download"), comment("Faraz Saeed", "Nice brother"),
-            comment("Shalina Bhargava", "Great work! Have plenty of questions", box: open,
+            comment("Shubham Agrawal", "Murmur is free to download"), comment("Arjun Das", "Well done"),
+            comment("Priya Menon", "Lovely work! I have a few questions", box: open,
                     [comment("Shubham Agrawal", "Thank you! Free on Friday?")]),
-            comment("Nikhil Rao", "Does it work offline?"),
+            comment("Kabir Iyer", "Does it work offline?"),
         ])])])
     }
     private func read(_ root: Node, view: CGRect? = nil, budget: Int = 14_000, onlyInView: Bool = false) -> ScreenOutline.Outline<Node> {
@@ -42,25 +42,25 @@ final class ScreenOutlineTests: XCTestCase {
     func testEveryReplyIsListedWithTheCommentItIsUnder() {
         let replies = read(page()).controls.filter { $0.label == "Reply" }
         XCTAssertEqual(replies.map { $0.of ?? "" }.map { $0.components(separatedBy: " · ").first! },
-                       ["Shubham Agrawal", "Faraz Saeed", "Shalina Bhargava", "Shubham Agrawal", "Nikhil Rao"])
-        XCTAssertEqual(replies[2].of, "Shalina Bhargava · Great work! Have plenty of questions")
+                       ["Shubham Agrawal", "Arjun Das", "Priya Menon", "Shubham Agrawal", "Kabir Iyer"])
+        XCTAssertEqual(replies[2].of, "Priya Menon · Lovely work! I have a few questions")
         XCTAssertEqual(replies[3].of, "Shubham Agrawal · Thank you! Free on Friday?", "a reply inside a comment is its own")
     }
 
     func testTheListIsInReadingOrderWithTheButtonsAmongTheWords() {
         let lines = read(page()).text.components(separatedBy: "\n")
-        let shalina = lines.firstIndex { $0.contains("link \"Shalina Bhargava\"") }!
-        XCTAssertEqual(lines[shalina + 2], "Great work! Have plenty of questions")
-        XCTAssertTrue(lines[shalina + 3].contains("button \"Like\" of: Shalina Bhargava"))
-        XCTAssertTrue(lines[shalina + 4].contains("button \"Reply\" of: Shalina Bhargava"))
+        let priya = lines.firstIndex { $0.contains("link \"Priya Menon\"") }!
+        XCTAssertEqual(lines[priya + 2], "Lovely work! I have a few questions")
+        XCTAssertTrue(lines[priya + 3].contains("button \"Like\" of: Priya Menon"))
+        XCTAssertTrue(lines[priya + 4].contains("button \"Reply\" of: Priya Menon"))
     }
 
     func testAButtonIsPickedByWhoseItIsAndNeverGuessed() {
         let controls = read(page()).controls
-        XCTAssertEqual(one(ScreenOutline.pick("Reply", near: "Shalina", in: controls))?.of, "Shalina Bhargava · Great work! Have plenty of questions")
-        XCTAssertEqual(one(ScreenOutline.pick("Reply link under Shalina Bhargava's comment", in: controls))?.of,
-                       "Shalina Bhargava · Great work! Have plenty of questions")
-        XCTAssertTrue(one(ScreenOutline.pick("Like", near: "Faraz Saeed", in: controls))?.of?.hasPrefix("Faraz") == true)
+        XCTAssertEqual(one(ScreenOutline.pick("Reply", near: "Priya", in: controls))?.of, "Priya Menon · Lovely work! I have a few questions")
+        XCTAssertEqual(one(ScreenOutline.pick("Reply link under Priya Menon's comment", in: controls))?.of,
+                       "Priya Menon · Lovely work! I have a few questions")
+        XCTAssertTrue(one(ScreenOutline.pick("Like", near: "Arjun Das", in: controls))?.of?.hasPrefix("Arjun") == true)
         guard case .several(let all) = ScreenOutline.pick("Reply", in: controls) else { return XCTFail("a guess") }
         XCTAssertEqual(all.count, 5)
         XCTAssertTrue(ScreenOutline.choices("Reply", all).hasPrefix("Not clicked: 5 things"))
@@ -76,10 +76,10 @@ final class ScreenOutlineTests: XCTestCase {
         let boxes = controls.filter(\.editable)
         XCTAssertEqual(boxes.count, 2)
         XCTAssertTrue(boxes[0].of?.hasPrefix("Shubham Agrawal · It's 11:40") == true)
-        XCTAssertTrue(boxes[1].of?.hasPrefix("Shalina Bhargava") == true, boxes[1].of ?? "nil")
+        XCTAssertTrue(boxes[1].of?.hasPrefix("Priya Menon") == true, boxes[1].of ?? "nil")
         let replies = controls.filter { $0.label == "Reply" }
         XCTAssertEqual(replies[3].of, "the text area [\(boxes[1].number)] just before it")
-        XCTAssertEqual(one(ScreenOutline.pick("Text editor for creating comment", near: "Shalina", in: controls))?.number, boxes[1].number)
+        XCTAssertEqual(one(ScreenOutline.pick("Text editor for creating comment", near: "Priya", in: controls))?.number, boxes[1].number)
     }
 
     func testRowsWithoutAnyGroupingAreToldApartByTheWordsBefore() {
@@ -115,19 +115,19 @@ final class ScreenOutlineTests: XCTestCase {
     func testANotClickedIsAFailureNotAStepForward() {
         XCTAssertTrue(TaskHealth.isFailure("Not clicked: 5 things here fit “Reply”."))
         XCTAssertTrue(TaskHealth.isFailure("Nothing was typed: 2 fields here are called “Comment”."))
-        XCTAssertFalse(TaskHealth.isFailure("Clicked button \"Reply\" of: Shalina Bhargava."))
+        XCTAssertFalse(TaskHealth.isFailure("Clicked button \"Reply\" of: Priya Menon."))
     }
 
-    /// A mark goes on the thing meant or nowhere: "Shalina Bhargava" is on a page once, "Reply" five times.
+    /// A mark goes on the thing meant or nowhere: "Priya Menon" is on a page once, "Reply" five times.
     func testAMarkIsPutOnTheOneThingThatSaysItOrNone() {
         let places = read(page()).places
-        XCTAssertEqual(ScreenOutline.place("Great work!", in: places).found?.place.text, "Great work! Have plenty of questions")
+        XCTAssertEqual(ScreenOutline.place("Lovely work!", in: places).found?.place.text, "Lovely work! I have a few questions")
         let many = ScreenOutline.place("Reply", in: places)
         XCTAssertNil(many.found)
         XCTAssertEqual(many.many, 5)
-        let number = read(page()).controls.first { $0.label == "Reply" && $0.of?.hasPrefix("Shalina") == true }!.number
+        let number = read(page()).controls.first { $0.label == "Reply" && $0.of?.hasPrefix("Priya") == true }!.number
         XCTAssertEqual(ScreenOutline.place("[\(number)]", in: places).found?.place.number, number)
-        XCTAssertEqual(ScreenOutline.place("Reply", near: "Shalina's comment", in: places).found?.place.number, number)
+        XCTAssertEqual(ScreenOutline.place("Reply", near: "Priya's comment", in: places).found?.place.number, number)
         XCTAssertEqual(ScreenOutline.place("not there", in: places).many, 0)
         // Part of a paragraph: only those words.
         let part = ScreenOutline.place("one more message", in: places).found!
@@ -135,8 +135,8 @@ final class ScreenOutlineTests: XCTestCase {
     }
 
     func testAnAnswersHighlightIsLeftOutWhenTwoPlacesSayItAsWell() {
-        let twice = ["Shalina Bhargava", "Nice brother", "Shalina Bhargava"]
-        XCTAssertEqual(AnswerAnchor.rank(lines: twice, answer: "Replied to Shalina Bhargava.", question: "reply")?.tied, true)
-        XCTAssertEqual(AnswerAnchor.rank(lines: Array(twice.prefix(2)), answer: "Replied to Shalina Bhargava.", question: "reply")?.tied, false)
+        let twice = ["Priya Menon", "Well done", "Priya Menon"]
+        XCTAssertEqual(AnswerAnchor.rank(lines: twice, answer: "Replied to Priya Menon.", question: "reply")?.tied, true)
+        XCTAssertEqual(AnswerAnchor.rank(lines: Array(twice.prefix(2)), answer: "Replied to Priya Menon.", question: "reply")?.tied, false)
     }
 }

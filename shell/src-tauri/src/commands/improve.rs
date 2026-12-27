@@ -171,7 +171,7 @@ pub fn failed(result: &str) -> bool {
     ["couldn't", "can't ", "cannot ", "unknown tool", "isn't available", "not available", "failed", "error", "no app called",
      "not found", "nothing matched", "didn't work"].iter().any(|sign| lower.starts_with(sign) || lower.contains(&format!(" {sign}")))
         && !lower.starts_with("done")
-        // What it clicked is said with the page's own words around it ("of: Faraz · the upload failed").
+        // What it clicked is said with the page's own words around it ("of: Arjun · the upload failed").
         && !lower.starts_with("clicked ")
         // The screen's own words for an action that didn't take.
         || ["nothing was attached", "nothing called", "no tab matches", "nothing visible changed", "not covered",
@@ -578,7 +578,7 @@ mod tests {
         assert!(failed("Unknown tool frob."));
         assert!(!failed("Opened Spotify."));
         assert!(failed("Not clicked: 5 things here fit “Reply”. Click the right one by its number:"));
-        assert!(!failed("Clicked [7] button \"Reply\" of: Shalina Bhargava · My upload failed. Now in front: \"Activity\"."));
+        assert!(!failed("Clicked [7] button \"Reply\" of: Priya Menon · My upload failed. Now in front: \"Activity\"."));
         assert!(failed("Clicked [7] button \"Like\".\nNothing visible changed after this"));
     }
 

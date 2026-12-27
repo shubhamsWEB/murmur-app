@@ -4448,7 +4448,7 @@ public final class CommandAgent {
                 + "the box that appeared is the one to type into (its “of:”, or the keyboard focus, shows it): the post's "
                 + "own comment box is not a reply. Before done, check on the screen that it landed under the right one."),
             (nil, "- Names said aloud: the request is often spoken, and speech recognition spells a name as it "
-                + "sounded (\"Charleena\" for Shalina, \"Faras\" for Faraz). When one name on screen sounds like "
+                + "sounded (\"Preeya\" for Priya, \"Arjan\" for Arjun). When one name on screen sounds like "
                 + "the one asked for and no other does, that is the one: go on with it and say which you took. Ask "
                 + "only when two or more could be meant, or none sounds like it."),
             (.browser, "- In the browser (Chrome, Safari, Brave, Edge, Arc), use the browser tools: they work inside the page and "

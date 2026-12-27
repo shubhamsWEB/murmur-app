@@ -89,6 +89,7 @@ if [[ ${BUILT_FROM:-} != "$COMMIT" || ! -s ${WINDOWS:-none}/Murmur_${NEW}_x64-se
     sleep 30
   done
   WINDOWS=$(mktemp -d "$WORK/windows.XXXXXX")
+  echo "  the Windows build passed: downloading its installer, about 45 MB (nothing shows until it's here)"
   gh run download "$RUN" -R "$REPO" -n Murmur-windows-x64 -D "$WINDOWS"
   [[ -s $WINDOWS/Murmur_${NEW}_x64-setup.exe ]] || stop "the Windows build has no Murmur_${NEW}_x64-setup.exe"
   echo "$COMMIT $WINDOWS" > "$WORK/windows.txt"
@@ -121,7 +122,7 @@ echo
 read -r -p "Publish Murmur $NEW for Mac and Windows now? [y/N] " answer
 [[ $answer == [yY]* ]] || { echo "Nothing published. Run this again when you're ready: the builds are kept."; exit 0; }
 
-echo "› Publishing"
+echo "› Publishing: uploading about 150 MB, which can take a few minutes"
 if gh release view "$TAG" -R "$REPO" > /dev/null 2>&1; then
   gh release upload "$TAG" "$OUT"/* -R "$REPO" --clobber
   gh release edit "$TAG" -R "$REPO" --notes-file "$WORK/release-notes.md" --latest --prerelease=false --draft=false
