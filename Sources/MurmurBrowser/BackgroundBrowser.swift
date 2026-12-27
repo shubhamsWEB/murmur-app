@@ -47,6 +47,11 @@ public struct BrowserLaunch: Sendable {
         self.blocksLocal = blocksLocal
     }
 
+    /// "Continue where you left off", with which Chrome keeps the cookies sites give for "this session" when it closes.
+    /// Many sign-ins are those, and Murmur's browser closes between tasks. It's a switch and not only the setting
+    /// (`prepare(profile:)`) because on a Mac Chrome guards that setting, and drops one it didn't write itself.
+    static let keepsSessions = "--restore-last-session"
+
     /// The switches the browser is started with.
     public var arguments: [String] {
         var out = [
@@ -58,6 +63,7 @@ public struct BrowserLaunch: Sendable {
             // No "Restore pages?" bubble after a run that was stopped, no offers to translate, sync or sign in to
             // the browser itself, and no reaching out to component servers for a browser that lives for a task.
             "--hide-crash-restore-bubble",
+            BrowserLaunch.keepsSessions,
             "--disable-features=Translate,MediaRouter,OptimizationHints,DialMediaRouteProvider",
             "--disable-sync",
             "--disable-component-update",

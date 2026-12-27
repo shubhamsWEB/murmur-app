@@ -170,7 +170,7 @@ public actor BrowserHost {
     /// The switches the window's browser is started with: the profile, and nothing that connects Murmur to it.
     static func windowArguments(profile: URL, address: String?, windowless: Bool, extra: [String]) -> [String] {
         var out = ["--user-data-dir=\(profile.path)", "--no-first-run", "--no-default-browser-check",
-                   "--hide-crash-restore-bubble", "--disable-features=Translate", "--disable-sync"]
+                   "--hide-crash-restore-bubble", BrowserLaunch.keepsSessions, "--disable-features=Translate", "--disable-sync"]
         #if os(macOS)
         out.append("--use-mock-keychain")   // the same cookie key the background browser uses, or its sign-ins wouldn't read
         #endif

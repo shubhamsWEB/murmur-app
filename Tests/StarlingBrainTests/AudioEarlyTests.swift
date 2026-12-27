@@ -257,7 +257,7 @@ final class AudioEarlyTests: XCTestCase {
         var pos = 0, n = 0
         var box: (TakeBox, EarlyRun?)?
         func check(_ got: [STPyJSON]) {
-            if n < trace.count, STPyJSON.array(got) != trace[n] {
+            if n < trace.count, !S.sameRow(.array(got), trace[n]) {
                 XCTFail("\(name): row \(n): \(S.label(.array(got))) vs \(S.label(trace[n]))")
             }
             n += 1
