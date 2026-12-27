@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker from "../src/index.js";
 import { catalogue, MODELS } from "../src/models.js";
-import { chatPaise, month, nextMonthStart, rates, usageInStream, wavSeconds } from "../src/meter.js";
+import { chatPaise, chatReserve, chatSize, month, nextMonthStart, PICTURE_TOKENS, rates, usageInStream, wavSeconds } from "../src/meter.js";
 import { makeToken, normalEmail, readToken } from "../src/auth.js";
 
 // D1's interface over SQLite.
@@ -94,6 +94,39 @@ test("a chat's cost counts cached input at its own price", () => {
   // 10,000 × ₹10/M + 10,000 × ₹0.25/M + 1,000 × ₹25/M = ₹0.1 + ₹0.0025 + ₹0.025 = 12.75 paise
   assert.ok(Math.abs(paise - 12.75) < 1e-9);
   assert.deepEqual(usageInStream('data: {"x":1}\n\ndata: {"usage":{"prompt_tokens":5}}\n\ndata: [DONE]\n'), { prompt_tokens: 5 });
+});
+
+test("a look at the screen: the picture is passed on, held as a picture and not by its size, and kept within limits", async () => {
+  const picture = (chars) => "data:image/jpeg;base64," + "A".repeat(chars);
+  const look = (address, more = []) => ({
+    model: "glm5.3-flash", max_tokens: 400,
+    messages: [{ role: "user", content: [{ type: "text", text: "Where is the Save button?" }, { type: "image_url", image_url: { url: address } }, ...more] }],
+  });
+  // What it's held as: its words, plus a picture's worth, whatever the picture's size.
+  const small = chatSize(look(picture(1000)));
+  assert.equal(small.pictures, 1);
+  assert.ok(small.chars < 200, String(small.chars));
+  assert.equal(small.inline, true);
+  const r = { inputPerToken: 0.00135, outputPerToken: 0.0045 };
+  assert.equal(chatReserve(look(picture(1000)), r), chatReserve(look(picture(250_000)), r));
+  assert.ok(chatReserve(look(picture(250_000)), r) < PICTURE_TOKENS * r.inputPerToken + 400 * r.outputPerToken + 1);
+  // Plain text is counted as before.
+  assert.deepEqual(chatSize({ messages: [{ role: "user", content: "hi" }] }), { chars: 32, pictures: 0, biggest: 0, inline: true });
+
+  const { call, signIn, sent } = setup();
+  const token = (await signIn()).data.token;
+  const seen = await call("/sarvam/v2/chat/completions", { token, json: look(picture(250_000)) });
+  assert.equal(seen.status, 200);
+  const passed = JSON.parse(sent.filter((s) => s.url.endsWith("/chat/completions")).at(-1).init.body);
+  assert.equal(passed.messages[0].content[1].image_url.url.length, picture(250_000).length);
+  // Too big, too many, or a link for Sarvam to fetch: refused before Sarvam is asked.
+  const asked = () => sent.filter((s) => s.url.endsWith("/chat/completions")).length;
+  const before = asked();
+  assert.equal((await call("/sarvam/v2/chat/completions", { token, json: look(picture(800_000)) })).status, 413);
+  const five = Array.from({ length: 4 }, () => ({ type: "image_url", image_url: { url: picture(100) } }));
+  assert.equal((await call("/sarvam/v2/chat/completions", { token, json: look(picture(100), five) })).status, 413);
+  assert.equal((await call("/sarvam/v2/chat/completions", { token, json: look("https://example.com/a.png") })).status, 400);
+  assert.equal(asked(), before);
 });
 
 test("the month is India's, and renews on the 1st", () => {
@@ -336,6 +369,69 @@ test("Live's audio is measured, charged as it goes, and stops when the allowance
   assert.deepEqual(meter.seen('{"event":"config","x":1}'), {});
   assert.deepEqual(meter.seen("not json"), {});
   assert.equal(meter.seen('{"event":"end"}').forward, '{"event":"end"}');
+});
+
+test("Murmur's own audio message goes on as it is, measured by its length; anything else is read and rewritten", () => {
+  const fresh = () => new LiveMeter({ rate: 16000, perSecond: 0.8167, leftPaise: 1e9, chargeEvery: 1e9 });
+  // Every padding there is (0, 1 and 2 bytes short of a full group), and nothing at all: the same seconds either way.
+  for (const bytes of [0, 2, 1278, 1279, 1280, 1281, 32000]) {
+    const audio = Buffer.alloc(bytes, 0xfb).toString("base64");
+    const own = `{"event":"audio_input","audio":"${audio}"}`;
+    const fast = fresh();
+    const slow = fresh();
+    assert.equal(fast.seen(own).forward, own, `${bytes} bytes: sent on untouched`);
+    slow.seen(JSON.stringify({ audio, event: "audio_input" })); // the same message in another order: the slow way
+    assert.ok(Math.abs(fast.seconds - slow.seconds) < 1e-12, `${bytes} bytes: ${fast.seconds} against ${slow.seconds}`);
+    assert.ok(Math.abs(fast.seconds - audioSeconds(audio, 16000)) < 1e-12);
+  }
+  // Nothing rides along: a quote or a backslash in the audio, or a second field, is not Murmur's form. Such a message
+  // is read as JSON, and only its event and audio are written out again.
+  const meter = fresh();
+  const sneaky = '{"event":"audio_input","audio":"AAAA","config":{"model":"other"},"x":"}';
+  assert.deepEqual(meter.seen(sneaky), {}, "not JSON at all: dropped");
+  const extra = meter.seen('{"event":"audio_input","audio":"AAAA","config":{"model":"other"},"x":""}').forward;
+  assert.deepEqual(JSON.parse(extra), { event: "audio_input", audio: "AAAA" });
+  const escaped = meter.seen('{"event":"audio_input","audio":"AA\\u0022,\\u0022event\\u0022:\\u0022end"}').forward;
+  assert.deepEqual(Object.keys(JSON.parse(escaped)), ["event", "audio"]);
+  assert.equal(JSON.parse(escaped).event, "audio_input");
+  assert.deepEqual(meter.seen('{"event":"config","audio":"AAAA"}'), {});
+  // The allowance and the length still stop it on this path.
+  const short = new LiveMeter({ rate: 16000, perSecond: 0.8167, leftPaise: 1, chargeEvery: 30 });
+  const two = `{"event":"audio_input","audio":"${Buffer.alloc(64000).toString("base64")}"}`;
+  assert.equal(short.seen(two).stop?.code, "allowance_used");
+});
+
+test("the bridge: an idle session is closed, and one that sends isn't, without a timer set for every message", () => {
+  let now = 0;
+  let set = 0;
+  const pending = new Map();
+  const timers = {
+    setTimeout: (f, ms) => { set++; pending.set(set, { f, at: now + ms }); return set; },
+    clearTimeout: (id) => pending.delete(id),
+  };
+  const advance = (ms) => { now += ms; for (const [id, t] of [...pending]) if (t.at <= now) { pending.delete(id); t.f(); } };
+  const socket = () => {
+    const handlers = {};
+    return { sent: [], closed: null, addEventListener: (t, f) => { handlers[t] = f; }, emit: (t, d) => handlers[t]?.(d),
+      send(d) { this.sent.push(d); }, close(c) { this.closed = c; } };
+  };
+  const app = socket();
+  const sarvam = socket();
+  bridge(app, sarvam, new LiveMeter({ rate: 16000, perSecond: 0.8167, leftPaise: 1e9 }), { charge() {}, timers });
+  const chunk = `{"event":"audio_input","audio":"${Buffer.alloc(1280).toString("base64")}"}`; // 40 ms, as the app sends
+  const before = set;
+  for (let second = 0; second < 300; second++) {
+    for (let i = 0; i < 25; i++) app.emit("message", { data: chunk });
+    advance(1000);
+  }
+  assert.equal(app.closed, null, "five minutes of audio: still open");
+  assert.equal(sarvam.sent.length, 7500);
+  assert.ok(set - before <= 6, `timers set for 7,500 messages: ${set - before}`);
+  // The last check came as the audio stopped, so the next one, a minute on, finds it silent (at most two minutes).
+  advance(59_000);
+  assert.equal(app.closed, null);
+  advance(2_000);
+  assert.equal(app.closed, 1008, "silent for a minute: closed");
 });
 
 test("the bridge: audio up through the meter, Sarvam's words down, both closed together, the rest charged once", () => {

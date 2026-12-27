@@ -67,12 +67,16 @@ let appDependencies: [Package.Dependency] = [
 let appTargets: [Target] = [
     // Murmur's commands: the quick patterns, the Ollama router, Mac actions, Claude Code / Codex as helpers.
     .target(name: "AgentKit", swiftSettings: [.swiftLanguageMode(.v5)]),
+    // Murmur's own browser for background tasks (docs/background-tasks.md): a Chromium with its own profile and no
+    // window, driven over the DevTools pipe; the worker that does a task in it; getting and updating the browser.
+    // Foundation only, so it also builds and is tested off the Mac.
+    .target(name: "MurmurBrowser", swiftSettings: [.swiftLanguageMode(.v5)]),
     // Catches Objective-C exceptions (AVAudioEngine raises them for a microphone it can't use) so they can't quit Murmur.
     .target(name: "MurmurObjC"),
     // Murmur's dictation: microphone, Parakeet and Whisper, the dictation key, pasting into the focused app, the HUD.
     .target(
         name: "VoiceKit",
-        dependencies: ["AgentKit", "MurmurObjC", "MurmurScreenAgent", "StarlingBrain", .product(name: "FluidAudio", package: "FluidAudio"),
+        dependencies: ["AgentKit", "MurmurBrowser", "MurmurObjC", "MurmurScreenAgent", "StarlingBrain", .product(name: "FluidAudio", package: "FluidAudio"),
                        .product(name: "WhisperKit", package: "WhisperKit")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
@@ -80,7 +84,7 @@ let appTargets: [Target] = [
     // "Murmur": on a case-insensitive disk it would collide with the `murmur-engine` CLI binary.)
     .executableTarget(
         name: "MurmurApp",
-        dependencies: ["MurmurIndex", "VoiceKit", "MurmurScreenAgent", .product(name: "Sparkle", package: "Sparkle")],
+        dependencies: ["MurmurIndex", "VoiceKit", "MurmurBrowser", "MurmurScreenAgent", .product(name: "Sparkle", package: "Sparkle")],
         swiftSettings: [.defaultIsolation(MainActor.self)],
         linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
     ),
@@ -110,6 +114,9 @@ let appTargets: [Target] = [
     .testTarget(name: "StarlingBrainTests", dependencies: ["StarlingBrain"], swiftSettings: [.swiftLanguageMode(.v5)]),
     // Opening a file by what was said: real requests from the log, so a fix can't quietly come undone.
     .testTarget(name: "AgentKitTests", dependencies: ["AgentKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+    // Against a real Chromium (Murmur's own once installed, else Google Chrome) with throwaway profiles and pages
+    // served from this Mac; skipped where there's no browser.
+    .testTarget(name: "MurmurBrowserTests", dependencies: ["MurmurBrowser"], swiftSettings: [.swiftLanguageMode(.v5)]),
     .testTarget(name: "VoiceKitTests", dependencies: ["VoiceKit", "StarlingBrain"], swiftSettings: [.swiftLanguageMode(.v5)]),
     // Live mode's portable half and the brain side of a Live session, with a fake realtime socket.
     .testTarget(name: "MurmurScreenAgentTests", dependencies: ["MurmurScreenAgent", "StarlingBrain"],

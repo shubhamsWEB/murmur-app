@@ -41,7 +41,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
                     "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut"]
         case .browser:
             return ["site_search", "browser_read", "read_whole_page", "browser_click", "browser_type", "browser_scroll",
-                    "browser_tabs", "browser_switch_tab", "browser_back"]
+                    "browser_tabs", "browser_switch_tab", "browser_close_tab", "browser_back"]
         case .text:
             return ["write_in_app", "insert_text", "read_clipboard", "copy_text", "paste_clipboard", "replace_selection"]
         case .appData: return ["calendar_events", "reminders_list", "run_applescript", "app_dictionary"]

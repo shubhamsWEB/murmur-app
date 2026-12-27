@@ -23,16 +23,26 @@ public struct ScheduledJob: Codable, Equatable, Identifiable, Sendable {
     public var repeats: Repeat
     public let created: Date
     public var lastRun: Date?
+    /// Where a task runs: "background" (in Murmur's own browser, nothing on your screen, a report when it's done);
+    /// nil or "screen": on your screen, as if you'd said it then. Kept as text, so a file a newer Murmur wrote
+    /// still loads in this one.
+    public var runsIn: String?
+    /// Kinds of thing ("money", "sending"…) you said this task may do in the background without asking each time.
+    public var allowed: [String]?
 
     public init(id: String = String(UUID().uuidString.prefix(6)).lowercased(), request: String, kind: Kind, runAt: Date,
-                repeats: Repeat = .none, created: Date = Date()) {
+                repeats: Repeat = .none, created: Date = Date(), runsIn: String? = nil) {
         self.id = id
         self.request = request
         self.kind = kind
         self.runAt = runAt
         self.repeats = repeats
         self.created = created
+        self.runsIn = runsIn
     }
+
+    /// A task that runs in Murmur's browser, off the screen.
+    public var inBackground: Bool { kind == .task && runsIn == "background" }
 }
 
 /// When a job runs: from the agent's words ("in_minutes", "at", "repeat") to a date, and the next one of a repeat.
@@ -195,6 +205,17 @@ public final class TaskSchedule: @unchecked Sendable {
         return job
     }
 
+    /// Changes one job (where it runs, what it may do without asking). Nil when it's gone (a one-off that has run).
+    @discardableResult
+    public func update(_ id: String, _ change: (inout ScheduledJob) -> Void) -> ScheduledJob? {
+        guard let index = jobs.firstIndex(where: { $0.id == id }) else { return nil }
+        change(&jobs[index])
+        let changed = jobs[index]
+        jobs.sort { $0.runAt < $1.runAt }
+        save()
+        return changed
+    }
+
     /// Cancels by id, or every job whose request has all of `which`'s words ("all": every job). The ones cancelled.
     @discardableResult
     public func cancel(_ which: String) -> [ScheduledJob] {
@@ -255,7 +276,8 @@ public final class TaskSchedule: @unchecked Sendable {
         return jobs.map { job in
             let repeatText = job.repeats == .none ? "" : ", repeats \(job.repeats.rawValue)"
             let what = job.kind == .remind ? "remind: \(job.request)" : job.request
-            return "[\(job.id)] \(ScheduleTime.describe(job.runAt, now: now, calendar: calendar))\(repeatText): \(what)"
+            let whereText = job.inBackground ? ", in the background" : ""
+            return "[\(job.id)] \(ScheduleTime.describe(job.runAt, now: now, calendar: calendar))\(repeatText)\(whereText): \(what)"
         }.joined(separator: "\n")
     }
 

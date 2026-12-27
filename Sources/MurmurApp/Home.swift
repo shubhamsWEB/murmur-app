@@ -310,7 +310,12 @@ private struct Sidebar: View {
                     // Every 5 seconds: a task added by voice, or one that ran, changes the count.
                     TimelineView(.periodic(from: .now, by: 5)) { _ in
                         let count = TaskSchedule.shared.jobs.count
-                        if count > 0 {
+                        // A background task that wants a yes, or a report not yet opened, comes first.
+                        let unread = BackgroundRuns.shared.unread
+                        let news: String? = BackgroundRuns.shared.needingYou > 0 ? "Needs you" : (unread > 0 ? "\(unread) new" : nil)
+                        if let news {
+                            Pill(text: news, tone: .attention)
+                        } else if count > 0 {
                             Text("\(count)")
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(Theme.ink3)
@@ -3109,8 +3114,11 @@ private struct CommandsPage: View {
                 RowDivider()
                 SettingRow(title: "Screenshots go to",
                            detail: "When an app's buttons and text can't be read directly (pictures, canvas apps, icons), Murmur "
-                               + "looks at a screenshot of its window. “On this Mac” keeps every screenshot here.") {
-                    Picker("Screenshots go to", selection: state.bind(get: { VisionText.mode.rawValue },
+                               + "looks at a screenshot of its window. With Murmur Cloud for commands, its vision model looks "
+                               + "(it finds things far more reliably, and keeps nothing) unless you choose otherwise here. "
+                               + "“On this Mac” keeps every screenshot here. Never pictured: password managers, banking apps, "
+                               + "or a screen showing a password, key or card number.") {
+                    Picker("Screenshots go to", selection: state.bind(get: { VisionText.mode(onMurmurCloud: RouterChoice.current == .cloud).rawValue },
                                                                     set: { UserDefaults.standard.set($0, forKey: "screenVision") })) {
                         Text("On this Mac").tag(VisionText.Mode.local.rawValue)
                         Text("The cloud model").tag(VisionText.Mode.cloud.rawValue)

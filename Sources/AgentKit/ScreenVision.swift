@@ -103,3 +103,51 @@ public enum LocalVision {
         }
     }
 }
+
+/// Seeing the screen with Murmur Cloud's vision model: for commands that run on Murmur Cloud, unless "Screenshots go
+/// to" says otherwise (`VisionText.mode(onMurmurCloud:)`). One window's picture goes with one question; the answer
+/// comes back as words and positions, and the model that plans the command still gets only text. Password managers
+/// and banking apps are never pictured (`ScreenGate`), and a screen showing a password, key or card number stays on
+/// this Mac (`CommandAgent.mayShowMurmurCloud`).
+public enum CloudVision {
+    /// The model that looks: GLM 5.3 Flash, the one Murmur Cloud's allowance is priced for by default. Tried on
+    /// 27 Dec 2026 with a form of ten controls: every one found, in about a second, at 640 and at 1280 pixels wide.
+    /// It gives positions in the picture's own pixels even when asked for a 0 to 1000 scale, so it's asked for
+    /// pixels and its numbers are taken as pixels. (Another model here would need that checked again: Qwen 3.8
+    /// answers 0 to 1000 whatever it's asked.)
+    public static let model = ModelCatalog.cloudDefault
+
+    /// The biggest picture sent, in bytes: Murmur Cloud takes requests up to 400,000 characters, a picture counts
+    /// four characters for every three bytes, and the question and the screen's text need room too.
+    public static let maxBytes = 210_000
+
+    public static func describe(_ jpeg: Data, width: Int, height: Int, app: String, window: String,
+                                question: String, text: String?) async -> Result<String, LocalVision.Failure> {
+        let prompt = VisionText.answerPrompt(app: app, window: window, question: question, text: text,
+                                             pixels: (width, height))
+        return await ask(prompt, jpeg: jpeg, maxTokens: 400)
+    }
+
+    /// Where `target` is on the screenshot, in its pixels; nil when the model says it isn't there.
+    public static func locate(_ target: String, jpeg: Data, width: Int, height: Int)
+        async -> Result<(x: Int, y: Int)?, LocalVision.Failure> {
+        switch await ask(VisionText.locatePrompt(target, width: width, height: height), jpeg: jpeg, maxTokens: 80) {
+        case .failure(let failure): return .failure(failure)
+        case .success(let answer):
+            guard let point = VisionText.location(in: answer) else { return .success(nil) }
+            return .success(VisionText.inside(x: point.x, y: point.y, width: width, height: height))
+        }
+    }
+
+    private static func ask(_ prompt: String, jpeg: Data, maxTokens: Int) async -> Result<String, LocalVision.Failure> {
+        guard MurmurCloud.isSignedIn else { return .failure(.notReady("Sign in to Murmur Cloud to have it look at the screen.")) }
+        guard jpeg.count <= maxBytes else { return .failure(.failed("The picture is too big to send.")) }
+        do {
+            let reply = try await OpenAIRouter(.cloud(model: model)).see(prompt, jpeg: jpeg, maxTokens: maxTokens)
+            let text = ModelOutput.answer(reply).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? .failure(.failed("Murmur Cloud gave no answer about the picture.")) : .success(text)
+        } catch {
+            return .failure(.failed(error.localizedDescription))
+        }
+    }
+}

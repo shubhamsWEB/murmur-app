@@ -92,6 +92,12 @@ public struct RouterCall: Sendable {
     public let id: String
     public let name: String
     public let arguments: [String: JSONValue]
+
+    public init(id: String, name: String, arguments: [String: JSONValue]) {
+        self.id = id
+        self.name = name
+        self.arguments = arguments
+    }
 }
 
 public struct RouterReply: Sendable {
@@ -104,6 +110,12 @@ public struct ToolSpec: @unchecked Sendable {
     public let description: String
     /// JSON Schema for the arguments.
     public let parameters: [String: Any]
+
+    public init(name: String, description: String, parameters: [String: Any]) {
+        self.name = name
+        self.description = description
+        self.parameters = parameters
+    }
 }
 
 public enum RouterError: LocalizedError {
@@ -606,6 +618,22 @@ public struct OpenAIRouter: Router {
               let call = (message["tool_calls"] as? [[String: Any]])?.first,
               let function = call["function"] as? [String: Any] else { return nil }
         return HTTP.arguments(function["arguments"])[field]?.description
+    }
+}
+
+extension OpenAIRouter {
+    /// One question about one picture, answered in words: how Murmur Cloud's vision model looks at a screenshot
+    /// (`CloudVision`). The picture goes in this one request and nowhere else in the conversation.
+    public func see(_ prompt: String, jpeg: Data, maxTokens: Int) async throws -> String {
+        let parts: [[String: Any]] = [
+            ["type": "text", "text": prompt],
+            ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64," + jpeg.base64EncodedString()]],
+        ]
+        let message: [String: Any] = ["role": "user", "content": parts]
+        let body: [String: Any] = ["model": provider.model, "messages": [message], "max_tokens": maxTokens, "temperature": 0]
+        let json = try await post(body, timeout: 30)
+        let reply = ((json["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]) ?? [:]
+        return reply["content"] as? String ?? ""
     }
 }
 

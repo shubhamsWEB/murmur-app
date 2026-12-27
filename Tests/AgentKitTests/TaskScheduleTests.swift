@@ -45,4 +45,38 @@ final class TaskScheduleTests: XCTestCase {
         XCTAssertEqual(s.cancel("all").count, 1)
         XCTAssertEqual(s.summary(), "Nothing is scheduled.")
     }
+
+    /// Where a task runs and what it may do without asking are kept with it, changed in place, and a schedule file
+    /// from before either existed still loads.
+    func testWhereATaskRunsIsKept() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("sched-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let now = f.date(from: "2026-12-27 08:00")!
+        let s = TaskSchedule(file: url)
+        let web = s.add(ScheduledJob(request: "Check flight prices to Raipur", kind: .task, runAt: now.addingTimeInterval(3600),
+                                     repeats: .daily, runsIn: "background"))!
+        let screen = s.add(ScheduledJob(request: "Open my calendar", kind: .task, runAt: now.addingTimeInterval(60)))!
+        let nudge = s.add(ScheduledJob(request: "Stretch", kind: .remind, runAt: now.addingTimeInterval(30), runsIn: "background"))!
+        XCTAssertTrue(web.inBackground)
+        XCTAssertFalse(screen.inBackground)
+        XCTAssertFalse(nudge.inBackground, "a reminder only reminds")
+        XCTAssertTrue(s.summary(now: now, calendar: cal).contains("repeats daily, in the background: Check flight prices"))
+        XCTAssertEqual(s.update(screen.id) { $0.runsIn = "background" }?.inBackground, true)
+        s.update(web.id) { $0.allowed = ["sending"] }
+        XCTAssertNil(s.update("nope") { $0.runsIn = nil })
+        let again = TaskSchedule(file: url)
+        XCTAssertEqual(again.jobs.first { $0.id == web.id }?.allowed, ["sending"])
+        XCTAssertEqual(again.jobs.filter(\.inBackground).count, 2)
+        XCTAssertEqual(again.jobs.map(\.id), s.jobs.map(\.id), "still soonest first")
+
+        // A file an earlier Murmur wrote (no runsIn, no allowed), and one a later Murmur might (a place this one doesn't know).
+        let old = """
+            [{"id":"abc123","request":"Check my email","kind":"task","runAt":"2026-12-28T03:30:00Z","repeats":"daily","created":"2026-12-22T07:50:00Z"},
+             {"id":"def456","request":"Water the plants","kind":"task","runAt":"2026-12-28T04:30:00Z","repeats":"none","created":"2026-12-22T07:50:00Z","runsIn":"somewhere new"}]
+            """
+        try old.write(to: url, atomically: true, encoding: .utf8)
+        let loaded = TaskSchedule(file: url)
+        XCTAssertEqual(loaded.jobs.map(\.id), ["abc123", "def456"])
+        XCTAssertEqual(loaded.jobs.map(\.inBackground), [false, false])
+    }
 }

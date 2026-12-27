@@ -11,6 +11,8 @@ import Vision
 public enum ScreenControl {
     /// The elements of the last read, by number (1-based in what the model sees).
     private static var elements: [AXUIElement] = []
+    /// The same, with their names and what each belongs to.
+    static var listed: [ScreenOutline.Control<AXUIElement>] = []
 
     private static let roles: [String: String] = [
         "AXButton": "button", "AXLink": "link", "AXTextField": "text field", "AXTextArea": "text area",
@@ -124,13 +126,29 @@ public enum ScreenControl {
         return other
     }
 
-    /// The front window: what it says (its text, top to bottom), then what you can press or type into, numbered:
-    /// `[7] link "Lofi Girl – beats to relax"`. Fresh numbers every read. When the app doesn't share its contents
+    /// The front window in reading order: what it says, and between the words what you can press or type into, numbered:
+    /// `[7] button "Reply" of: Shalina Bhargava · Great work!…`. Fresh numbers every read. When the app doesn't share its contents
     /// through Accessibility (canvas apps, some Electron apps, pictures of text), the window's text is read from a
     /// capture of it instead (needs Screen Recording).
     /// `quick`: the look every command takes (CommandAgent.glance): the app you're in as it is (never brought
     /// forward), no settling wait, no picture of the window, a third of a second at most.
-    public static func read(limit: Int = 140, textLimit: Int = 3000, quick: Bool = false) async -> String {
+    public static func read(budget: Int = 14_000, quick: Bool = false) async -> String {
+        await read(budget: budget, quick: quick, woken: false)
+    }
+
+    /// The window in front shares little through Accessibility (a canvas, a picture, a remote desktop), as of the
+    /// last read of it: whether an action changed anything there is then judged by how it looks (`thumb`).
+    public private(set) static var sharesLittle = false
+
+    /// Presses a canvas page's "Enable accessibility" button (`CanvasPage`), as a screen reader does, and gives the
+    /// page a moment to say what's on it. True when it was pressed.
+    static func wake(_ sleeper: AXUIElement) async -> Bool {
+        guard AXUIElementPerformAction(sleeper, kAXPressAction as CFString) == .success else { return false }
+        try? await Task.sleep(nanoseconds: 900_000_000)
+        return true
+    }
+
+    private static func read(budget: Int, quick: Bool, woken: Bool) async -> String {
         guard AXIsProcessTrusted() else { return "Murmur needs Accessibility permission to see the screen." }
         let front: NSRunningApplication?
         if quick { front = workingApp() } else { front = await targetApp() }
@@ -138,6 +156,7 @@ public enum ScreenControl {
         // A new read's numbers replace the last one's, even when nothing is read: never click by an old number in
         // another window.
         elements = []
+        listed = []
         let root = AXUIElementCreateApplication(app.processIdentifier)
         // A hung app answers nothing: each question to it waits this long at most (not the system's six seconds).
         AXUIElementSetMessagingTimeout(root, quick ? 0.25 : 0.6)
@@ -158,80 +177,34 @@ public enum ScreenControl {
         if let focused = element(root, kAXFocusedUIElementAttribute) {
             lines.append("Keyboard focus: \(describe(focused) ?? "somewhere")")
         }
-        var controls: [String] = []
-        var texts: [String] = []
-        var textLength = 0
-        var queue: [AXUIElement] = [window]
-        var index = 0
-        var seen = Set<String>()
-        var seenText = Set<String>()
-        var scroller: (element: AXUIElement, size: CGFloat)?
-        while index < queue.count, index < 8000, elements.count < limit || textLength < textLimit {
-            if index % 50 == 0, Date() > deadline { break }
-            let current = queue[index]
-            index += 1
-            let role = string(current, kAXRoleAttribute) ?? ""
-            let subrole = string(current, kAXSubroleAttribute) ?? ""
-            let kind: String? = subrole == "AXSearchField" ? "search field" : roles[role]
-            let visible = isOnScreen(current)
-            // The biggest part that scrolls up and down: whether there's more of it than is in view.
-            if role == "AXScrollArea", visible, let box = frame(of: current), box.width > 80, box.height > 80,
-               element(current, kAXVerticalScrollBarAttribute) != nil, box.width * box.height > (scroller?.size ?? 0) {
-                scroller = (current, box.width * box.height)
-            }
-            if role == "AXStaticText", visible, textLength < textLimit,
-               let text = longString(current, kAXValueAttribute) ?? longString(current, kAXDescriptionAttribute),
-               seenText.insert(text).inserted {
-                texts.append(text)
-                textLength += text.count + 1
-            }
-            if let kind, visible, elements.count < limit {
-                let label = self.label(current, role: role)
-                let editable = role == "AXTextField" || role == "AXTextArea" || role == "AXComboBox"
-                if label != nil || editable {
-                    let text = label.map { " \"\($0)\"" } ?? ""
-                    let key = kind + text
-                    // Pages repeat the same link many times (thumbnail + title): list it once.
-                    if editable || !seen.contains(key) {
-                        seen.insert(key)
-                        elements.append(current)
-                        controls.append("[\(elements.count)] \(kind)\(text)")
-                    }
-                }
-                // A link's or button's children are its label, not more things to press.
-                if role == "AXLink" || role == "AXButton" { continue }
-            }
-            // What an app shows in things that aren't text or controls (a calendar's events, a list's rows, a cell):
-            // their description or title is what they say.
-            if kind == nil, role != "AXStaticText", role != "AXWindow", visible, textLength < textLimit,
-               let text = longString(current, kAXDescriptionAttribute) ?? longString(current, kAXTitleAttribute),
-               text.count >= 3, seenText.insert(text).inserted {
-                texts.append(text)
-                textLength += text.count + 1
-            }
-            // A document's text, typed in an editor (Notes, TextEdit, Mail): what it says, as far as the limit.
-            if role == "AXTextArea", visible, textLength < textLimit, let text = longString(current, kAXValueAttribute, max: 1500) {
-                texts.append(text)
-                textLength += text.count + 1
-            }
-            queue.append(contentsOf: children(current))
+        // One list, words and controls together in reading order, every control with its own number and, when its
+        // name repeats, whose it is (`ScreenOutline`).
+        let (found, sleeper, areas) = outline(of: window, glance: quick, budget: budget)
+        // A page drawn on a canvas, still silent: switched on, and read again now that it says what's on it.
+        if !quick, !woken, let sleeper, await wake(sleeper) {
+            let again = await read(budget: budget, quick: quick, woken: true)
+            return again + "\n(This page is drawn on a canvas; Murmur switched its accessibility on to read it. Click its things by their [n].)"
         }
+        listed = found.controls
+        elements = found.controls.map(\.node)
+        if let number = focusedNumber(), let focused = lines.lastIndex(where: { $0.hasPrefix("Keyboard focus: ") }) {
+            lines[focused] = "Keyboard focus: " + ScreenOutline.line(listed[number - 1])
+        }
+        if !quick { sharesLittle = found.wordsInView < 200 }
         // Little or no text through Accessibility: read the window's pixels instead.
-        if !quick, textLength < 200, let recognised = await recognisedText(of: app) {
-            texts = [recognised]
+        if !quick, found.wordsInView < 200, let recognised = await recognisedText(of: app) {
+            lines.append("Text on screen, read from a picture of it:")
+            lines.append(BrainModel.redact(recognised, keepCodes: true))
         }
-        if !texts.isEmpty {
-            lines.append("Text on screen:")
-            // Keys, codes, passwords and card numbers on the screen are taken out before a model sees them.
-            lines.append(BrainModel.redact(String(texts.joined(separator: "\n").prefix(quick ? textLimit : textLimit + 1500)),
-                                           keepCodes: !quick))
-        }
-        lines.append("Things to press or type into:")
-        lines.append(contentsOf: controls)
-        if controls.isEmpty { lines.append("(Nothing to press or type into is visible.)") }
+        lines.append(ScreenOutline.header)
+        // Keys, codes, passwords and card numbers on the screen are taken out before a model sees them.
+        lines.append(BrainModel.redact(found.text, keepCodes: !quick))
+        if found.controls.isEmpty { lines.append("(Nothing to press or type into is visible.)") }
+        if !found.complete { lines.append("(Not all of it was read: scroll, or read_everything, for the rest.)") }
+        let scroller = areas.first { element($0.area, kAXVerticalScrollBarAttribute) != nil }?.area
         // Only what's in view was read: say when the window's list or document goes on past it, so the model scrolls
         // or reads it all instead of answering from the first screenful.
-        if let area = scroller?.element, let at = position(of: area) {
+        if let area = scroller, let at = position(of: area) {
             if at < 0.97 {
                 lines.append("More below: this is only the part in view (\(Int((at * 100).rounded()))% of the way down). "
                     + "scroll down, or read_everything to get all of it.")
@@ -265,6 +238,19 @@ public enum ScreenControl {
         }
     }
 
+    /// The screenshot as a JPEG of at most `bytes`, for a place with a size limit (Murmur Cloud): as taken when it
+    /// fits, else squeezed harder (its pixels, and so the positions on it, stay the same). Nil when it can't be.
+    public static func jpeg(of shot: Shot, under bytes: Int) -> Data? {
+        if !shot.jpeg.isEmpty, shot.jpeg.count <= bytes { return shot.jpeg }
+        let picture = NSBitmapImageRep(cgImage: shot.image)
+        for quality in [0.5, 0.35, 0.22] {
+            if let data = picture.representation(using: .jpeg, properties: [.compressionFactor: quality]), data.count <= bytes {
+                return data
+            }
+        }
+        return nil
+    }
+
     /// The latest screenshot: positions in click_at and scroll_at are on it.
     public private(set) static var lastShot: Shot?
 
@@ -277,16 +263,7 @@ public enum ScreenControl {
         if let refusal = ScreenGate.refusal(for: app) { shotProblem = refusal; return nil }
         guard let content = await shareableContent() else { return nil }
         do {
-            let windows = content.windows.filter {
-                $0.owningApplication?.processID == app.processIdentifier && $0.windowLayer == 0 && $0.frame.width > 80
-            }
-            // The window you're looking at (under the pointer, else the front one), else the biggest.
-            let viewed = viewedWindowBounds(of: app.processIdentifier)
-            guard let window = windows.first(where: { candidate in
-                    viewed.map { abs(candidate.frame.minX - $0.minX) < 4 && abs(candidate.frame.minY - $0.minY) < 4
-                        && abs(candidate.frame.width - $0.width) < 4 } ?? false
-                  })
-                    ?? windows.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
+            guard let window = viewedWindow(of: app, in: content)
             else { shotProblem = "\(app.localizedName ?? "the app") has no window on screen"; return nil }
             let frame = window.frame
             let scale = min(NSScreen.main?.backingScaleFactor ?? 2, maxSide / max(frame.width, frame.height))
@@ -306,6 +283,46 @@ public enum ScreenControl {
             shotProblem = "the capture failed: \(error.localizedDescription)"
             return nil
         }
+    }
+
+    /// The window you're looking at (under the pointer, else the front one), among those that can be captured; else
+    /// the app's biggest. A match is the whole window, height too: an app's title-bar strip starts at the same
+    /// corner with the same width, and a look at Claude once came back 1280×27 pixels (27 Dec).
+    private static func viewedWindow(of app: NSRunningApplication, in content: SCShareableContent) -> SCWindow? {
+        let windows = content.windows.filter {
+            $0.owningApplication?.processID == app.processIdentifier && $0.windowLayer == 0
+                && $0.frame.width > 80 && $0.frame.height > 80
+        }
+        let viewed = viewedWindowBounds(of: app.processIdentifier)
+        return windows.first(where: { candidate in
+            viewed.map { abs(candidate.frame.minX - $0.minX) < 4 && abs(candidate.frame.minY - $0.minY) < 4
+                && abs(candidate.frame.width - $0.width) < 4 && abs(candidate.frame.height - $0.height) < 4 } ?? false
+        }) ?? windows.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
+    }
+
+    /// A small grey picture of the window you're looking at (128 pixels wide, Murmur's own pointer and panels not in
+    /// it), to tell whether an action changed what's on screen where Accessibility can't (`sharesLittle`,
+    /// `PixelChange`). Nil without Screen Recording permission or a window.
+    public static func thumb() async -> [UInt8]? {
+        guard let app = workingApp(), ScreenGate.refusal(for: app) == nil, let content = await shareableContent(),
+              let window = viewedWindow(of: app, in: content), window.frame.width > 0 else { return nil }
+        let width = 128
+        let height = max(1, Int((128 * window.frame.height / window.frame.width).rounded()))
+        let configuration = SCStreamConfiguration()
+        configuration.width = width
+        configuration.height = height
+        configuration.showsCursor = false
+        guard let image = try? await SCScreenshotManager.captureImage(
+            contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: configuration) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? pixels : nil
     }
 
     /// A picture of the whole screen the working app's window is on (the main one when it has none), at full
@@ -758,6 +775,10 @@ public enum ScreenControl {
     /// Events" off): `read()` gives only what's visible, and "summarise this" got the first screenful of a long page.
     /// Nil when there's no page (not a browser, or nothing in it).
     public static func readPage(limit: Int = 12_000) async -> String? {
+        await readPage(limit: limit, woken: false)
+    }
+
+    private static func readPage(limit: Int, woken: Bool) async -> String? {
         guard AXIsProcessTrusted(), let app = await targetApp(), ScreenGate.refusal(for: app) == nil else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 0.6)
@@ -792,6 +813,11 @@ public enum ScreenControl {
             if role == "AXImage", let text = longString(node, kAXDescriptionAttribute), text.count >= 3 {
                 texts.append("[image: \(text)]")
                 length += text.count + 10
+            }
+            // A canvas page's way in: pressed, and the page read again now that it says what's on it.
+            if !woken, role == "AXButton",
+               CanvasPage.isSleeper(string(node, kAXDescriptionAttribute) ?? string(node, kAXTitleAttribute)), await wake(node) {
+                return await readPage(limit: limit, woken: true)
             }
             // A named control (a grid cell, a switch, a field): its name and state, not only the text inside it.
             if let line = controlLine(node, role: role) {
@@ -1012,12 +1038,7 @@ public enum ScreenControl {
     /// How well a control's words match what to click: 4 the same, 3 starting with it as a word ("sent 3"),
     /// 2 starting with it, 1 containing it as a word, 0 not at all.
     nonisolated static func matchScore(_ words: String, _ want: String) -> Int {
-        guard !words.isEmpty, !want.isEmpty else { return 0 }
-        if words == want { return 4 }
-        if words.hasPrefix(want + " ") { return 3 }
-        if words.hasPrefix(want) { return 2 }
-        if (" " + words + " ").contains(" " + want + " ") { return 1 }
-        return 0
+        LabelMatch.score(words, want)
     }
 
     /// Puts the cursor in the field whose label or placeholder contains `name`; with no name (or no match), the
@@ -1177,7 +1198,7 @@ public enum ScreenControl {
     public static func click(_ id: Int) async -> String {
         guard id >= 1, id <= elements.count else { return "There's no [\(id)]. Read the screen again." }
         let target = elements[id - 1]
-        let what = describe(target) ?? "[\(id)]"
+        let what = listed.indices.contains(id - 1) ? listed[id - 1].described : describe(target) ?? "[\(id)]"
         guard await clickElement(target, in: workingApp()) else { return Pointer.problem ?? "Couldn't click \(what)." }
         try? await Task.sleep(nanoseconds: 400_000_000)
         return "Clicked \(what)."
@@ -1370,7 +1391,7 @@ public enum ScreenControl {
     }
 
     /// Its title, description, placeholder or value, or the text inside it (a web link's words).
-    private static func label(_ element: AXUIElement, role: String) -> String? {
+    static func label(_ element: AXUIElement, role: String) -> String? {
         if let title = string(element, kAXTitleAttribute) { return title }
         if let description = string(element, kAXDescriptionAttribute) { return description }
         if let placeholder = string(element, "AXPlaceholderValue") { return placeholder }
@@ -1396,7 +1417,7 @@ public enum ScreenControl {
         return label(element, role: role).map { "\(kind) \"\($0)\"" } ?? kind
     }
 
-    private static func frame(of element: AXUIElement) -> CGRect? {
+    static func frame(of element: AXUIElement) -> CGRect? {
         guard let position = value(element, kAXPositionAttribute), let size = value(element, kAXSizeAttribute),
               CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
         var point = CGPoint.zero

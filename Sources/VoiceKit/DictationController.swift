@@ -5,6 +5,7 @@ import AVFoundation
 import Carbon.HIToolbox
 import Combine
 import FluidAudio
+import MurmurBrowser
 import MurmurScreenAgent
 
 /// Murmur's dictation: hold the dictation key to talk and release to insert, or double-tap it for hands-free and tap
@@ -621,7 +622,10 @@ public final class DictationController: ObservableObject {
             VirtualMic.restoreAfterCrash()
             NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
                                                    queue: .main) { _ in
-                MainActor.assumeIsolated { VirtualMic.restoreDefault() }
+                MainActor.assumeIsolated {
+                    VirtualMic.restoreDefault()
+                    BackgroundRuns.shared.shutDown()
+                }
             }
             meetingRunning = meeting.state.$running.receive(on: DispatchQueue.main).sink { [weak self] on in
                 self?.logo.setMeeting(on)
@@ -648,6 +652,11 @@ public final class DictationController: ObservableObject {
                                     busy: { [weak self] in self?.commandTask != nil },
                                     log: { [weak self] line in self?.log(line) })
         BrowserControl.onLog = { [weak self] line in self?.log(line) }
+        // Background tasks: done in Murmur's own browser, off the screen, a report at the end.
+        BackgroundRuns.shared.log = { [weak self] line in self?.log(line) }
+        BackgroundRuns.shared.localModel = { [weak self] in self?.agent.routerModel ?? "" }
+        BackgroundRuns.shared.onNews = { [weak self] run in self?.backgroundNews(run) }
+        BackgroundRuns.shared.start()
     }
 
     public var key: DictationKeyMonitor.Key { monitor.key }
@@ -3064,11 +3073,32 @@ extension DictationController {
             ScheduleRunner.notify("Murmur reminder", body: job.request)
             return
         }
+        if job.inBackground {
+            // In Murmur's own browser, off the screen: it doesn't wait for a command to end, or hold one up.
+            BackgroundRuns.shared.run(job.request, job: job)
+            return
+        }
         lastCommand = job.request
         let run = Task { @MainActor in await self.runOnNewAgentBrain(job.request) }
         commandTask = run
         await run.value
         if commandTask == run { commandTask = nil }
+    }
+
+    /// A background task finished, or wants something of you: a line on screen (the report itself is on the Scheduled
+    /// page, and a notification opens it).
+    private func backgroundNews(_ run: BackgroundRun) {
+        let line: String
+        switch run.state {
+        case .asking(.question(let question)): line = "A background task asks: \(question) Answer on the Scheduled page."
+        case .asking(let need): line = "A background task needs your yes: \(need.line). Answer on the Scheduled page."
+        case .needsYou(let need): line = "A background task needs you: \(need.line). It’s on the Scheduled page."
+        case .failed: line = "A background task couldn’t finish: \(run.name). Why is on the Scheduled page."
+        default: line = "Done in the background: \(run.name). The report is on the Scheduled page."
+        }
+        // Which kind of news, not its words: an approval can quote what would be typed or sent.
+        log("background \(run.id): told the user (\(line.count) characters)")
+        LiveAnswers.shared.showAnswer(line, target: nil)
     }
 
     /// An answer: plain text typed on the screen, whole on it, beside what it's about when that's in view (the price
@@ -3099,9 +3129,9 @@ extension DictationController {
             // A new request, or a newer answer, came meanwhile: this one isn't shown over it.
             guard let self, self.findingAnswer == mine else { return }
             self.findingAnswer = nil
-            self.log(String(format: "answer: %@ (%.2f s)", place.map { "beside what it's about, at \(Int($0.minX)), \(Int($0.minY))" }
+            self.log(String(format: "answer: %@ (%.2f s)", place.map { "beside what it's about, at \(Int($0.rect.minX)), \(Int($0.rect.minY)) (\($0.track == nil ? "found by sight" : "the thing itself, followed"))" }
                 ?? "beside the pointer: it isn't about anything found on screen", Date().timeIntervalSince(began)))
-            let shown = LiveAnswers.shared.showAnswer(text, target: place, low: marks, insert: insertable
+            let shown = LiveAnswers.shared.showAnswer(text, target: place?.rect, now: place?.track.map { track in { track.now() } }, low: marks, insert: insertable
                 ? { [weak self] words in self?.pasteIntoPreviousApp(words) } : nil)
             if !shown {  // only "Done." to say
                 if self.liveBar.isVisible { self.liveBar.flash("Done", problem: false) } else { TaskCursor.shared.done() }
@@ -3274,6 +3304,10 @@ extension DictationController {
         host.findFiles = { [weak self] query in await self?.onFindFiles?(query) ?? [] }
         host.waitForUser = { [weak self] ask, paused in await self?.waitForUser(ask, paused: paused) ?? nil }
         host.hearMac = { [weak self] step in await self?.hearMac(step) ?? "Murmur can't listen to the Mac's sound now." }
+        host.runInBackground = { request in
+            BackgroundRuns.shared.run(request)
+            return "Started in the background."
+        }
         // Murmur's cursor: Stop ends the task; Done / Continue answers a task waiting for the user.
         TaskCursor.shared.isBusy = { [weak self] in
             guard let self else { return false }
@@ -3283,7 +3317,8 @@ extension DictationController {
         TaskCursor.shared.onStop = { [weak self] in self?.stopRunningCommand() }
         TaskCursor.shared.onReply = { [weak self] words in self?.answerUser(words) }
         host.answerAbout = { [weak self] words in self?.answerAbout = words }
-        host.mark = { marks in ScreenMarks.shared.show(marks.map { (rect: $0.rect, note: $0.note) }) }
+        host.mark = { marks in ScreenMarks.shared.show(marks.map { mark in
+            (rect: mark.rect, note: mark.note, now: mark.track.map { track in { track.now() } }) }) }
         return host
     }
 

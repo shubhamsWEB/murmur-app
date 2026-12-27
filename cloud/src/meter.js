@@ -81,8 +81,35 @@ export function chatGuess(body, r) {
 // it never does: a stream the app dropped, a reply cut off). Every two characters sent as a token, which is more
 // than any tokenizer makes of them, and every allowed output token used.
 export function chatReserve(body, r) {
-  const chars = JSON.stringify(body?.messages || []).length + JSON.stringify(body?.tools || []).length;
-  return Math.ceil(chars / 2) * r.inputPerToken + Number(body?.max_tokens || 4096) * r.outputPerToken;
+  const { chars, pictures } = chatSize(body);
+  return (Math.ceil(chars / 2) + pictures * PICTURE_TOKENS) * r.inputPerToken + Number(body?.max_tokens || 4096) * r.outputPerToken;
+}
+
+// What a picture in a message (a screenshot Murmur looks at) is held as, whatever its size in characters: counted by
+// its characters, one look held over a rupee of the allowance for a moment. Sarvam counted 240 tokens for a small
+// one (27 Dec 2026); the real count is settled from the reply, as always.
+export const PICTURE_TOKENS = 2000;
+
+// A chat request's size: the characters of its words (messages and tools, pictures left out), how many pictures it
+// carries, the characters of the biggest, and whether each is one sent inline (a data: address, not a link for
+// Sarvam to fetch).
+export function chatSize(body) {
+  let chars = JSON.stringify(body?.tools || []).length;
+  let pictures = 0;
+  let biggest = 0;
+  let inline = true;
+  for (const message of Array.isArray(body?.messages) ? body.messages : []) {
+    if (!Array.isArray(message?.content)) { chars += JSON.stringify(message ?? null).length; continue; }
+    chars += JSON.stringify({ ...message, content: "" }).length;
+    for (const part of message.content) {
+      if (part?.type !== "image_url") { chars += JSON.stringify(part ?? null).length; continue; }
+      const address = typeof part.image_url === "string" ? part.image_url : String(part.image_url?.url ?? "");
+      pictures += 1;
+      biggest = Math.max(biggest, address.length);
+      if (!/^data:image\/(jpeg|png|webp);base64,/.test(address)) inline = false;
+    }
+  }
+  return { chars, pictures, biggest, inline };
 }
 
 // The characters of a translate or text-to-speech request ({input} or {inputs: [...]} or {text}).
@@ -146,6 +173,11 @@ export function audioSeconds(base64, rate) {
   return Math.max(0, (base64.length * 3) / 4 - padding) / 2 / rate;
 }
 
+// Murmur's audio message, exactly as the apps write it: its audio can hold no quote and no backslash, so nothing in
+// it can end the text early or add a field.
+const AUDIO_HEAD = '{"event":"audio_input","audio":"';
+const AUDIO_TAIL = '"}';
+
 // What the app sends in a Live session, measured: only Sarvam's audio and end messages go on (in Murmur's own form);
 // the audio is counted, charged every `chargeEvery` seconds, and stops the session when the allowance (or the
 // session's length) runs out.
@@ -157,13 +189,27 @@ export class LiveMeter {
   }
 
   // One message from the app: {forward} to send on, {stop: {code, message}} to end the session, {charge} seconds due.
+  // Murmur's own audio message is measured by its length and sent on as it is, without being read as JSON and
+  // written out again: a Live session is ONE request to Cloudflare, every message of it draws on that request's
+  // processor time (10 ms on the free plan, 30 s on the paid one), and it sends 25 of them a second. Any other form
+  // is read the slow way, and only its audio and end messages go on.
   seen(text) {
     if (typeof text !== "string" || text.length > 400_000) return {};
-    let message;
-    try { message = JSON.parse(text); } catch { return {}; }
-    if (message?.event === "end") return { forward: JSON.stringify({ event: "end" }) };
-    if (message?.event !== "audio_input" || typeof message.audio !== "string") return {};
-    const seconds = audioSeconds(message.audio, this.rate);
+    let seconds;
+    let audio = text;
+    const end = text.length - AUDIO_TAIL.length;
+    if (text.startsWith(AUDIO_HEAD) && text.endsWith(AUDIO_TAIL)
+      && text.indexOf('"', AUDIO_HEAD.length) === end && text.indexOf("\\", AUDIO_HEAD.length) === -1) {
+      const padding = text.charCodeAt(end - 1) !== 61 ? 0 : text.charCodeAt(end - 2) !== 61 ? 1 : 2;
+      seconds = Math.max(0, ((end - AUDIO_HEAD.length) * 3) / 4 - padding) / 2 / this.rate;
+    } else {
+      let message;
+      try { message = JSON.parse(text); } catch { return {}; }
+      if (message?.event === "end") return { forward: JSON.stringify({ event: "end" }) };
+      if (message?.event !== "audio_input" || typeof message.audio !== "string") return {};
+      seconds = audioSeconds(message.audio, this.rate);
+      audio = JSON.stringify({ event: "audio_input", audio: message.audio });
+    }
     this.seconds += seconds;
     this.uncharged += seconds;
     const result = {};
@@ -176,7 +222,7 @@ export class LiveMeter {
     } else if (this.seconds > this.maxSeconds) {
       result.stop = { code: "too_long", message: "Live mode listened for 30 minutes. Start it again to go on." };
     } else {
-      result.forward = JSON.stringify({ event: "audio_input", audio: message.audio });
+      result.forward = audio;
     }
     return result;
   }
@@ -191,7 +237,8 @@ export class LiveMeter {
 
 // The app's socket to Sarvam's and back: what Sarvam says goes to the app as it is; what the app says goes through the
 // meter. Either side closing closes both, and what's left is charged once. A session the app stops sending to is
-// closed after `idleMs`, and none stays open longer than `maxMs`, audio or not. The handle's stop() ends it early
+// closed within `idleMs` to twice that (a message only notes that it came: setting a timer again for each of 25 a
+// second cost more than everything else here), and none stays open longer than `maxMs`, audio or not. The handle's stop() ends it early
 // (the allowance ran out in another request).
 export function bridge(app, sarvam, meter, { charge, onEnd, idleMs = 60_000, maxMs = (LIVE_MAX_SECONDS + 60) * 1000, timers = globalThis }) {
   let ended = false;
@@ -213,15 +260,19 @@ export function bridge(app, sarvam, meter, { charge, onEnd, idleMs = 60_000, max
     try { app.send(JSON.stringify({ event: "error", code, is_fatal: true, message })); } catch { /* gone */ }
     end(1008, code);
   };
-  const awake = () => {
-    timers.clearTimeout(idle);
-    idle = timers.setTimeout(() => stop("idle", "Live mode heard nothing for a minute and stopped."), idleMs);
+  let heard = false;
+  const watch = () => {
+    idle = timers.setTimeout(() => {
+      if (!heard) return stop("idle", "Live mode heard nothing for a minute and stopped.");
+      heard = false;
+      watch();
+    }, idleMs);
   };
-  awake();
+  watch();
   wall = timers.setTimeout(() => stop("too_long", "Live mode listened for 30 minutes. Start it again to go on."), maxMs);
   app.addEventListener("message", (event) => {
     if (ended) return;
-    awake();
+    heard = true;
     const result = meter.seen(event.data);
     if (result.charge) charge(result.charge);
     if (result.stop) {

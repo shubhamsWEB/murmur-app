@@ -6,13 +6,16 @@ import VoiceKit
 /// What Murmur Cloud is, sends and keeps, said the same way everywhere it's offered (onboarding, Commands & AI).
 enum MurmurCloudWords {
     static let what = "Optional and free each month: no download and no API key. Murmur works fully without it."
-    static let promise = "Everything stays on this Mac."
+    static let promise = "Your files and memory stay on this Mac."
     static let only = "Murmur Cloud does two jobs, and only the ones you turn on: it turns what you dictate into text, "
         + "and it works out your commands and meeting notes. Your files, their search index, your dictation history "
         + "and what Murmur remembers stay on this Mac and never go to it. Meeting notes use it when your commands do, "
         + "unless you pick another AI for them."
     static let goes = "For those two jobs, your dictation, and each command with the text on screen it needs, pass "
-        + "through Murmur Cloud to Sarvam in India. Murmur Cloud keeps none of it."
+        + "through Murmur Cloud to Sarvam in India. When a command has to look at an app that can't be read as text, a "
+        + "picture of that window goes too (never a password manager, a banking app, or a screen showing a password, key "
+        + "or card number); “Screenshots go to: On this Mac” in Commands & AI keeps pictures here. Murmur Cloud keeps none "
+        + "of it."
     static let dictation = "What you say goes to Sarvam's speech-to-text through Murmur Cloud. Hindi, English and 20 "
         + "more Indian languages, nothing to download."
     static let commands = "Each command, with the text on screen it needs, goes to Sarvam 105B through Murmur Cloud."

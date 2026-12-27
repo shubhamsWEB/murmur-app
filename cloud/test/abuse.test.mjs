@@ -281,6 +281,27 @@ test("abuse: an account can't run many Live sessions at once", async () => {
   assert.equal(full.refused?.status, 409, "two at once, the kept one among them: the third is refused as already on");
 });
 
+test("a computer that dropped out of Live gets back in at once: its new session takes over its own place", async () => {
+  const { env, signIn } = setup();
+  await signIn();
+  const account = env.DB.raw.prepare("SELECT id FROM accounts").get().id;
+  const places = () => env.DB.raw.prepare("SELECT COUNT(*) AS n FROM live").get().n;
+  const mac = { account, machine: "mac:9f2c-ABCD-1234" };
+  // The connection drops twice without the ends being noticed here; each time the Mac connects again.
+  const first = await index.liveStart(env, mac);
+  const second = await index.liveStart(env, mac);
+  const third = await index.liveStart(env, mac);
+  assert.ok(first.id && second.id && third.id, "never refused as already on");
+  assert.equal(places(), 1, "one computer holds one place");
+  // Another computer on the account still takes a place of its own, and a third is one too many.
+  assert.ok((await index.liveStart(env, { account, machine: "mac:other-0001" })).id);
+  assert.equal((await index.liveStart(env, { account, machine: "mac:third-0002" })).refused?.status, 409);
+  // The session is still kept alive and ended by its id.
+  await index.liveAlive(env, mac, third.id);
+  await index.liveEnd(env, mac, third.id);
+  assert.equal(places(), 1);
+});
+
 function fakeTimers() {
   let now = 0;
   const pending = new Map();

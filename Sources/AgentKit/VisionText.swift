@@ -16,6 +16,18 @@ public enum VisionText {
         Mode(rawValue: UserDefaults.standard.string(forKey: "screenVision") ?? "") ?? .local
     }
 
+    /// Where screenshots go for a command: what was chosen in Settings. When nothing was: to Murmur Cloud's vision
+    /// model for commands that run on Murmur Cloud, else on this Mac. (27 Dec 2026: the small model on the Mac took
+    /// 3 to 14 seconds a look and put most clicks beside their target; Murmur Cloud's found 10 of 10 in about one.)
+    public static func mode(onMurmurCloud: Bool) -> Mode {
+        mode(stored: UserDefaults.standard.string(forKey: "screenVision"), onMurmurCloud: onMurmurCloud)
+    }
+
+    static func mode(stored: String?, onMurmurCloud: Bool) -> Mode {
+        if let stored, let chosen = Mode(rawValue: stored) { return chosen }
+        return onMurmurCloud ? .cloud : .local
+    }
+
     /// The local vision model: Qwen3-VL 4B Instruct (about 90% on ScreenSpot, 3.3 GB). Instruct, not the plain tag:
     /// that's the thinking model, which reasoned for a minute or ran out of room before answering. 4B, not 8B, on
     /// every Mac: it shares memory with the command model and answers about twice as fast.
@@ -114,7 +126,10 @@ public enum VisionText {
     /// with the text the Mac read off the screenshot to go by. Reading every word and listing every control took an
     /// 8B model over a minute; the text comes from the Mac's own recognition now (exact, in a fraction of a second),
     /// so the model only does what it alone can: pictures, icons, colours, layout, and what the question is about.
-    public static func answerPrompt(app: String, window: String, question: String, text: String?) -> String {
+    /// `pixels`: the screenshot's size, for a model that gives positions in the picture's own pixels (Murmur Cloud's
+    /// GLM 5.3 Flash does, whatever scale it's asked for: 27 Dec 2026); nil for one that counts 0 to 1000 (Qwen3-VL).
+    public static func answerPrompt(app: String, window: String, question: String, text: String?,
+                                    pixels: (width: Int, height: Int)? = nil) -> String {
         var prompt = "This is a screenshot of the \(app) window \"\(window)\" on a Mac.\n"
         if let text, !text.isEmpty {
             prompt += "The text on it, read exactly by the Mac, top to bottom:\n\"\"\"\n\(text.prefix(3000))\n\"\"\"\n"
@@ -124,9 +139,23 @@ public enum VisionText {
                 + "picture and what it shows, and anything waiting for the user (a dialog, an error, a button to press)."
             : "Answer in at most four sentences: \(question)"
         prompt += "\nUse the text above for exact words; look at the image for pictures, icons, colours and layout. If "
-            + "the answer is something to click, end with its centre as (x, y), x and y from 0 to 1000 across and down "
-            + "the image. Only say what is really there."
+            + "the answer is something to click, end with its centre as (x, y), "
+            + (pixels.map { "in the image's pixels from its top-left corner (the image is \($0.width) wide and \($0.height) tall)" }
+                ?? "x and y from 0 to 1000 across and down the image")
+            + ". Only say what is really there."
         return prompt
+    }
+
+    /// "Where is …", for a model that answers in the picture's own pixels.
+    public static func locatePrompt(_ target: String, width: Int, height: Int) -> String {
+        "This screenshot is \(width) pixels wide and \(height) pixels tall. Find this on it: \(target)\n"
+            + "Reply with only JSON: {\"x\": <pixels across>, \"y\": <pixels down>} at its centre, measured from the "
+            + "top-left corner, or {\"none\": true} if it isn't there."
+    }
+
+    /// A position given in the picture's pixels, kept inside it.
+    public static func inside(x: Double, y: Double, width: Int, height: Int) -> (x: Int, y: Int) {
+        (Int(min(max(x, 0), Double(max(width - 1, 0))).rounded()), Int(min(max(y, 0), Double(max(height - 1, 0))).rounded()))
     }
 
     public static func locatePrompt(_ target: String) -> String {

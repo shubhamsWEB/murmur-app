@@ -65,6 +65,8 @@ cp "$ICON" "$APP/Contents/Resources/AppIcon.icns"   # over actool's plainer fall
 cp Resources/Acknowledgements.txt "$APP/Contents/Resources/Acknowledgements.txt"
 # The skills that come with Murmur (Settings → Skills); yours live in Application Support/Murmur/Skills.
 ditto Resources/Skills "$APP/Contents/Resources/Skills"
+# The starling's moves for Live mode (LiveMascot): rendered frames, one folder a move.
+ditto Resources/Mascot "$APP/Contents/Resources/Mascot"
 
 # Sparkle (in-app updates): the framework in Frameworks/, where the app's runpath looks. Its XPC services are for
 # sandboxed apps and its headers for building against it: left out.

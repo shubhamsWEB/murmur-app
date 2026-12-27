@@ -80,12 +80,18 @@ public final class LiveAnswers {
     /// or beside the pointer when it's about nothing in view. It closes by itself once read, at a click anywhere else,
     /// and at "okay". `low`: at the bottom of the screen, clear of what's marked on it. `insert` types it into the app the user was in. False when there was nothing to show.
     @discardableResult
-    public func showAnswer(_ text: String, target: CGRect?, low: Bool = false, insert: ((String) -> Void)? = nil) -> Bool {
+    /// `now`: where what it's about is at this moment; its highlight shows only while that's where it was drawn.
+    public func showAnswer(_ text: String, target: CGRect?, now: (() -> CGRect?)? = nil, low: Bool = false,
+                           insert: ((String) -> Void)? = nil) -> Bool {
         dismissAnswer()
         let words = Double(LiveAnswerTiming.wordCount(text))
         guard let box = show(text, target: target, item: nil, nearPointer: target == nil, low: low,
                              reading: min(60, 5 + 0.28 * words)) else { return false }
         box.isAnswer = true
+        if let now, let target {
+            box.target = target
+            box.now = now
+        }
         if let insert {
             box.state.insert = { [weak self, weak box] in
                 guard let self, let box else { return }
@@ -121,7 +127,7 @@ public final class LiveAnswers {
         }) { elsewhere.append(clicks) }
         if let scrolls = NSEvent.addGlobalMonitorForEvents(matching: [.scrollWheel], handler: { [weak self] event in
             guard abs(event.scrollingDeltaY) + abs(event.scrollingDeltaX) > 1 else { return }
-            MainActor.assumeIsolated { self?.answers { $0.state.anchored = false } }
+            MainActor.assumeIsolated { self?.answers { if $0.now == nil { $0.state.anchored = false } } }
         }) { elsewhere.append(scrolls) }
         appSwitch = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
@@ -281,6 +287,8 @@ public final class LiveAnswers {
 
     private var lastTick = Date()
 
+    private var ticks = 0
+
     private func tick() {
         let now = Date()
         let dt = now.timeIntervalSince(lastTick)
@@ -288,6 +296,14 @@ public final class LiveAnswers {
         let mouse = Self.cgPoint(NSEvent.mouseLocation)
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         for box in boxes where !box.closing {
+            // Its highlight and line only while what it's about is where they were drawn.
+            if let now = box.now, let target = box.target {
+                ticks += 1
+                if ticks % 2 == 0 {
+                    let there = now().map { MarkFollow.same($0, target) } ?? false
+                    if there != box.state.anchored { box.state.anchored = there }
+                }
+            }
             let over = box.place.box.contains(mouse)
             // Pointing at a box keeps it: its clock stops while the pointer is on it (a minute and a half at most). Only
             // once it's typed in and the pointer has moved: Murmur may have left the pointer where the box opened.
@@ -399,6 +415,9 @@ public final class LiveAnswers {
         var onClose: (() -> Void)?
         /// A finished task's answer (not a box the model drew while it works).
         var isAnswer = false
+        /// What it's about: where it was, and where it is now.
+        var target: CGRect?
+        var now: (() -> CGRect?)?
         let opened = Date()
         let pointerAtStart = LiveAnswers.cgPoint(NSEvent.mouseLocation)
         var pointed = false
@@ -441,6 +460,7 @@ public final class LiveAnswers {
             panel.isReleasedWhenClosed = false
             panel.sharingType = .none
             let host = AnswerHostingView(rootView: AnswerBoxView(state: state, close: { [weak self] in self?.onClose?() }))
+            host.safeAreaRegions = []  // drawn where it's meant to be, by the menu bar and the notch too
             host.frame = NSRect(origin: .zero, size: area.size)
             panel.contentView = host
         }

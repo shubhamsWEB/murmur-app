@@ -133,6 +133,12 @@ public final class Connectors {
     }
 
     /// Whether a tool only reads (the app says so, or its name does): those run without asking.
+    /// The app is connected and has a tool by exactly this name.
+    func has(_ app: String, _ name: String) -> Bool {
+        guard let connector = find(app) else { return false }
+        return tools[connector.id]?.contains { $0.name == name } == true
+    }
+
     func readsOnly(_ app: String, _ name: String) -> Bool {
         guard let connector = find(app), let tool = tools[connector.id]?.first(where: { $0.name == name }) else { return false }
         if tool.readOnly { return true }

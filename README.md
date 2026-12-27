@@ -183,11 +183,16 @@ as helpers they can’t change files (Claude Code `--permission-mode dontAsk`, C
   while it’s transcribed, and never saved or sent anywhere.
 - **Your files** are indexed on your Mac, only in the folders you choose, with Google DeepMind’s EmbeddingGemma 2.
 - **Your screen** is read only while a command needs it: the browser page’s text, or the front window’s text and buttons through Accessibility,
-  or, if you allow **Screen Recording**, its text read from a picture of the window, on your Mac. The picture is
-  never saved or sent.
+  or, if you allow **Screen Recording**, its text read from a picture of the window, on your Mac. The picture isn't
+  saved, and it stays on your Mac with one exception, next.
 - **Commands** stay on your Mac with the local model. If you choose Claude or OpenAI, the command’s words, the front
   app’s name, any selected text and, when a step reads the screen or a page, that text are sent to that provider.
-  Never audio, never files, never pictures.
+  Never audio, never files.
+- **Murmur Cloud** (optional) gets the command and the screen text it needs. Since 1.13, when a command has to look at
+  an app that can’t be read as text (a canvas page, icons), a picture of that window goes too, and isn’t kept. Never a
+  password manager, a banking app, or a screen showing a password, key or card number. Set **Commands & AI › Screenshots
+  go to** to **On this Mac** to keep every picture on your Mac. With your own Claude or OpenAI key, pictures go to that
+  provider only if you choose **The cloud model** there.
 - **AI cleanup** (off unless you turn it on) tidies dictation with the same model as commands: on your Mac with the
   local model, or, if you chose Claude or OpenAI, the dictated words are sent to that provider. Never audio.
 - **Network use** is otherwise limited to the one-time model downloads from Hugging Face.

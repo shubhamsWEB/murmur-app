@@ -1,4 +1,5 @@
 import AppKit
+import MurmurBrowser
 import Quartz
 import ServiceManagement
 import SwiftUI
@@ -79,13 +80,57 @@ import AgentKit
 ///                             and the first index, then search for -debugQuery in the panel (<snapshot>-N-panel.png)
 ///     -debugSearchCode YES    on onboarding's code step (or -debugWindow onboarding:code), turn code search on
 ///     -codeLocations a:b      the folders offered for code search (dev runs offer none without it)
+///     -debugBackground "…"    do this request as a background task (Murmur's own browser, off the screen), wait for
+///                             it, write how it went and its report to -debugBackgroundOut (default
+///                             /tmp/murmur-background.txt) and quit. Anything it asks before doing is answered no,
+///                             unless -debugBackgroundAnswer yes
 enum DebugHooks {
     /// A debug run that decides what to show (the window a launch by hand opens would get in its way).
     static var drivesUI: Bool {
         ["debugOnboarding", "debugWindow", "debugQuery", "debugLoginItem", "debugWaitForIndex", "debugMenu",
-         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBrain", "debugLive", "debugListen", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
+         "debugMenuView", "debugIcon", "debugKeys", "debugType", "debugWrite", "debugTasks", "debugBackground", "debugBrain", "debugLive", "debugListen", "debugWindows", "debugLiveLook", "debugDictateFiles", "debugVoices", "debugMeeting", "debugSimulate", "debugRecords", "debugImport", "debugInterpret",
          "debugDumpWindow"].contains { UserDefaults.standard.object(forKey: $0) != nil }
             || UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["debugPointer"] != nil
+    }
+
+    /// -debugBackground: a background task from start to report, as the Scheduled page would start it.
+    private static func background(_ request: String, out: String, yes: Bool) {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            let began = Date()
+            let id = BackgroundRuns.shared.run(request).id
+            var asked: [String] = []
+            var last = ""
+            while let run = BackgroundRuns.shared.runs.first(where: { $0.id == id }), run.isActive,
+                  Date().timeIntervalSince(began) < 30 * 60 {
+                if case .asking(let need) = run.state {
+                    // A question has no yes or no: it goes unanswered here.
+                    if case .question = need {
+                        asked.append(need.line + " → no answer")
+                        BackgroundRuns.shared.answer(id, .noAnswer)
+                    } else {
+                        asked.append(need.line + (yes ? " → yes" : " → no"))
+                        BackgroundRuns.shared.answer(id, yes ? .allowed : .refused)
+                    }
+                }
+                if run.progress != last {
+                    last = run.progress
+                    log("background test: \(last)")
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+            var lines = ["request: \(request)", "took: \(Int(Date().timeIntervalSince(began))) s"]
+            if let run = BackgroundRuns.shared.runs.first(where: { $0.id == id }) {
+                lines += ["state: \(run.state)", "steps: \(run.steps)", "sites: \(run.sites.joined(separator: ", "))",
+                          "files: \(run.files.joined(separator: ", "))", "asked: \(asked.joined(separator: "; "))",
+                          "title: \(run.title)", "", run.report]
+            } else {
+                lines.append("state: the run is gone")
+            }
+            try? lines.joined(separator: "\n").write(toFile: (out as NSString).expandingTildeInPath, atomically: true, encoding: .utf8)
+            log("background test: wrote \(out)")
+            NSApp.terminate(nil)
+        }
     }
 
     static func run(_ app: AppController) {
@@ -102,6 +147,11 @@ enum DebugHooks {
         }
         if let file = defaults.string(forKey: "debugTasks") {
             return StandingTest.run(file: file, app)
+        }
+        if let request = defaults.string(forKey: "debugBackground") {
+            BackgroundAgent.logsWords = true   // a run you're debugging yourself: the log has the words too
+            return background(request, out: defaults.string(forKey: "debugBackgroundOut") ?? "/tmp/murmur-background.txt",
+                              yes: defaults.string(forKey: "debugBackgroundAnswer")?.lowercased() == "yes")
         }
         if let out = defaults.string(forKey: "debugLiveLook") {
             Task { @MainActor in

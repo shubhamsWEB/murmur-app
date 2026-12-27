@@ -21,7 +21,7 @@ public struct TaskHealth: Sendable {
         if text.isEmpty { return false }
         // A command that worked: words like "not found" in its output are what it printed, not what happened.
         if text.range(of: #"^exit status 0\b"#, options: .regularExpression) != nil { return false }
-        let start = #"^(couldn[’']?t|could not|can[’']?t|cannot|no |nothing on|not_found|script error|there[’']?s no|that doesn[’']?t|unknown tool|i don[’']?t know|murmur has no|murmur needs|failed|error)"#
+        let start = #"^(not clicked|nothing was typed|couldn[’']?t|could not|can[’']?t|cannot|no |nothing on|not_found|script error|there[’']?s no|that doesn[’']?t|unknown tool|i don[’']?t know|murmur has no|murmur needs|failed|error)"#
         let anywhere = #"\b(couldn[’']?t (click|find|open|do|reach|type|read|send|write)|didn[’']?t (switch|work|open|load)|isn[’']?t running|not found|exit status [1-9]|nothing changed)"#
         return text.range(of: start, options: .regularExpression) != nil
             || text.range(of: anywhere, options: .regularExpression) != nil

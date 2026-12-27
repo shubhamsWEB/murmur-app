@@ -8,11 +8,22 @@ import Vision
 public struct ScreenMark: Equatable, Sendable {
     public let rect: CGRect
     public let note: String
+    /// The thing marked, to stay on it as it moves. Nil for words found in a picture of the screen.
+    public let track: ScreenTrack?
 
-    public init(rect: CGRect, note: String) {
+    public init(rect: CGRect, note: String, track: ScreenTrack? = nil) {
         self.rect = rect
         self.note = note
+        self.track = track
     }
+}
+
+/// Something on the screen, asked where it is now: nil once it's gone, scrolled out of view, or its app isn't in front.
+public final class ScreenTrack: Equatable, @unchecked Sendable {
+    private let place: @MainActor () -> CGRect?
+    public init(_ place: @escaping @MainActor () -> CGRect?) { self.place = place }
+    @MainActor public func now() -> CGRect? { place() }
+    public static func == (a: ScreenTrack, b: ScreenTrack) -> Bool { a === b }
 }
 
 /// The parts of what's on screen that matter for the task (what differs between two products, the clause that
@@ -129,6 +140,35 @@ public enum ScreenHighlight {
     /// Finds the points on the screen as it is now. `windows`: where the windows side by side are, in order.
     @MainActor
     static func find(_ points: [Point], windows: [CGRect]) async -> (marks: [ScreenMark], said: String) {
+        // The things themselves, through Accessibility. Several windows side by side, or an app that says little: by
+        // the words in a picture of the screen.
+        guard windows.count < 2 || points.allSatisfy({ $0.window == nil }), let places = await ScreenControl.placesInView() else {
+            return await findBySight(points, windows: windows)
+        }
+        var marks: [ScreenMark] = [], marked: [Point] = [], missing: [Point] = [], unclear: [String] = []
+        for point in points {
+            // Two that say the same are told apart by the note ("Shalina's comment").
+            var hit = ScreenOutline.place(point.words, near: point.note, in: places)
+            for words in shorter(point.words) where hit.many == 0 { hit = ScreenOutline.place(words, near: point.note, in: places) }
+            guard let (place, range) = hit.found else {
+                if hit.many > 1 { unclear.append("“\(point.words)” (\(hit.many) places say it)") } else { missing.append(point) }
+                continue
+            }
+            let track = ScreenControl.track(place, range: range)
+            guard let rect = track.now() else { missing.append(point); continue }
+            marks.append(ScreenMark(rect: rect, note: point.note, track: track))
+            marked.append(point)
+        }
+        var said = summary(marked: marked, missing: missing)
+        if !unclear.isEmpty {
+            said += " Not marked, as it isn't clear which is meant: " + unclear.joined(separator: ", ")
+                + ". Use the thing's number from the latest reading instead of its words, e.g. [34] = why; call highlight again with every point."
+        }
+        return (marks, said)
+    }
+
+    @MainActor
+    private static func findBySight(_ points: [Point], windows: [CGRect]) async -> (marks: [ScreenMark], said: String) {
         guard let shot = await ScreenControl.shootScreen() else {
             return ([], summary(marked: [], missing: points, problem: ScreenControl.shotProblem ?? "the screen can't be read"))
         }

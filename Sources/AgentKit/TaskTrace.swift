@@ -58,6 +58,7 @@ public struct TaskTrace: Sendable, Equatable {
         case "browser_scroll": return with("Scrolled", "direction")
         case "browser_back": return "Went back a page"
         case "browser_switch_tab": return with("Switched to tab", "tab")
+        case "browser_close_tab": return with("Closed tab", "tab")
         case "browser_tabs": return "Listed the tabs"
         case "run_command": return "Ran `\(arg("command"))`"
         case "run_applescript": return arg("purpose").isEmpty ? "Ran a script" : "Ran a script: \(arg("purpose"))"

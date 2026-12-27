@@ -18,7 +18,7 @@
 //
 // Errors are in Sarvam's shape ({error: {code, message}}), so the app shows the message as it shows Sarvam's.
 
-import { bridge, chatPaise, chatReserve, day, LiveMeter, liveParams, month, nextMonthStart, rates, usageInStream, wavInfo } from "./meter.js";
+import { bridge, chatPaise, chatReserve, chatSize, day, LiveMeter, liveParams, month, nextMonthStart, rates, usageInStream, wavInfo } from "./meter.js";
 import { codeHash, isThrowaway, isWebmail, machineOf, makeToken, normalEmail, randomId, readToken, sameText, sha256, sixDigits } from "./auth.js";
 import { signInEmail } from "./email.js";
 import { catalogue, CHOSEN_HEADER, modelFor, modelRates, reasoningFor, THINKING_ROOM } from "./models.js";
@@ -46,6 +46,9 @@ const settings = (env) => ({
   // New accounts a day on one domain that isn't a big mail service (a domain of one's own takes any address).
   accountsPerDomain: num(env, "ACCOUNTS_PER_DOMAIN_A_DAY", 5),
   maxChatChars: num(env, "MAX_CHAT_CHARS", 400_000),
+  // Pictures in a chat request (a screenshot Murmur looks at): how many, and the characters of each (about 520 KB).
+  maxPictures: num(env, "MAX_PICTURES", 4),
+  maxPictureChars: num(env, "MAX_PICTURE_CHARS", 700_000),
 });
 
 export default {
@@ -488,9 +491,15 @@ async function pass(request, env, ctx, endpoint) {
     sent.max_tokens = Math.min(wanted, s.maxTokens);
     if (sent.stream) sent.stream_options = { include_usage: true };
     else delete sent.stream_options;
-    if (JSON.stringify(sent.messages).length + JSON.stringify(sent.tools || []).length > s.maxChatChars) {
+    // Its words within the limit; and its pictures (a look at the screen) few, inline and not huge.
+    const size = chatSize(sent);
+    if (size.chars > s.maxChatChars) {
       return fail(413, "too_long", "That request is too long to send in one piece.");
     }
+    if (size.pictures > s.maxPictures || size.biggest > s.maxPictureChars) {
+      return fail(413, "too_long", "That picture is too big to send in one piece.");
+    }
+    if (!size.inline) return fail(400, "bad_request", "Pictures are sent with the request, not as links.");
     const mr = modelRates(model, r);
     const held = chatReserve(sent, mr);
     const refused = await reserve(env, who, held);
@@ -611,8 +620,13 @@ async function live(request, env, ctx, url) {
 // its place within minutes, instead of refusing the next start for half an hour (22 Dec).
 export async function liveStart(env, who, now = Date.now()) {
   const s = settings(env);
-  const id = randomId();
+  // A computer has one Live session: starting again from the same one takes over its own place, whatever became of
+  // the last. (27 Dec: the connection dropped twice in eight seconds, neither end was noticed here, and the two
+  // places they held kept the same Mac out of Live for three minutes, with Live looking as if it were listening.)
+  const tag = String(who.machine || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 24);
+  const id = (tag ? `${tag}.` : "") + randomId();
   await env.DB.prepare("DELETE FROM live WHERE account = ?1 AND until < ?2").bind(who.account, now).run();
+  if (tag) await env.DB.prepare("DELETE FROM live WHERE account = ?1 AND id LIKE ?2").bind(who.account, `${tag}.%`).run();
   const placed = await env.DB.prepare(
     "INSERT INTO live (account, id, until) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM live WHERE account = ?1) < ?4 RETURNING id",
   ).bind(who.account, id, now + LIVE_HOLD, s.liveSessions).first();
