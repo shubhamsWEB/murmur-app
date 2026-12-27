@@ -101,6 +101,12 @@ pub trait Host {
     /// The PC's own tools (apps, places, the web, sound, the screen, keys, the clipboard). `browser`: the one to use
     /// for web pages, if one was named or chosen.
     fn act(&mut self, tool: &str, call: &Call, browser: Option<&str>) -> Outcome;
+    /// What this click would press ("button "Delete" of: Shalina Bhargava…"), for the question that comes before one
+    /// that sends or deletes; an error is why it can't be told which (nothing is asked or clicked, the model is told).
+    /// None where it can't say.
+    fn click_target(&mut self, _call: &Call) -> Option<Result<String, String>> {
+        None
+    }
     /// What's on screen, in brief (the same before and after an action: it changed nothing). None where it can't tell.
     fn screen_mark(&mut self) -> Option<String> {
         None
@@ -792,10 +798,19 @@ impl<'a> Agent<'a> {
             }
             "click" => {
                 // A click that sends, deletes, pays or posts asks first, unless the user said to do just that.
+                // (One found to do that when its label didn't say so is sent back by the click itself: outline::unasked.)
                 let label = text("label");
-                if risky(&label) && !says_to_send(&self.utterance) && !self.host.confirm(&format!("Click “{}”?", ai::cut(&label, 60)),
-                    &format!("Murmur is about to click “{label}” for: {}", ai::cut(&self.utterance, 200))) {
-                    return (Outcome::ended(format!("The user chose not to click “{label}”.")), None);
+                if risky(&label) && !says_to_send(&self.utterance) {
+                    // Which one is settled before the question, so it's asked once, and says whose it is.
+                    let what = match self.host.click_target(call) {
+                        Some(Err(said)) => return (Outcome::said(said), None),
+                        Some(Ok(what)) => what,
+                        None => format!("“{label}”"),
+                    };
+                    if !self.host.confirm(&format!("Click “{}”?", ai::cut(&label, 60)),
+                                          &format!("Murmur is about to click {what} for: {}", ai::cut(&self.utterance, 200))) {
+                        return (Outcome::ended(format!("The user chose not to click “{label}”.")), None);
+                    }
                 }
                 self.host.act("click", call, None)
             }
@@ -902,13 +917,18 @@ pub fn question_in(reply: &str) -> Option<&str> {
 
 /// Words on a button that send, delete, pay or post: clicking one asks you first.
 pub fn risky(label: &str) -> bool {
-    let words = ["send", "delete", "remove", "buy", "purchase", "pay", "place order", "checkout", "check out", "post",
+    !risky_words(label).is_empty()
+}
+
+/// Which of those words are in it.
+pub fn risky_words(label: &str) -> Vec<&'static str> {
+    const WORDS: &[&str] = &["send", "delete", "remove", "buy", "purchase", "pay", "place order", "checkout", "check out", "post",
                  "publish", "submit", "transfer", "unsubscribe", "sign out", "log out", "confirm", "book", "reply all",
                  "share", "tweet", "trash", "discard", "allow", "authorize", "authorise", "approve", "accept", "connect",
                  "upload", "merge", "install", "uninstall", "yes"];
     let label = format!(" {} ", label.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
         .collect::<Vec<_>>().join(" "));
-    words.iter().any(|w| label.contains(&format!(" {w} ")))
+    WORDS.iter().copied().filter(|w| label.contains(&format!(" {w} "))).collect()
 }
 
 /// The user's own words said to send or post what's written ("… and send it", "post this"): then the button that does
@@ -1191,6 +1211,9 @@ mod tests {
         confirms: bool,
         /// Stopped once this many tools have run.
         stop_after: Option<usize>,
+        /// What a click would press, and the questions asked.
+        target: Option<Result<String, String>>,
+        asked: Vec<String>,
     }
 
     impl Host for Fake {
@@ -1222,8 +1245,12 @@ mod tests {
         fn show_search(&mut self, query: &str) {
             self.searched.push(query.into());
         }
-        fn confirm(&mut self, _title: &str, _detail: &str) -> bool {
+        fn confirm(&mut self, _title: &str, detail: &str) -> bool {
+            self.asked.push(detail.into());
             self.confirms
+        }
+        fn click_target(&mut self, _call: &Call) -> Option<Result<String, String>> {
+            self.target.clone()
         }
         fn open_model_settings(&mut self) {}
         fn resolves_app(&self, name: &str) -> bool {
@@ -1289,6 +1316,29 @@ mod tests {
         assert!(!risky("Add media"));
         assert!(says_to_send("write hello to Priya and send it"));
         assert!(!says_to_send("open this post"));
+    }
+
+    #[test]
+    fn a_click_that_deletes_asks_about_the_one_it_means() {
+        let memory = Memory::open(None);
+        let click = || calls(&[("click", json!({"number": 4, "label": "Delete"}))]);
+        let run = |host: &mut Fake| {
+            let model = Scripted::new(false, vec![click(), calls(&[("done", json!({}))])]);
+            Agent::new(host, &memory, &model, &model).run("take out the row for the old invoice please", &explicit());
+        };
+        // Its number and its label: asked about, and whose it is said.
+        let mut host = Fake { target: Some(Ok("button \"Delete\" of: invoice.pdf".into())), confirms: true, ..Fake::default() };
+        run(&mut host);
+        assert!(host.asked[0].contains("button \"Delete\" of: invoice.pdf"), "{:?}", host.asked);
+        assert_eq!((host.asked.len(), host.did.len()), (1, 1));
+        // Declined: nothing is clicked.
+        let mut host = Fake { target: Some(Ok("button \"Delete\"".into())), confirms: false, ..Fake::default() };
+        run(&mut host);
+        assert!(host.did.is_empty());
+        // Several fit: neither asked nor clicked.
+        let mut host = Fake { target: Some(Err("Not clicked: 3 things here fit “Delete”.".into())), confirms: true, ..Fake::default() };
+        run(&mut host);
+        assert!(host.asked.is_empty() && host.did.is_empty());
     }
 
     #[test]

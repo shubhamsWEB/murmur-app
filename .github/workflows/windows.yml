@@ -3,8 +3,9 @@
 # Actions tab (Run workflow), or `gh workflow run windows.yml -f ref=<branch or tag>`; and on every push to the
 # `windows` branch (Run workflow is offered only once this file is on the default branch). The Mac app is built and released
 # on a Mac (scripts/release.sh). After the build, dictation's speech recognition transcribes a recording on Windows,
-# and the installer is installed and launched hidden: first-run setup indexes a few files and the search panel finds
-# one (scripts/check-windows-package.sh). With the update signing key in the repository's secrets
+# a test window's buttons are read and pressed as commands do it, and the installer is installed and launched hidden:
+# first-run setup indexes a few files and the search panel finds one (scripts/check-windows-package.sh). With the update
+# signing key in the repository's secrets
 # (TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD), the installer comes with the .sig the update feed
 # needs (scripts/update-feed.py). Based on DigUp's packages workflow (https://github.com/ARahim3/DigUp).
 name: Windows
@@ -116,6 +117,14 @@ jobs:
           MURMUR_TEST_SPEECH_MODEL="$(cygpath -m "$GITHUB_WORKSPACE/speech-model")" MURMUR_TEST_WAV="$(cygpath -m "$RUNNER_TEMP/speech.wav")" \
             MURMUR_TEST_EXPECT="very like the old portrait" \
             cargo test --release --locked --bin murmur-shell dictation:: -- --nocapture
+      - name: Reading the screen and pressing the right button
+        # A real window with two Replies in it, read through UI Automation: which is whose, and that the one asked for is
+        # the one pressed (commands/screen.rs).
+        shell: bash
+        run: |
+          export PATH="$(dirname "$(command -v cl)"):$PATH"
+          cd shell/src-tauri
+          cargo test --release --locked --bin murmur-shell -- commands::screen:: commands::outline:: --nocapture
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event_name == 'workflow_dispatch' && inputs.agent
