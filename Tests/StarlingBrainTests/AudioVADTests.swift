@@ -70,7 +70,7 @@ final class AudioVADTests: XCTestCase {
         let trace = c["trace"]!.array!
         var pos = 0, row = 0
         func check(_ got: STPyJSON) {
-            if row < trace.count, got != trace[row] {
+            if row < trace.count, !S.sameRow(got, trace[row]) {
                 XCTFail("\(name): row \(row): \(S.label(got)) vs \(S.label(trace[row]))")
             }
             row += 1

@@ -148,11 +148,12 @@ impl Takeover {
 }
 
 #[cfg(windows)]
-pub use win::{attach, click, dialog, mark, read_screen, screenshot, switch_tab, tabs, type_keys};
+pub use win::{aim, attach, click, dialog, mark, read_screen, screenshot, switch_tab, tabs, type_keys, Target};
 
 #[cfg(windows)]
 mod win {
-    use super::super::{actions, cover};
+    use super::super::outline::{self, Element, Kind, Outline};
+    use super::super::{actions, agent, cover};
     use super::Dialog;
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
@@ -208,37 +209,104 @@ mod win {
     /// One control of the window, as read.
     struct Node {
         element: IUIAutomationElement,
+        /// How deep in the window it is (0 when read as a plain list).
+        depth: usize,
         name: String,
         kind: UIA_CONTROLTYPE_ID,
         rect: RECT,
         offscreen: bool,
+        password: bool,
         id: String,
     }
 
-    /// Every control in a window, in one call (each name and kind read with it, not asked one by one).
-    fn nodes(automation: &IUIAutomation, root: &IUIAutomationElement, limit: usize) -> Vec<Node> {
+    /// What's read of each control along with it, not asked one by one.
+    fn properties(automation: &IUIAutomation) -> Option<IUIAutomationCacheRequest> {
         unsafe {
-            let Ok(cache) = automation.CreateCacheRequest() else { return Vec::new() };
+            let cache = automation.CreateCacheRequest().ok()?;
             for property in [UIA_NamePropertyId, UIA_ControlTypePropertyId, UIA_BoundingRectanglePropertyId,
-                             UIA_IsOffscreenPropertyId, UIA_AutomationIdPropertyId] {
+                             UIA_IsOffscreenPropertyId, UIA_AutomationIdPropertyId, UIA_IsPasswordPropertyId] {
                 let _ = cache.AddProperty(property);
             }
+            Some(cache)
+        }
+    }
+
+    fn node(element: IUIAutomationElement, depth: usize) -> Node {
+        unsafe {
+            let name = element.CachedName().map(|n| n.to_string()).unwrap_or_default();
+            let kind = element.CachedControlType().unwrap_or_default();
+            let r = element.CachedBoundingRectangle().unwrap_or_default();
+            let rect = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+            let offscreen = element.CachedIsOffscreen().map(|b| b.as_bool()).unwrap_or(false);
+            // Not known: taken for a password, so what's in it isn't read.
+            let password = element.CachedIsPassword().map(|b| b.as_bool()).unwrap_or(true);
+            let id = element.CachedAutomationId().map(|n| n.to_string()).unwrap_or_default();
+            Node { element, depth, name, kind, rect, offscreen, password, id }
+        }
+    }
+
+    fn each(found: &IUIAutomationElementArray, limit: usize) -> Vec<IUIAutomationElement> {
+        let count = unsafe { found.Length() }.unwrap_or(0).max(0) as usize;
+        (0..count.min(limit)).filter_map(|index| unsafe { found.GetElement(index as i32) }.ok()).collect()
+    }
+
+    /// Every control in a window as a plain list, in one call.
+    fn nodes(automation: &IUIAutomation, root: &IUIAutomationElement, limit: usize) -> Vec<Node> {
+        unsafe {
+            let Some(cache) = properties(automation) else { return Vec::new() };
             let Ok(condition) = automation.CreateTrueCondition() else { return Vec::new() };
             let Ok(found) = root.FindAllBuildCache(TreeScope_Descendants, &condition, &cache) else { return Vec::new() };
-            let count = found.Length().unwrap_or(0).max(0) as usize;
-            let mut out = Vec::with_capacity(count.min(limit));
-            for index in 0..count.min(limit) {
-                let Ok(element) = found.GetElement(index as i32) else { continue };
-                let name = element.CachedName().map(|n| n.to_string()).unwrap_or_default();
-                let kind = element.CachedControlType().unwrap_or_default();
-                let r = element.CachedBoundingRectangle().unwrap_or_default();
-                let rect = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-                let offscreen = element.CachedIsOffscreen().map(|b| b.as_bool()).unwrap_or(false);
-                let id = element.CachedAutomationId().map(|n| n.to_string()).unwrap_or_default();
-                out.push(Node { element, name, kind, rect, offscreen, id });
-            }
-            out
+            each(&found, limit).into_iter().map(|element| node(element, 0)).collect()
         }
+    }
+
+    /// Every control in a window in reading order, each with how deep it is, which says what belongs together. One
+    /// call too: the whole tree comes back with it, and walking it asks the window nothing more.
+    fn tree(automation: &IUIAutomation, root: &IUIAutomationElement, limit: usize) -> Vec<Node> {
+        let whole = properties(automation).and_then(|cache| unsafe {
+            cache.SetTreeScope(TreeScope_Subtree).ok()?;
+            root.BuildUpdatedCache(&cache).ok()
+        });
+        let inside = |element: &IUIAutomationElement| unsafe { element.GetCachedChildren() }
+            .map(|children| each(&children, limit)).unwrap_or_default();
+        let mut waiting: Vec<(IUIAutomationElement, usize)> =
+            whole.iter().flat_map(|top| inside(top)).rev().map(|element| (element, 0)).collect();
+        let mut out = Vec::new();
+        while let Some((element, depth)) = waiting.pop() {
+            if out.len() >= limit {
+                break;
+            }
+            waiting.extend(inside(&element).into_iter().rev().map(|child| (child, depth + 1)));
+            out.push(node(element, depth));
+        }
+        // A window that doesn't give its tree in one piece: the plain list, told apart by the words before.
+        if out.is_empty() { nodes(automation, root, limit) } else { out }
+    }
+
+    /// The window's controls as the list for the model is made from them. `values`: with what's in its fields.
+    fn elements(list: &[Node], values: bool) -> Vec<Element> {
+        list.iter().map(|node| {
+            let kind = match role(node.kind) {
+                Some(role) => Kind::Control(role),
+                None if node.kind == UIA_TextControlTypeId => Kind::Text,
+                None if [UIA_GroupControlTypeId, UIA_DataItemControlTypeId, UIA_CustomControlTypeId, UIA_ImageControlTypeId]
+                    .contains(&node.kind) => Kind::Part,
+                None => Kind::Other,
+            };
+            let mut state = String::new();
+            let field = node.kind == UIA_EditControlTypeId || node.kind == UIA_ComboBoxControlTypeId;
+            if field && node.password {
+                state = " (a password: not read)".into();
+            } else if field && values && !node.offscreen {
+                let value = unsafe {
+                    node.element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId).and_then(|p| p.CurrentValue())
+                }.map(|v| v.to_string()).unwrap_or_default();
+                if !value.trim().is_empty() {
+                    state = format!(" = \"{}\"", crate::ai::cut(value.trim(), 120));
+                }
+            }
+            Element { depth: node.depth, kind, name: node.name.clone(), state, shown: !node.offscreen }
+        }).collect()
     }
 
     fn front_hwnd() -> HWND {
@@ -278,63 +346,40 @@ mod win {
         })
     }
 
-    thread_local! {
-        /// The controls the last read_screen numbered, for click [n].
-        static NUMBERED: std::cell::RefCell<Vec<IUIAutomationElement>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// A control the model was given a number for.
+    struct Numbered {
+        element: IUIAutomationElement,
+        name: String,
+        what: String,
     }
 
-    /// The window in front as the model reads it: its controls, numbered, and its text.
+    thread_local! {
+        /// The controls the last read_screen (or the last choice between several) numbered, for click [n].
+        static NUMBERED: std::cell::RefCell<Vec<Numbered>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn keep_numbers(outline: &Outline, list: &[Node]) {
+        let numbered = outline.controls.iter().filter(|c| c.number.is_some()).map(|c| Numbered {
+            element: list[c.element].element.clone(), name: list[c.element].name.clone(), what: c.described(),
+        }).collect();
+        NUMBERED.with(|cell| *cell.borrow_mut() = numbered);
+    }
+
+    /// The window in front as the model reads it: its text and its controls, numbered, in reading order.
     pub fn read_screen() -> String {
         let Some(automation) = automation() else { return "Can't read the screen (UI Automation isn't available).".into() };
         let hwnd = front_hwnd();
         let Some(root) = element_of(&automation, hwnd) else { return "Can't read the window in front.".into() };
         let title = actions::title_of(hwnd);
         let program = actions::program_of(hwnd);
-        let list = nodes(&automation, &root, 2500);
-        let mut lines = vec![format!("Window in front: \"{}\" ({program}).", crate::ai::cut(&title, 150))];
-        let mut numbered = Vec::new();
-        let mut seen_text = std::collections::HashSet::new();
-        let mut size = 0;
-        for node in &list {
-            if node.offscreen || size > 9000 {
-                continue;
-            }
-            let name = node.name.trim();
-            let line = match role(node.kind) {
-                Some(role) => {
-                    let mut value = String::new();
-                    if node.kind == UIA_EditControlTypeId || node.kind == UIA_ComboBoxControlTypeId {
-                        if let Ok(pattern) = unsafe { node.element.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId) } {
-                            if let Ok(v) = unsafe { pattern.CurrentValue() } {
-                                let v = v.to_string();
-                                if !v.trim().is_empty() {
-                                    value = format!(" = \"{}\"", crate::ai::cut(&v, 120));
-                                }
-                            }
-                        }
-                    }
-                    if name.is_empty() && value.is_empty() && node.kind != UIA_EditControlTypeId {
-                        continue;
-                    }
-                    numbered.push(node.element.clone());
-                    format!("[{}] {role} \"{}\"{value}", numbered.len(), crate::ai::cut(name, 100))
-                }
-                None if node.kind == UIA_TextControlTypeId && !name.is_empty() => {
-                    if !seen_text.insert(name.to_string()) {
-                        continue;
-                    }
-                    crate::ai::cut(name, 300).to_string()
-                }
-                None => continue,
-            };
-            size += line.len();
-            lines.push(line);
+        let list = tree(&automation, &root, 2500);
+        let outline = outline::read(&elements(&list, true), 9000);
+        keep_numbers(&outline, &list);
+        let front = format!("Window in front: \"{}\" ({program}).", crate::ai::cut(&title, 150));
+        if outline.text.is_empty() {
+            return format!("{front}\n(This window shows nothing UI Automation can read: a game or a drawn app. Use keys.)");
         }
-        if numbered.is_empty() && lines.len() == 1 {
-            lines.push("(This window shows nothing UI Automation can read: a game or a drawn app. Use keys.)".into());
-        }
-        NUMBERED.with(|cell| *cell.borrow_mut() = numbered);
-        lines.join("\n")
+        format!("{front}\n{}\n{}", outline::HEADER, outline.text)
     }
 
     /// Does what a click on the control does: its own action (press, select, tick, open), else a real click on it.
@@ -378,57 +423,81 @@ mod win {
         true
     }
 
-    /// Clicks a control in the window in front: by its number from read_screen, or by its words.
-    pub fn click(label: &str, number: Option<usize>) -> String {
-        click_matching(label, number, false)
+    /// What a click is on, found before anything is pressed.
+    pub struct Target {
+        element: IUIAutomationElement,
+        name: String,
+        /// `[7] button "Reply" of: Shalina Bhargava · Great work!`
+        pub what: String,
     }
 
-    /// `exact`: only a control named just that (for trying the usual upload buttons, never a near miss).
-    fn click_matching(label: &str, number: Option<usize>, exact: bool) -> String {
-        let Some(automation) = automation() else { return "Can't reach the window's controls.".into() };
+    /// The control a click means, in the window in front: by its number from read_screen, or by its words, with `near`
+    /// (what it belongs to) when several share them. An error is what the model is told, with nothing pressed: several
+    /// fit, none does, or it's one that sends, deletes or pays and this click's label didn't have the user asked.
+    pub fn aim(label: &str, near: &str, number: Option<usize>) -> Result<Target, String> {
+        let automation = automation().ok_or("Can't reach the window's controls.")?;
         if let Some(n) = number.filter(|n| *n > 0) {
-            let element = NUMBERED.with(|cell| cell.borrow().get(n - 1).cloned());
-            if let Some(element) = element {
-                let name = unsafe { element.CurrentName() }.map(|n| n.to_string()).unwrap_or_default();
-                // One that sends, deletes or pays is clicked by its words, so the user is asked first.
-                if super::super::agent::risky(&name) && label.trim().is_empty() {
-                    return format!("[{n}] is \"{name}\": click it with label \"{name}\" instead (the user is asked first).");
+            let kept = NUMBERED.with(|cell| cell.borrow().get(n - 1).map(|k| (k.element.clone(), k.name.clone(), k.what.clone())));
+            if let Some((element, was, what)) = kept {
+                let name = unsafe { element.CurrentName() }.map(|n| n.to_string())
+                    .map_err(|_| format!("Not clicked: [{n}] isn't there any more. read_screen again."))?;
+                if let Some(refusal) = outline::unasked(&name, label, Some(n)) {
+                    return Err(refusal);
                 }
-                let r = unsafe { element.CurrentBoundingRectangle() }.unwrap_or_default();
-                let rect = RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-                return if press(&element, rect) {
-                    std::thread::sleep(Duration::from_millis(400));
-                    format!("Clicked [{n}] \"{}\". Now in front: \"{}\".", crate::ai::cut(&name, 80), actions::title_of(front_hwnd()))
-                } else {
-                    format!("Couldn't click [{n}] \"{name}\".")
-                };
+                let what = if name == was { what } else { format!("\"{}\"", crate::ai::cut(&name, 80)) };
+                return Ok(Target { element, name, what: format!("[{n}] {what}") });
             }
             if label.trim().is_empty() {
-                return format!("There's no [{n}] on the last read: read_screen again.");
+                return Err(format!("Not clicked: there's no [{n}] on the last read. read_screen again."));
             }
         }
         let hwnd = front_hwnd();
-        let Some(root) = element_of(&automation, hwnd) else { return "Can't read the window in front.".into() };
-        let list = nodes(&automation, &root, 4000);
-        let best = list.iter()
-            .filter(|n| !n.offscreen)
-            .map(|n| (super::name_score(&n.name, label) + if role(n.kind).is_some() { 1 } else { 0 }, n))
-            .filter(|(score, n)| *score > 1 || (*score == 1 && role(n.kind).is_none() && super::name_score(&n.name, label) == 1))
-            .filter(|(_, n)| super::name_score(&n.name, label) > if exact { 2 } else { 0 })
-            .max_by_key(|(score, _)| *score);
-        match best {
-            Some((_, node)) => {
-                if press(&node.element, node.rect) {
-                    std::thread::sleep(Duration::from_millis(400));
-                    format!("Clicked {} \"{}\". Now in front: \"{}\".", role(node.kind).unwrap_or("item"),
-                            crate::ai::cut(&node.name, 80), actions::title_of(front_hwnd()))
-                } else {
-                    format!("Found \"{}\" but couldn't click it.", node.name)
-                }
-            }
-            None => format!("Nothing called \"{label}\" in \"{}\". read_screen to see what's there.",
-                            crate::ai::cut(&actions::title_of(hwnd), 80)),
+        let root = element_of(&automation, hwnd).ok_or("Can't read the window in front.")?;
+        aim_in(&automation, &root, label, near)?.ok_or_else(|| format!(
+            "Nothing called \"{label}\" in \"{}\". read_screen to see what's there.", crate::ai::cut(&actions::title_of(hwnd), 80)))
+    }
+
+    /// By its words, in one window.
+    fn aim_in(automation: &IUIAutomation, root: &IUIAutomationElement, label: &str, near: &str) -> Result<Option<Target>, String> {
+        let list = tree(automation, root, 4000);
+        let outline = outline::read(&elements(&list, false), 9000);
+        let found = outline::aim(&outline, label, near).inspect_err(|_| keep_numbers(&outline, &list))?;
+        let Some(found) = found else { return Ok(None) };
+        let node = &list[found.element];
+        if let Some(refusal) = outline::unasked(&node.name, label, None) {
+            return Err(refusal);
         }
+        Ok(Some(Target { element: node.element.clone(), name: node.name.clone(), what: found.what }))
+    }
+
+    /// Presses what `aim` found.
+    pub fn click(target: &Target) -> String {
+        // The user may have been asked in between: a button that's now for something else isn't the one they agreed to.
+        let same = unsafe { target.element.CurrentName() }.map(|n| n.to_string())
+            .is_ok_and(|name| name == target.name || !(agent::risky(&name) || agent::risky(&target.name)));
+        if !same {
+            return format!("Not clicked: {} has changed or gone since. read_screen again.", target.what);
+        }
+        let r = unsafe { target.element.CurrentBoundingRectangle() }.unwrap_or_default();
+        if !press(&target.element, RECT { left: r.left, top: r.top, right: r.right, bottom: r.bottom }) {
+            return format!("Couldn't click {}.", target.what);
+        }
+        std::thread::sleep(Duration::from_millis(400));
+        format!("Clicked {}. Now in front: \"{}\".", target.what, actions::title_of(front_hwnd()))
+    }
+
+    /// Clicks the control named just that, for trying the usual upload buttons: never a near miss.
+    fn click_exact(label: &str) -> bool {
+        let Some(automation) = automation() else { return false };
+        let Some(root) = element_of(&automation, front_hwnd()) else { return false };
+        let list = nodes(&automation, &root, 4000);
+        let best = list.iter().filter(|n| !n.offscreen && super::name_score(&n.name, label) == 3)
+            .max_by_key(|n| role(n.kind).is_some());
+        let clicked = best.is_some_and(|node| press(&node.element, node.rect));
+        if clicked {
+            std::thread::sleep(Duration::from_millis(400));
+        }
+        clicked
     }
 
     // MARK: Tabs
@@ -875,15 +944,20 @@ mod win {
         }
         let mut chooser = file_chooser();
         if chooser.is_none() && !button.trim().is_empty() {
-            let clicked = click(button, None);
-            if clicked.starts_with("Nothing called") {
-                return clicked;
+            // The user has been asked about attaching, and nothing else: a button that sends or deletes isn't pressed here.
+            if agent::risky_words(button).iter().any(|w| *w != "upload") {
+                return format!("Nothing was attached: \"{button}\" may do more than attach. Use click on it first (the user \
+                                is asked), then attach_file again.");
             }
+            match aim(button, "", None) {
+                Ok(target) => click(&target),
+                Err(refusal) => return refusal,
+            };
             chooser = wait_for_chooser(4.0);
         }
         if chooser.is_none() {
             for name in UPLOAD_BUTTONS {
-                if !click_matching(name, None, true).starts_with("Clicked") {
+                if !click_exact(name) {
                     continue;
                 }
                 chooser = wait_for_chooser(3.0);
@@ -970,6 +1044,103 @@ mod win {
     impl Drop for Watch {
         fn drop(&mut self) {
             self.alive.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// On a real window (the Windows build runs these): what UI Automation gives, not a stand-in for it.
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::sync::atomic::AtomicIsize;
+        use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, TranslateMessage, ES_PASSWORD,
+            MSG, WM_COMMAND, WNDCLASSW, WS_CHILD, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+        };
+
+        static PRESSED: AtomicIsize = AtomicIsize::new(0);
+
+        unsafe extern "system" fn answer(hwnd: HWND, message: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+            if message == WM_COMMAND && l != 0 && (w >> 16) == 0 {
+                PRESSED.store(l, Ordering::SeqCst);
+            }
+            DefWindowProcW(hwnd, message, w, l)
+        }
+
+        fn wide(text: &str) -> Vec<u16> {
+            text.encode_utf16().chain([0]).collect()
+        }
+
+        fn put_in(parent: HWND, class: &str, text: &str, style: u32, y: i32, height: i32) -> HWND {
+            let style = if parent.is_null() { WS_OVERLAPPEDWINDOW } else { WS_CHILD } | WS_VISIBLE | style;
+            unsafe {
+                CreateWindowExW(0, wide(class).as_ptr(), wide(text).as_ptr(), style, 10, y, 400, height, parent,
+                                std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null())
+            }
+        }
+
+        /// Two comments, each a panel with who, what they said and a Reply; an email box, a password box and a Delete.
+        /// The window, and the Reply under the second.
+        fn window() -> (isize, isize) {
+            let (say, hear) = std::sync::mpsc::channel();
+            std::thread::spawn(move || unsafe {
+                let name = wide("MurmurScreenTest");
+                let mut class: WNDCLASSW = std::mem::zeroed();
+                class.lpfnWndProc = Some(answer);
+                class.lpszClassName = name.as_ptr();
+                RegisterClassW(&class);
+                let top = put_in(std::ptr::null_mut(), "MurmurScreenTest", "Activity", 0, 10, 460);
+                let mut reply = std::ptr::null_mut();
+                for (n, (who, words)) in [("Faraz Saeed", "Nice brother"), ("Shalina Bhargava", "Great work!")].iter().enumerate() {
+                    let panel = put_in(top, "MurmurScreenTest", "", 0, 10 + 110 * n as i32, 100);
+                    put_in(panel, "STATIC", who, 0, 5, 20);
+                    put_in(panel, "STATIC", words, 0, 30, 20);
+                    reply = put_in(panel, "BUTTON", "Reply", 0, 55, 25);
+                }
+                put_in(top, "EDIT", "priya@example.com", 0, 240, 25);
+                put_in(top, "EDIT", "open sesame", ES_PASSWORD as u32, 270, 25);
+                put_in(top, "BUTTON", "Delete", 0, 300, 25);
+                say.send((top as isize, reply as isize)).unwrap();
+                let mut message: MSG = std::mem::zeroed();
+                while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
+                    TranslateMessage(&message);
+                    DispatchMessageW(&message);
+                }
+            });
+            hear.recv().unwrap()
+        }
+
+        #[test]
+        fn a_real_windows_controls_are_read_told_apart_and_pressed() {
+            let (top, reply) = window();
+            std::thread::sleep(Duration::from_millis(500));
+            let automation = automation().expect("UI Automation");
+            let root = element_of(&automation, top as HWND).expect("the window");
+            let list = tree(&automation, &root, 2500);
+            assert!(list.iter().any(|n| n.depth > 0), "read as a tree, not the plain list it falls back on");
+            let outline = outline::read(&elements(&list, true), 9000);
+            println!("{}", outline.text);
+            assert!(outline.text.contains("button \"Reply\" of: Faraz Saeed · Nice brother"));
+            assert!(outline.text.contains("button \"Reply\" of: Shalina Bhargava · Great work!"));
+            assert!(outline.text.contains("priya@example.com"));
+            assert!(outline.text.contains("(a password: not read)") && !outline.text.contains("sesame"));
+
+            // Not told whose: nothing pressed, and the numbers it's given work.
+            let said = aim_in(&automation, &root, "Reply", "").err().expect("a guess");
+            assert!(said.starts_with("Not clicked: 2 things here fit “Reply”"), "{said}");
+            let number = outline.controls.iter().find(|c| c.of.as_deref().is_some_and(|of| of.starts_with("Shalina"))).unwrap().number;
+            assert!(aim("", "", number).unwrap().what.contains("Shalina"));
+            // One that deletes isn't pressed by its number alone, nor under another name.
+            let delete = outline.controls.iter().find(|c| c.label == "Delete").unwrap().number;
+            assert!(aim("", "", delete).err().unwrap().contains("label \"Delete\""));
+            assert!(aim("Reply", "", delete).is_err());
+            assert!(aim("Delete", "", delete).is_ok());
+
+            let hers = aim_in(&automation, &root, "Reply", "Shalina").unwrap().unwrap();
+            let clicked = click(&hers);
+            assert!(clicked.starts_with("Clicked button \"Reply\" of: Shalina Bhargava"), "{clicked}");
+            std::thread::sleep(Duration::from_millis(300));
+            assert_eq!(PRESSED.load(Ordering::SeqCst), reply, "the Reply under hers, not the other");
         }
     }
 }

@@ -65,13 +65,27 @@ enum AudioSupport {
     static func unbits(_ v: STPyJSON?) -> Double { Double(bitPattern: UInt64(v!.string!, radix: 16)!) }
 
     /// Python's `math.log10` is the C library's: exact where the fixture was recorded (Linux, glibc); on the Mac,
-    /// Apple's libm may round the last bit the other way.
-    static func sameDb(_ got: Double, _ want: Double) -> Bool {
+    /// Apple's libm may round the last bits the other way (by two in 4 of the 400 levels recorded).
+    static func sameDb(_ got: Double, _ want: Double) -> Bool { near(got.bitPattern, want.bitPattern, 4) }
+
+    /// A recorded row and a played one: the same, but for the last bits of a level on the Mac. A level the VAD smooths
+    /// carries the difference from one row to the next, so a row is given a little more than one level is.
+    static func sameRow(_ got: STPyJSON, _ want: STPyJSON) -> Bool {
+        switch (got, want) {
+        case (.array(let a), .array(let b)): return a.count == b.count && zip(a, b).allSatisfy(sameRow)
+        case (.string(let a), .string(let b)) where a != b && a.count == 16 && b.count == 16:
+            guard let x = UInt64(a, radix: 16), let y = UInt64(b, radix: 16) else { return false }
+            return near(x, y, 16)
+        default: return got == want
+        }
+    }
+
+    /// Two doubles' bits within `steps` of each other; on Linux, where the fixtures come from, only the same bits.
+    static func near(_ a: UInt64, _ b: UInt64, _ steps: UInt64) -> Bool {
         #if os(Linux)
-        return got.bitPattern == want.bitPattern
+        return a == b
         #else
-        let a = Int64(bitPattern: got.bitPattern), b = Int64(bitPattern: want.bitPattern)
-        return abs(a - b) <= 1
+        return (a > b ? a - b : b - a) <= steps
         #endif
     }
 }
