@@ -84,7 +84,12 @@ public final class ScreenMarks {
                 if changed { self?.state.marks = drawn(follows.map(\.shown)) }
             }
             let timer = Timer(timeInterval: 1.0 / 15, repeats: true) { [weak self] _ in
-                MainActor.assumeIsolated { self?.lookAgain?() }
+                MainActor.assumeIsolated {
+                    let asked = Date()
+                    self?.lookAgain?()
+                    // An app that has stopped answering makes each look wait: the marks go rather than hold Murmur up.
+                    if Date().timeIntervalSince(asked) > 0.3 { self?.clear() }
+                }
             }
             RunLoop.main.add(timer, forMode: .common)
             following = timer

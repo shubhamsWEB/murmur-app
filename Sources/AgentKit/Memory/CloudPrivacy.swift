@@ -59,14 +59,29 @@ public enum CloudPrivacy {
 
     /// Why a window must not be sent, or nil when it may be.
     public static func sensitive(_ window: Journal.Snapshot) -> String? {
-        let place = ((window.url ?? "") + " " + window.domain).lowercased()
+        sensitive(app: window.app, title: window.title, place: (window.url ?? "") + " " + window.domain, text: window.text)
+    }
+
+    /// Why a picture of a window stays on this Mac, or nil when it may go to Murmur Cloud's vision model. Nothing can
+    /// be taken out of a picture as it is out of text, so one secret on it keeps all of it here. `text`: everything
+    /// recognised on it; nil (it couldn't be read, so it can't be checked) keeps it here too.
+    static func keepsPicture(app: String, title: String, address: String?, text: String?) -> String? {
+        guard let text else { return "what's on it couldn't be checked" }
+        let name = app.lowercased()
+        if name.contains("bank") || name.contains("password") || name.contains("wallet") { return "a sensitive app (\(app))" }
+        if let why = sensitive(app: app, title: title, place: address ?? "", text: text) { return why }
+        return BrainModel.redact(text, keepCodes: true) == text ? nil : "a password, key or card number"
+    }
+
+    static func sensitive(app: String, title windowTitle: String, place where: String, text words: String) -> String? {
+        let place = `where`.lowercased()
         if let site = sensitiveSites.first(where: { !place.trimmingCharacters(in: .whitespaces).isEmpty && place.contains($0) }) {
             return "a sensitive site (\(site))"
         }
-        if sensitiveApps.contains(window.app) { return "a sensitive app (\(window.app))" }
-        let title = " " + window.title.lowercased() + " "
+        if sensitiveApps.contains(app) { return "a sensitive app (\(app))" }
+        let title = " " + windowTitle.lowercased() + " "
         if let word = sensitiveTitles.first(where: title.contains) { return "about \(word.trimmingCharacters(in: .whitespaces))" }
-        let text = window.title + "\n" + window.text
+        let text = windowTitle + "\n" + words
         for pattern in identityPatterns where pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {
             return "an ID or account number"
         }

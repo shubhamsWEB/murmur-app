@@ -300,7 +300,9 @@ public final class LiveAnswers {
             if let now = box.now, let target = box.target {
                 ticks += 1
                 if ticks % 2 == 0 {
+                    let asked = Date()
                     let there = now().map { MarkFollow.same($0, target) } ?? false
+                    if Date().timeIntervalSince(asked) > 0.2 { box.now = nil }  // that app isn't answering: not asked again
                     if there != box.state.anchored { box.state.anchored = there }
                 }
             }

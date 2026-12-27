@@ -2622,6 +2622,10 @@ public final class CommandAgent {
             var clicked = ""
             if let number { clicked = await ScreenControl.click(number) } else { clicked = await ScreenControl.click(labeled: words) }
             if clicked.hasPrefix("Nothing on the screen says"), await canScript(browser) {
+                // What the page's own match really is, asked about by its real name ("message" is "Send message").
+                if let real = await BrowserControl.label(of: words, in: browser), !(await mayClick(real)) {
+                    return Outcome(result: "You said no to clicking \(real).", finished: true)
+                }
                 return Outcome(result: await BrowserControl.click(words, in: browser))
             }
             return Outcome(result: clicked)
@@ -2801,10 +2805,25 @@ public final class CommandAgent {
                 guard !target.isEmpty else { return Outcome(result: "Say what to click.") }
                 // Accessibility first (exact, and it's the thing itself), then a vision model on this Mac.
                 if !double, !right, !triple, keys.isEmpty, target.range(of: Self.riskyWords, options: .regularExpression) == nil {
-                    guard await mayClick(target) else { return Outcome(result: "You said no to clicking “\(target)”.", finished: true) }
+                    // Asked about by what it really is, not only by what the model called it: "the invitation" can be
+                    // "Accept invitation".
+                    var number: Int?
+                    var real: String?
+                    switch await ScreenControl.choose(target) {
+                    case .several(let all): return Outcome(result: ScreenOutline.choices(target, all))
+                    case .one(let one):
+                        number = one.number
+                        real = ScreenControl.name(of: one.number)
+                    case .none: real = await ScreenControl.locate(labeled: target)?.what
+                    }
+                    if let real, let wrong = wrongCallee(real) { return Outcome(result: wrong) }
+                    guard await mayClick(target + " " + (real ?? "")) else {
+                        return Outcome(result: "You said no to clicking “\(target)”.", finished: true)
+                    }
                     cleared = true
-                    let clicked = await ScreenControl.click(named: target)
-                    if clicked.hasPrefix("Clicked") || clicked.hasPrefix("Not clicked: ") { return Outcome(result: clicked) }
+                    var clicked = ""
+                    if let number { clicked = await ScreenControl.click(number) } else { clicked = await ScreenControl.click(labeled: target) }
+                    if clicked.hasPrefix("Clicked") { return Outcome(result: clicked) }
                 }
                 let found = lookingWhole ? await ScreenControl.shootScreen(maxSide: 1600, remember: false)
                                          : await ScreenControl.shoot()
@@ -2824,7 +2843,7 @@ public final class CommandAgent {
                     // else, or when it can't, the one on this Mac.
                     var located: Result<(x: Int, y: Int)?, LocalVision.Failure>?
                     if VisionText.mode(onMurmurCloud: onMurmurCloud) == .cloud, onMurmurCloud,
-                       let picture = mayShowMurmurCloud(shot, text: ScreenControl.recognisedLines(shot)) {
+                       let picture = mayShowMurmurCloud(shot) {
                         let started = Date()
                         let answer = await CloudVision.locate(target, jpeg: picture, width: shot.width, height: shot.height)
                         if case .failure(let failure) = answer {
@@ -2969,7 +2988,10 @@ public final class CommandAgent {
                 return Outcome(result: "That message was already sent. Don't send it again; call done.")
             }
             if let id = args["into"]?.number, id > 0 {
-                _ = await ScreenControl.focus(Int(id))
+                guard await ScreenControl.focus(Int(id)) else {
+                    return Outcome(result: "Couldn't type: [\(Int(id))] didn't take the cursor. Nothing was typed. read_screen, "
+                        + "or scroll to it, and try again.")
+                }
             }
             if !ScreenControl.focusIsSearch() { wroteInBox = true }
             if text("submit") == "true", !(await mayPressReturn("return")) {
@@ -3651,7 +3673,7 @@ public final class CommandAgent {
             let text = ScreenControl.recognisedLines(shot)
             // On Murmur Cloud its own vision model looks (far better and quicker than the small one on this Mac);
             // when it can't, or the screen isn't one to send, the Mac's own goes on below.
-            if mode == .cloud, onMurmurCloud, let picture = mayShowMurmurCloud(shot, text: text) {
+            if mode == .cloud, onMurmurCloud, let picture = mayShowMurmurCloud(shot) {
                 let words = text.map { lines in
                     lines.components(separatedBy: "\n").map {
                         $0.replacingOccurrences(of: #" at \(\d+, \d+\)$"#, with: "", options: .regularExpression)
@@ -3706,13 +3728,22 @@ public final class CommandAgent {
         }
     }
 
-    /// The screenshot as it may go to Murmur Cloud's vision model, or nil when it stays on this Mac: a screen that
-    /// shows a password, a key, a card number or a recovery phrase (what `BrainModel.redact` takes out of text can't
-    /// be taken out of a picture), or a picture too big to send. One-time codes don't hold it back: reading the code
+    /// The screenshot as it may go to Murmur Cloud's vision model, or nil when it stays on this Mac: one window only,
+    /// never the whole screen (other apps are on it); nothing about money, health, identity or access as far as
+    /// `CloudPrivacy` can tell; no password, key or card number on it; and not too big to send. All the words on it are
+    /// checked, as they're written (not `recognisedLines`, which stops at a length and puts a position after each
+    /// line, so a password under its label wasn't seen for one). One-time codes don't hold it back: reading the code
     /// off the screen is often the task.
-    private func mayShowMurmurCloud(_ shot: ScreenControl.Shot, text: String?) -> Data? {
-        if let text, BrainModel.redact(text, keepCodes: true) != text {
-            host.log("command: this screen shows something secret; its picture stays on this Mac")
+    private func mayShowMurmurCloud(_ shot: ScreenControl.Shot) -> Data? {
+        guard !shot.window.isEmpty || shot.app != "the screen" else {
+            host.log("command: a picture of the whole screen stays on this Mac")
+            return nil
+        }
+        let address = ScreenControl.workingApp().flatMap { ScreenControl.viewedWindow(of: $0) }
+            .flatMap { ScreenReader.pageAddress(in: $0) }
+        if let why = CloudPrivacy.keepsPicture(app: shot.app, title: shot.window, address: address,
+                                               text: ScreenControl.recognise(shot.image)) {
+            host.log("command: the picture stays on this Mac: \(why)")
             return nil
         }
         return ScreenControl.jpeg(of: shot, under: CloudVision.maxBytes)

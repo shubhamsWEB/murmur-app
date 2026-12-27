@@ -392,7 +392,7 @@ public final class BackgroundBrowser: @unchecked Sendable {
                 state.spaces[owner]?.dialogs.append(PageDialog(kind: kind, message: String(message.prefix(500)), accepted: accept))
                 if (state.spaces[owner]?.dialogs.count ?? 0) > 20 { state.spaces[owner]?.dialogs.removeFirst() }
             }
-            log("browser: a page asked (\(kind)): \(message.prefix(120)) → \(accept ? "closed" : "answered no")")
+            log("browser: a page asked (\(kind), \(message.count) characters) → \(accept ? "closed" : "answered no")")
             Task { _ = try? await self.connection.send("Page.handleJavaScriptDialog", ["accept": accept], session: session) }
         case "Browser.downloadWillBegin":
             guard let guid = event.params["guid"] as? String, let folder = launch.downloads else { return }

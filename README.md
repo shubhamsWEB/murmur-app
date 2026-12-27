@@ -189,13 +189,15 @@ as helpers they can’t change files (Claude Code `--permission-mode dontAsk`, C
   app’s name, any selected text and, when a step reads the screen or a page, that text are sent to that provider.
   Never audio, never files.
 - **Murmur Cloud** (optional) gets the command and the screen text it needs. Since 1.13, when a command has to look at
-  an app that can’t be read as text (a canvas page, icons), a picture of that window goes too, and isn’t kept. Never a
-  password manager, a banking app, or a screen showing a password, key or card number. Set **Commands & AI › Screenshots
-  go to** to **On this Mac** to keep every picture on your Mac. With your own Claude or OpenAI key, pictures go to that
+  an app that can’t be read as text (a canvas page, icons), a picture of that window goes too, and isn’t kept. The
+  picture stays on your Mac when Murmur recognises a password manager, a banking, payment, health or ID page, or a
+  password, key or card number on it; no check is perfect, so to keep every picture on your Mac set **Commands & AI ›
+  Screenshots go to** to **On this Mac**. With your own Claude or OpenAI key, pictures go to that
   provider only if you choose **The cloud model** there.
 - **AI cleanup** (off unless you turn it on) tidies dictation with the same model as commands: on your Mac with the
   local model, or, if you chose Claude or OpenAI, the dictated words are sent to that provider. Never audio.
-- **Network use** is otherwise limited to the one-time model downloads from Hugging Face.
+- **Network use** is otherwise limited to the one-time model downloads from Hugging Face, update checks and, on the
+  Mac, the browser Murmur uses for background tasks (about 200 MB from Google, and again when there’s a newer version).
 
 Settings, the index and models live in `~/Library/Application Support/Murmur`.
 

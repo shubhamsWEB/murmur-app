@@ -24,6 +24,9 @@ final class ScriptTabsTests: XCTestCase {
         // What the user said decides whether every tab may go.
         XCTAssertFalse(ScriptWindows.asksForAllTabs("Close the other new tabs which you opened."))
         XCTAssertFalse(ScriptWindows.asksForAllTabs("close this tab"))
+        XCTAssertFalse(ScriptWindows.asksForAllTabs("Close all the tabs you opened"))
+        XCTAssertFalse(ScriptWindows.asksForAllTabs("close all the new tabs which you opened"))
+        XCTAssertFalse(ScriptWindows.asksForAllTabs("jo tabs tune khole sab tabs band karo"))
         XCTAssertTrue(ScriptWindows.asksForAllTabs("close all tabs"))
         XCTAssertTrue(ScriptWindows.asksForAllTabs("Close all the other tabs"))
         XCTAssertTrue(ScriptWindows.asksForAllTabs("sab tab band karo"))

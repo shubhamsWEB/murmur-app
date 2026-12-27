@@ -36,7 +36,10 @@ enum ScriptWindows {
 
     /// Whether the user asked for every tab to go ("close all tabs", "close all the other tabs", "sab tab band karo").
     static func asksForAllTabs(_ request: String) -> Bool {
-        request.range(of: #"(?i)\b(all|every|sab|sabhi|saare|sare)\b(\s+\w+){0,3}\s+tabs?\b"#, options: .regularExpression) != nil
+        // "All the tabs you opened" and "all the new tabs" are some of them: the user's own stay.
+        let some = #"(?i)\b(you|murmur|tu|tum|tune|tumne|aap|aapne)\b.{0,24}\b(open|opened|made|started|khol\w*|khul\w*)\b|\b(new|naye|nayi)\b"#
+        return request.range(of: #"(?i)\b(all|every|sab|sabhi|saare|sare)\b(\s+\w+){0,3}\s+tabs?\b"#, options: .regularExpression) != nil
+            && request.range(of: some, options: .regularExpression) == nil
     }
 
     /// What the model is told instead of running a script that closes tabs.

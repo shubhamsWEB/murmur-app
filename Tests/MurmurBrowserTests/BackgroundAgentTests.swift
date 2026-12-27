@@ -407,6 +407,17 @@ final class BackgroundAgentTests: XCTestCase {
         // What a link's own address says.
         XCTAssertEqual(risk("Yes, I'm sure", href: "https://site.example/account/delete"), .deleting)
         XCTAssertEqual(risk("Leave", href: "https://site.example/logout"), .account)
+        // A script's button on a site the request names, found before 1.13 to go unasked.
+        XCTAssertEqual(risk("Swipe to pay"), .money)
+        XCTAssertEqual(risk("Proceed to Buy (2 items)"), .money)
+        XCTAssertEqual(risk("Trash"), .deleting)
+        XCTAssertEqual(risk("End subscription"), .deleting)
+        XCTAssertEqual(risk("Easy Apply"), .sending)
+        XCTAssertEqual(risk("Apply now"), .sending)
+        XCTAssertEqual(risk("Schedule send"), .sending)
+        XCTAssertEqual(risk("Apply", page: "https://www.linkedin.com/jobs/view/123"), .sending)
+        XCTAssertEqual(risk("Apply", page: "https://careers.example/role/9"), .sending)
+        XCTAssertNil(risk("Apply", page: "https://shop.example/phones"), "a filter")
         // Everyday controls aren't asked about.
         for ordinary in ["Search", "Next", "Clear all", "Apply", "Accept all", "Reject all", "Remove filter", "Show more", "Sort by price",
                          "Check out our new arrivals", "Airport transfers", "Amazon Pay", "Buy Again", "Compare", "Remove from cart",

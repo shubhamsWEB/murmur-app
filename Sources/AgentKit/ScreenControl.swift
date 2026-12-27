@@ -1208,10 +1208,19 @@ public enum ScreenControl {
     public static func focus(_ id: Int) async -> Bool {
         guard id >= 1, id <= elements.count else { return false }
         let target = elements[id - 1]
-        if let center = center(of: target) { await mouseClick(at: center) }
+        // Scrolled into view first, and clicked only where nothing else is over it: the list has fields that are out of
+        // view, and a click where one would be lands on a toolbar, the Dock or another app.
+        let web = inWebPage(target)
+        if let point = await pointerTarget(target) {
+            await mouseClick(at: point)
+        } else if !web, isOnScreen(target), let middle = center(of: target) {
+            await mouseClick(at: middle)
+        }
         AXUIElementSetAttributeValue(target, kAXFocusedAttribute as CFString, kCFBooleanTrue)
         try? await Task.sleep(nanoseconds: 250_000_000)
-        return true
+        // The keyboard has to be in the page: what's typed anywhere else would go to the wrong place.
+        guard web, let focused = self.element(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute) else { return true }
+        return inWebPage(focused)
     }
 
     /// "return", "cmd+l", "cmd+shift+n", "down", "tab", "escape", "space".

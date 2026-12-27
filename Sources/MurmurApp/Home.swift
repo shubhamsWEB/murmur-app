@@ -3116,8 +3116,8 @@ private struct CommandsPage: View {
                            detail: "When an app's buttons and text can't be read directly (pictures, canvas apps, icons), Murmur "
                                + "looks at a screenshot of its window. With Murmur Cloud for commands, its vision model looks "
                                + "(it finds things far more reliably, and keeps nothing) unless you choose otherwise here. "
-                               + "“On this Mac” keeps every screenshot here. Never pictured: password managers, banking apps, "
-                               + "or a screen showing a password, key or card number.") {
+                               + "“On this Mac” keeps every screenshot here. One stays here anyway when Murmur recognises a "
+                               + "password manager, a banking or payment page, or a password, key or card number.") {
                     Picker("Screenshots go to", selection: state.bind(get: { VisionText.mode(onMurmurCloud: RouterChoice.current == .cloud).rawValue },
                                                                     set: { UserDefaults.standard.set($0, forKey: "screenVision") })) {
                         Text("On this Mac").tag(VisionText.Mode.local.rawValue)
