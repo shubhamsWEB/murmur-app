@@ -48,8 +48,11 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  # The Mac app is built on your own Mac (scripts/release-from-mac.sh), since GitHub rarely has one free: here only with
+  # the repository variable MAC_ON_GITHUB set to true. Without it this run ends with the Windows app, publishing nothing.
   mac:
     needs: check
+    if: vars.MAC_ON_GITHUB == 'true'
     uses: ./.github/workflows/mac.yml
     with:
       ref: ${{ needs.check.outputs.tag }}

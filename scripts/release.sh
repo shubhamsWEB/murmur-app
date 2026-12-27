@@ -1,10 +1,12 @@
 #!/bin/bash
-# Releases Murmur for Mac and Windows together: sets the version everywhere, tags it, and pushes. GitHub does the rest
-# (.github/workflows/release.yml): builds the Mac app (signed, notarized) and the Windows installer in parallel, publishes
-# both in one release (the newest, so the website's Download buttons and releases/latest/download/… get them), and
-# writes the update feeds both apps check (updates/appcast.xml for the Mac, updates/windows-x86_64.json for Windows).
+# Starts a release of Murmur for Mac and Windows: sets the version everywhere, tags it, and pushes. GitHub then builds
+# the Windows installer (.github/workflows/release.yml), and scripts/release-from-mac.sh <version>, on your Mac, builds
+# the Mac app and publishes both in one release (the newest, so the website's Download buttons and
+# releases/latest/download/… get them), with the update feeds both apps check (updates/appcast.xml for the Mac,
+# updates/windows-x86_64.json for Windows). With the repository variable MAC_ON_GITHUB set to true, GitHub builds the
+# Mac app and publishes too.
 #
-#   scripts/release.sh 1.4.0
+#   scripts/release.sh 1.13.0 && scripts/release-from-mac.sh 1.13.0
 #
 # Before it: write what's new in scripts/release-notes/<version>.md (plain sentences or a list: it's the release's
 # notes and the update window's text). Runs from a clean main branch, on a Mac, Windows (Git Bash) or Linux. Needs git
@@ -43,4 +45,4 @@ if git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
 fi
 git tag -a "$TAG" -m "Murmur $VERSION"
 git push -q origin main "$TAG"
-echo "Murmur $VERSION is on its way: https://github.com/shubhamsWEB/murmur-app/actions"
+echo "Murmur $VERSION is tagged, and GitHub is building the Windows app. Next, on your Mac: scripts/release-from-mac.sh $VERSION"

@@ -1,12 +1,11 @@
 #!/bin/bash
-# Finishes a release from your own Mac, for when GitHub has no Mac free to build on ("The job was not acquired by Runner").
-# Run it after scripts/release.sh <version>, once the Release run's Windows job is green:
+# Makes a release on your own Mac. Run it straight after scripts/release.sh <version>:
 #
-#   scripts/release-from-mac.sh 1.11.2
+#   scripts/release.sh 1.13.0 && scripts/release-from-mac.sh 1.13.0
 #
-# It does what .github/workflows/release.yml would have done with a Mac:
-#   1. takes the Windows installer that run built
-#   2. builds, signs and notarizes the Mac app here (scripts/make-dmg.sh), and signs it for in-app updates
+# GitHub builds only the Windows app (that takes a Windows machine); the Mac app is built here meanwhile:
+#   1. builds, signs and notarizes the Mac app (scripts/make-dmg.sh), and signs it for in-app updates
+#   2. waits for GitHub's Windows build to finish with its checks passed, and takes its installer
 #   3. asks, then publishes both as the newest release, and writes the update feeds on main
 # Everything it needs is checked first, before the long build. If it stops partway, run it again: a Mac build that's
 # finished isn't made twice. It deletes nothing; what it makes is in dist/release-<version> (yours to delete after).
@@ -48,25 +47,8 @@ MINE=$("$SPARKLE/generate_keys" -p 2> /dev/null) || MINE=""
 [[ -n $KEY && $MINE == *"$KEY"* ]] || stop "Sparkle's private key in this Mac's keychain isn't the one Murmur's updates are signed with"
 
 mkdir -p "$WORK"
+caffeinate -i -w $$ > /dev/null 2>&1 &   # the Mac stays awake until this is done
 COMMIT=$(git rev-parse "$TAG^{commit}")
-
-echo "› The Windows installer from GitHub"
-# windows.txt: the commit it was built from, and the folder it's in.
-read -r BUILT_FROM WINDOWS 2> /dev/null < "$WORK/windows.txt" || true
-if [[ ${BUILT_FROM:-} != "$COMMIT" || ! -s ${WINDOWS:-none}/Murmur_${NEW}_x64-setup.exe ]]; then
-  RUN=""
-  for id in $(gh run list -R "$REPO" --workflow release.yml --commit "$COMMIT" --limit 10 --json databaseId --jq '.[].databaseId'); do
-    names=$(gh api "repos/$REPO/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.expired | not) | .name')
-    if [[ $names == *Murmur-windows-x64* ]]; then RUN=$id; break; fi
-  done
-  [[ -n $RUN ]] || stop "no finished Windows build for $TAG yet: see https://github.com/$REPO/actions"
-  WINDOWS=$(mktemp -d "$WORK/windows.XXXXXX")
-  gh run download "$RUN" -R "$REPO" -n Murmur-windows-x64 -D "$WINDOWS"
-  [[ -s $WINDOWS/Murmur_${NEW}_x64-setup.exe ]] || stop "the Windows build has no Murmur_${NEW}_x64-setup.exe"
-  echo "$COMMIT $WINDOWS" > "$WORK/windows.txt"
-fi
-SETUP="$WINDOWS/Murmur_${NEW}_x64-setup.exe"
-[[ -s $SETUP.sig ]] || echo "  no .sig: the Windows update feed won't be written"
 
 mac_done() { echo "$COMMIT $(shasum -a 256 "$DMG" | cut -d' ' -f1)"; }
 if [[ -s $DMG && -s $WORK/sparkle.txt && -s $WORK/mac.txt && $(cat "$WORK/mac.txt") == "$(mac_done)" ]]; then
@@ -82,6 +64,37 @@ else
   spctl -a -t execute build.noindex/Murmur.app || stop "macOS wouldn't open the app"
   mac_done > "$WORK/mac.txt"
 fi
+
+echo "› The Windows installer from GitHub"
+# windows.txt: the commit it was built from, and the folder it's in.
+read -r BUILT_FROM WINDOWS 2> /dev/null < "$WORK/windows.txt" || true
+if [[ ${BUILT_FROM:-} != "$COMMIT" || ! -s ${WINDOWS:-none}/Murmur_${NEW}_x64-setup.exe ]]; then
+  # The Windows job of the newest run for this version: waited for, however long it takes. Its installer is taken only
+  # once the whole job is green, as its checks run after it's uploaded.
+  tries=0; said=""
+  while :; do
+    RUN=$(gh run list -R "$REPO" --workflow release.yml --commit "$COMMIT" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2> /dev/null) || RUN=""
+    state=""
+    if [[ -n $RUN ]]; then
+      state=$(gh api "repos/$REPO/actions/runs/$RUN/jobs?per_page=100" \
+        --jq '[.jobs[] | select(.name | startswith("windows"))][0] | "\(.status) \(.conclusion)"' 2> /dev/null) || state=""
+    fi
+    case $state in
+      "completed success") break ;;
+      "completed "*) stop "the Windows build didn't pass: https://github.com/$REPO/actions/runs/$RUN (this Mac's build is kept)" ;;
+    esac
+    tries=$((tries + 1))
+    [[ -n $RUN || $tries -lt 20 ]] || stop "there's no Release run for $TAG: see https://github.com/$REPO/actions"
+    if [[ -z $said && -n $RUN ]]; then echo "  still building, usually about 40 minutes in all: https://github.com/$REPO/actions/runs/$RUN"; said=1; fi
+    sleep 30
+  done
+  WINDOWS=$(mktemp -d "$WORK/windows.XXXXXX")
+  gh run download "$RUN" -R "$REPO" -n Murmur-windows-x64 -D "$WINDOWS"
+  [[ -s $WINDOWS/Murmur_${NEW}_x64-setup.exe ]] || stop "the Windows build has no Murmur_${NEW}_x64-setup.exe"
+  echo "$COMMIT $WINDOWS" > "$WORK/windows.txt"
+fi
+SETUP="$WINDOWS/Murmur_${NEW}_x64-setup.exe"
+[[ -s $SETUP.sig ]] || echo "  no .sig: the Windows update feed won't be written"
 
 # The release's files and notes, as release.yml makes them.
 OUT=$(mktemp -d "$WORK/files.XXXXXX")

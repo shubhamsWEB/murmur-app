@@ -266,20 +266,17 @@ notarizes the app so it opens without the security prompt. Needs the GitHub CLI:
 
 ## Releasing
 
-One command releases both apps:
-
 1. Write what's new in `scripts/release-notes/<version>.md` and commit it on `main`.
-2. Run `scripts/release.sh <version>` (on a Mac, Windows or Linux). It sets the version in `Resources/Info.plist`,
-   `shell/src-tauri/tauri.conf.json` and `Cargo.toml`, commits, tags `v<version>` and pushes.
+2. On your Mac, run `scripts/release.sh <version> && scripts/release-from-mac.sh <version>`.
 
-The **Release** workflow then builds the Mac DMG (signed and notarized, on a macOS runner) and the Windows installer in
-parallel, publishes them together as the newest release (`Murmur.dmg` and `Murmur-Windows-Setup.exe`, which the website
-and this README link to), and writes the update feeds on `main` that installed copies check: `updates/appcast.xml`
-(Sparkle, Mac) and `updates/windows-x86_64.json` (Windows). If either build fails, nothing is published; fix it and run
-the same command again.
+The first sets the version in `Resources/Info.plist`, `shell/src-tauri/tauri.conf.json` and `Cargo.toml`, commits, tags
+`v<version>` and pushes, and GitHub starts building the Windows installer. The second builds, signs and notarizes the
+Mac app meanwhile, waits for the Windows build to pass, asks, and publishes both as the newest release (`Murmur.dmg` and
+`Murmur-Windows-Setup.exe`, which the website and this README link to). Then it writes the update feeds on `main` that
+installed copies check: `updates/appcast.xml` (Sparkle, Mac) and `updates/windows-x86_64.json` (Windows). If either build
+fails, nothing is published; fix it and run the same command again.
 
-When GitHub has no Mac free (the Mac job ends as cancelled), wait for the Windows job to finish, then run
-`scripts/release-from-mac.sh <version>` on your own Mac: it builds the Mac app there and publishes both.
+GitHub can build the Mac app and publish too, when it has a Mac free: set the repository variable `MAC_ON_GITHUB` to `true`.
 
 It needs these repository secrets (Settings → Secrets and variables → Actions):
 
