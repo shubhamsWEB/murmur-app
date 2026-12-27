@@ -217,6 +217,49 @@ public enum LiveOrbLook: String, Equatable, Sendable {
     }
 }
 
+/// Which of the starling's four moves shows for each moment of a Live session: it breathes and blinks while it waits,
+/// leans in with rings under its feet while you talk, looks up at three dots while Murmur thinks or works, and hops
+/// with a check mark when a task is done.
+public enum MascotClip: String, CaseIterable, Equatable, Sendable {
+    case idle = "Idle", listening = "Listening", thinking = "Thinking", done = "Done"
+
+    public static let framesPerSecond: Double = 30
+    /// How long one move takes to give way to the next, in seconds.
+    public static let change: Double = 0.2
+
+    /// The others go round; this one plays once and stays on its last frame, the check mark.
+    public var loops: Bool { self != .done }
+
+    /// `done`: a task just finished (the green state).
+    public static func clip(look: LiveOrbLook, done: Bool) -> MascotClip {
+        if done { return .done }
+        switch look {
+        case .listening: return .listening
+        case .thinking, .working: return .thinking
+        case .resting, .starting, .speaking: return .idle
+        }
+    }
+
+    /// The frame to show `elapsed` seconds after the move began, of `count`.
+    public func frame(at elapsed: Double, of count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        guard elapsed.isFinite, elapsed < 1e9 else { return loops ? 0 : count - 1 }
+        let n = Int((max(0, elapsed) * Self.framesPerSecond).rounded(.down))
+        return loops ? n % count : min(n, count - 1)
+    }
+
+    /// The frame for someone who asked for less motion: the pose, without the move.
+    public func stillFrame(of count: Int) -> Int { loops ? 0 : max(0, count - 1) }
+
+    /// How much of the move that just ended and of the new one show, `elapsed` seconds into the change. The old one
+    /// stays whole under the new for the first half, so the bird never goes see-through between two poses.
+    public static func blend(at elapsed: Double) -> (old: Double, new: Double) {
+        guard elapsed.isFinite, elapsed < change else { return (0, 1) }
+        let p = max(0, elapsed) / change
+        return (p < 0.5 ? 1 : 2 * (1 - p), p)
+    }
+}
+
 /// What may be typed on screen: an answer, never the model's thinking, a log line, an error dump or a secret.
 public enum LiveAnswerFilter {
     /// `text` cleaned for a box: thinking blocks and log-like lines dropped, keys, tokens, passwords and PINs masked.

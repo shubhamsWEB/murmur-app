@@ -374,6 +374,13 @@ public final class SarvamLive {
     /// What the microphone sent, to cut each sentence's sound out of for its voiceprint.
     private let tape = HeardTape()
     private var echo: EchoGuard?
+    /// The microphone, looked at once a second: one that stops delivering sound is started again (`MicWatch`).
+    private let pulse = MicPulse()
+    private var micWatch = MicWatch()
+    private var micTimer: Timer?
+    /// When the speech service last sent anything, and whether it has since the last look.
+    private var lastAnswer = Date()
+    private var answered = false
     /// Where each utterance began and ended by when Sarvam said so (seconds of sound sent), when it gives no times.
     private var began: [Int: Double] = [:]
     private var finished: [Int: Double] = [:]
@@ -392,6 +399,8 @@ public final class SarvamLive {
     private var request: URLRequest?
     /// When the connection dropped and was opened again (several in a minute: it's really down).
     private var reconnects: [Date] = []
+    /// The bar says "Reconnecting…": until the connection answers again, Live isn't listening and must not look it.
+    private var showsReconnecting = false
     private let link = SocketLink()
 
     /// `key`: your Sarvam key; `cloud`: Murmur Cloud's address and your sign-in, used instead when given.
@@ -414,6 +423,7 @@ public final class SarvamLive {
         viaCloud = cloud != nil
         request = req
         reconnects = []
+        showsReconnecting = false
         isRunning = true
         partials = [:]
         ran = [:]
@@ -421,7 +431,11 @@ public final class SarvamLive {
         open()
         let mic = MicStreamer()
         let level = hooks.level
-        mic.onLevel = { value in Task { @MainActor in level(Float(value)) } }
+        let pulse = self.pulse
+        mic.onLevel = { value in
+            pulse.note(level: value)
+            Task { @MainActor in level(Float(value)) }
+        }
         let link = self.link
         let tape = self.tape
         mic.onChunk = { chunk in
@@ -443,6 +457,15 @@ public final class SarvamLive {
                 echo.start()
                 self.echo = echo
             }
+            micWatch = MicWatch()
+            _ = pulse.take()
+            lastAnswer = Date()
+            answered = false
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.lookAtMic() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            micTimer = timer
             hooks.log("live: Sarvam listening (\(language), saaras:v4)")
             hooks.status("Live: Sarvam is listening · Esc twice stops")
             hooks.phase(.listening, "")
@@ -463,6 +486,8 @@ public final class SarvamLive {
         deciding = nil
         echo?.stop()
         echo = nil
+        micTimer?.invalidate()
+        micTimer = nil
         mic?.stop()
         mic = nil
         socket?.send(.string(SarvamRealtime.endMessage)) { _ in }
@@ -508,7 +533,52 @@ public final class SarvamLive {
             guard let self, self.isRunning, self.socket == nil else { return }
             self.open()
             self.hooks?.log("live: Sarvam reconnected")
+            // Listening again once it has held for two seconds (a refusal comes within one), or at its first word.
+            let opened = self.socket
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if self.isRunning, self.socket === opened { self.listeningAgain() }
         }
+    }
+
+    /// Once a second: a microphone that has stopped delivering sound is started again, and Live says so if it can't
+    /// be (27 Dec: back on the plain microphone after the Mac's sound stopped, nothing arrived, and Live sat deaf).
+    private func lookAtMic() {
+        guard isRunning, let mic else { return }
+        let heardBack = answered
+        answered = false
+        let quietFor = Date().timeIntervalSince(lastAnswer)
+        switch micWatch.look(pulse.take(), plain: !mic.cancelsEcho, answered: heardBack, quietFor: quietFor) {
+        case .fine:
+            break
+        case .restart(let why):
+            let processed = mic.cancelsEcho
+            let back = mic.restart(echoCancelling: processed) || mic.restart(echoCancelling: false)
+            hooks?.log("live: the microphone had stopped (\(why)); "
+                + (back ? "started again" : "it didn't start again (\(mic.echoProblem ?? "no reason given"))"))
+            if !back { stop("Live mode lost the microphone. Start it again.") }
+        case .lost:
+            hooks?.log("live: the microphone keeps stopping; ending Live")
+            stop("Live mode lost the microphone. Start it again.")
+        case .reconnect:
+            guard socket != nil else { return }  // already being opened again
+            hooks?.log("live: sound is arriving but Sarvam has answered nothing for \(Int(quietFor)) s; connecting again")
+            lastAnswer = Date()
+            reopen(after: 0.1)
+        }
+    }
+
+    /// The bar and the pill while the connection is being opened again.
+    private func showReconnecting(_ line: String) {
+        showsReconnecting = true
+        hooks?.status(line)
+        if !working { hooks?.phase(.starting, "Reconnecting…") }
+    }
+
+    private func listeningAgain() {
+        guard showsReconnecting else { return }
+        showsReconnecting = false
+        hooks?.status("Live: Sarvam is listening · Esc twice stops")
+        if !working { hooks?.phase(.listening, "") }
     }
 
     private func receive(_ socket: URLSessionWebSocketTask) {
@@ -517,6 +587,9 @@ public final class SarvamLive {
                 guard let self, self.socket === socket, self.isRunning else { return }
                 switch result {
                 case .success(.string(let text)):
+                    self.answered = true
+                    self.lastAnswer = Date()
+                    self.listeningAgain()
                     if let event = SarvamRealtime.parse(text) { self.handle(event, times: SarvamRealtime.times(text)) }
                     self.receive(socket)
                 case .success:
@@ -529,7 +602,9 @@ public final class SarvamLive {
                     case (402?, _) where self.viaCloud: why = "Your free Murmur Cloud allowance for this month is used up."
                     case (409?, _) where self.viaCloud && !self.reconnects.isEmpty && self.reconnects.count <= 3:
                         // Reconnecting, and the dropped session still holds its place: it frees within minutes.
+                        // Said on screen too: Live looked as if it were listening while it heard nothing (27 Dec).
                         self.hooks?.log("live: the last session is still closing; trying again shortly")
+                        self.showReconnecting("Reconnecting to Murmur Cloud… (not listening yet)")
                         self.reconnects.append(Date())
                         self.reopen(after: 20)
                         return
@@ -547,7 +622,14 @@ public final class SarvamLive {
                         let now = Date()
                         self.reconnects = self.reconnects.filter { now.timeIntervalSince($0) < 60 } + [now]
                         if self.reconnects.count <= 3 {
-                            self.hooks?.log("live: Sarvam's connection dropped (\(error.localizedDescription)); reconnecting")
+                            // Who closed it and why, when it was closed rather than lost: Murmur Cloud says
+                            // ("sarvam closed", "idle"), and a lost connection has no code at all.
+                            let reason = socket.closeReason.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                            let closed = socket.closeCode.rawValue == 0 ? "no close code" : "closed with \(socket.closeCode.rawValue)"
+                                + (reason.isEmpty ? "" : " “\(reason.prefix(60))”")
+                            let answered = status.map { ", HTTP \($0)" } ?? ""
+                            self.hooks?.log("live: Sarvam's connection dropped (\(error.localizedDescription); \(closed)\(answered)); reconnecting")
+                            self.showReconnecting("Reconnecting…")
                             self.reopen(after: 0.5 * Double(self.reconnects.count))
                             return
                         }

@@ -675,6 +675,46 @@ public enum BrowserControl {
         }
     }
 
+    /// Closes ONE tab: number `n` of the front window, or the only tab whose title or address has the words. More
+    /// than one match closes none and lists them: a closed tab isn't a guess to make.
+    public static func closeTab(_ which: String, in browser: Browser) async -> String {
+        let script = #"""
+        function run(argv) {
+          const app = Application(argv[0]), safari = argv[1] === "safari", want = argv[2].toLowerCase().trim();
+          if (app.windows.length === 0) return "No window open.";
+          const name = t => safari ? t.name() : t.title();
+          const wins = app.windows();
+          const number = /^\d+$/.test(want) ? parseInt(want, 10) - 1 : -1;
+          const words = want.split(/\s+/).filter(x => x);
+          if (number < 0 && words.length === 0) return "NOT_FOUND";
+          const found = [];
+          for (let wi = 0; wi < (number >= 0 ? 1 : wins.length); wi++) {
+            let tabs = [];
+            try { tabs = wins[wi].tabs(); } catch (e) { continue; }
+            tabs.forEach((t, i) => {
+              const hay = (name(t) + " " + t.url()).toLowerCase();
+              if (number >= 0 ? i === number : (hay.includes(want) || words.every(x => hay.includes(x)))) found.push(t);
+            });
+          }
+          if (found.length === 0) return "NOT_FOUND";
+          if (found.length > 1) return "SEVERAL\n" + found.slice(0, 8).map(t => "- " + name(t) + " — " + t.url()).join("\n");
+          const title = name(found[0]);
+          found[0].close();
+          return "Closed the tab “" + title + "”.";
+        }
+        """#
+        switch await jxa(script, [browser.bundleID, browser.safari ? "safari" : "chromium", which]) {
+        case .failure(let failure): return describe(failure, browser)
+        case .success("NOT_FOUND"): return "No tab matches \"\(which)\". browser_tabs lists them."
+        case .success(let result) where result.hasPrefix("SEVERAL"):
+            return "More than one tab matches \"\(which)\", so none was closed. Say more of the one you mean:"
+                + String(result.dropFirst("SEVERAL".count))
+        case .success(let result):
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            return result
+        }
+    }
+
     // MARK: Pages without piling up tabs
 
     /// The browser with this bundle id, if it's running (and one Murmur can work in).

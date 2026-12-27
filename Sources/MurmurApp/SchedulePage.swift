@@ -20,17 +20,19 @@ struct SchedulePage: View {
     }
 
     static let examples = ["Remind me in 10 minutes to stretch", "Every weekday at 9:30, open my calendar",
-                           "Tomorrow at 8 am, summarise my unread emails", "What's scheduled?"]
+                           "Every morning at 8, check the weather in the background", "What's scheduled?"]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             PageHeader(title: "Scheduled",
-                       subtitle: "Tasks and reminders Murmur carries out later by itself. Type one as you'd say it.")
+                       subtitle: "Tasks and reminders Murmur carries out later by itself, and what it does in the "
+                           + "background. Type one as you'd say it.")
             conversation
             // Once a second: the times ("in 2 minutes") stay true, and tasks added by voice or that ran show up.
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 list(now: context.date)
             }
+            BackgroundSection(app: app)
         }
     }
 
@@ -150,6 +152,15 @@ struct SchedulePage: View {
                     .font(.system(size: 12)).foregroundStyle(Theme.ink2)
             }
             Spacer(minLength: 8)
+            if job.kind == .task {
+                Button(job.inBackground ? "In the background" : "On screen") {
+                    TaskSchedule.shared.update(job.id) { $0.runsIn = $0.inBackground ? nil : "background" }
+                }
+                .buttonStyle(.murmurSecondaryCompact)
+                .help(job.inBackground
+                      ? "Runs in Murmur’s own browser with nothing on your screen, and leaves a report below. Click to run it on your screen instead."
+                      : "Runs on your screen, as if you’d said it then. Click to run it in the background instead (for tasks that only need websites, your calendar or connected apps).")
+            }
             Button("Run now") { app.dictation.runScheduledNow(job) }
                 .buttonStyle(.murmurSecondaryCompact)
                 .help(job.kind == .remind ? "Show the reminder now" : "Do it now (it stays scheduled)")

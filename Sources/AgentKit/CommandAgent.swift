@@ -62,6 +62,9 @@ public struct CommandHost {
     /// "finish" (or "finish 120", the longest to wait in seconds) once it's playing. What happened, for the model.
     /// Nil: no listening here.
     public var hearMac: ((_ step: String) async -> String)?
+    /// Start a task now in Murmur's own browser, off the screen, with a report when it's done. What to tell the
+    /// user (that it started, or why it can't). Nil: no background tasks here.
+    public var runInBackground: ((_ request: String) -> String)?
 
     public init(confirm: @escaping (String, String) async -> Bool, showAnswer: @escaping (String) -> Void,
                 insert: @escaping (String) -> Void, searchFiles: @escaping (String) -> Void,
@@ -367,10 +370,10 @@ public final class CommandAgent {
     private static let screenChangingTools: Set<String> = [
         "open_app", "open_url", "web_search", "site_search", "open_settings", "open_folder", "click", "press_keys",
         "type_text", "write_in_app", "browser_click", "browser_type", "browser_scroll", "browser_switch_tab",
-        "browser_back", "scroll", "click_at", "click_on", "scroll_at", "drag", "attach_file", "do_steps", "wait_for_user",
+        "browser_close_tab", "browser_back", "scroll", "click_at", "click_on", "scroll_at", "drag", "attach_file", "do_steps", "wait_for_user",
     ]
     /// Tools that keep something for later: a command that used one has done its job when it says so.
-    static let schedulingTools: Set<String> = ["schedule_task", "cancel_scheduled"]
+    static let schedulingTools: Set<String> = ["schedule_task", "cancel_scheduled", "run_in_background"]
     /// Tools whose results carry text from the screen, a page or a document (`sawScreenText`).
     private static let readingTools: Set<String> = [
         "read_screen", "look", "browser_read", "read_whole_page", "read_document", "read_everything", "click_on", "hear_mac",
@@ -453,7 +456,8 @@ public final class CommandAgent {
             + "a correction, a detail or the next part. Follow it from where things are now, in the same tab or window, and don't "
             + "repeat steps already done. If it says something is going wrong, do that part another way. If it's plainly a "
             + "separate request, do it now, then finish this task. (Heard by speech recognition: words "
-            + "may be misheard.)", to: turns)
+            + "may be misheard, and a name is spelt as it sounded. When one name on screen sounds like it and no other "
+            + "does, that is the one: go on with it and say which you took.)", to: turns)
     }
 
     /// Whose answer never came, as the message names it.
@@ -1208,6 +1212,9 @@ public final class CommandAgent {
         ("recall", "query", "what to look up", "search the user's past work, meetings and notes"),
         ("remember", "fact", "the fact", "keep a fact the user asked Murmur to remember"),
         ("calendar_events", "start", "today, tomorrow or a date", "the user's calendar events"),
+        ("run_in_background", "request", "what to do, as a complete request on its own",
+         "hand a looking-up or checking task on websites to Murmur's background worker (its own browser, nothing on "
+         + "screen, a report when it's done), when the user says \"in the background\" or needn't watch"),
         ("reminders_list", "search", "words, or all", "the user's reminders"),
         ("hear_mac", "step", "start, or finish",
          "listen to what the Mac plays (a voice note, an audio message, a video) and get it as text: hear_mac \"start\", "
@@ -1771,6 +1778,9 @@ public final class CommandAgent {
                 let keys = call.arguments["keys"]?.description ?? ""
                 let screenBefore = before == nil && ActionCheck.checked.contains(call.name)
                     && !(call.name == "press_keys" && ActionCheck.quietKeys(keys)) ? ActionCheck.mark() : nil
+                // Where the window shares little through Accessibility (a page drawn on a canvas), how it looks is
+                // the only witness: a menu opening there changes nothing Accessibility can see.
+                let looksBefore = screenBefore != nil && ScreenControl.sharesLittle ? await ScreenControl.thumb() : nil
                 if let doing = Self.doingWords(call.name, call.arguments) { host.progress(doing) }
                 var outcome = await execute(call.name, call.arguments)
                 if outcome.shown { unshownReply = "" }
@@ -1778,7 +1788,13 @@ public final class CommandAgent {
                 if let screenBefore, !outcome.finished, !TaskHealth.isFailure(outcome.result),
                    !outcome.result.contains("nothing where the keyboard focus is") {
                     try? await Task.sleep(nanoseconds: 450_000_000)
-                    if ActionCheck.same(ActionCheck.mark(), screenBefore) {
+                    var same = ActionCheck.same(ActionCheck.mark(), screenBefore)
+                    if same, let looksBefore, let looksNow = await ScreenControl.thumb(), PixelChange.differs(looksBefore, looksNow) {
+                        same = false
+                        lastScreenChange = Date()
+                        host.log("command:   ↳ the window looks different after \(call.name) (Accessibility saw no change)")
+                    }
+                    if same {
                         unchanged = true
                         host.log("command:   ↳ nothing visible changed after \(call.name)")
                         outcome = Outcome(result: outcome.result + ActionCheck.unchangedNote(call.name),
@@ -2348,7 +2364,8 @@ public final class CommandAgent {
             let found = await ScreenHighlight.find(points, windows: WindowLayout.lastFrames)
             mark(found.marks)
             marked = !found.marks.isEmpty
-            host.log("command: marked \(found.marks.count) of \(points.count) on screen")
+            host.log("command: marked \(found.marks.count) of \(points.count) on screen (\(found.marks.filter { $0.track != nil }.count) followed): "
+                + found.marks.map { "\(Int($0.rect.minX)),\(Int($0.rect.minY)) \(Int($0.rect.width))×\(Int($0.rect.height))" }.joined(separator: "; "))
             return Outcome(result: found.said)
         case "find_apps": return Outcome(result: MacActions.findApps(text("query")))
         case "list_running_apps": return Outcome(result: MacActions.runningApps())
@@ -2566,15 +2583,13 @@ public final class CommandAgent {
                 return Outcome(result: await wholePage(browser))
             }
             host.progress("Reading the page…")
-            if await canScript(browser), case .success(let page) = await BrowserControl.read(in: browser) {
-                host.log("command: read the page in \(browser.name): \(page.count) characters")
-                return Outcome(result: BrainModel.redact(page))
-            }
-            // The page's whole text through Accessibility, then what's on screen to press.
+            // One way of reading for every browser: the page as a list in reading order, each control numbered where
+            // it stands. Page scripts only for a page that says nothing through Accessibility.
             let screen = await ScreenControl.read()
-            if let page = await ScreenControl.readPage() {
-                host.log("command: read the page in \(browser.name) through Accessibility: \(page.count) characters")
-                return Outcome(result: "The whole page, top to bottom:\n\(page)\n\n\(screen)")
+            logRead(screen)
+            if Self.seesLittle(screen), await canScript(browser), case .success(let page) = await BrowserControl.read(in: browser) {
+                host.log("command: read the page in \(browser.name) by script: \(page.count) characters")
+                return Outcome(result: BrainModel.redact(page))
             }
             return Outcome(result: screen)
         case "read_whole_page", "read_document":
@@ -2594,16 +2609,26 @@ public final class CommandAgent {
             }
             let words = text("text")
             // What it would really click (the page's match for the words), checked along with the words.
-            let scriptable = await canScript(browser)
-            var matched: String?
-            if scriptable { matched = await BrowserControl.label(of: words, in: browser) }
-            else { matched = await ScreenControl.locate(labeled: words)?.what }
+            let found = await ScreenControl.choose(words, near: text("near"))
+            if case .several(let controls) = found { return Outcome(result: ScreenOutline.choices(words, controls)) }
+            var number: Int?
+            if case .one(let control) = found { number = control.number }
+            var matched = number.flatMap { ScreenControl.name(of: $0) }
+            if number == nil { matched = await ScreenControl.locate(labeled: words)?.what }
             guard await mayClick("“\(words)” " + (matched ?? "")) else {
                 return Outcome(result: "You said no to clicking \(words).", finished: true)
             }
             host.progress("Clicking \(words)…")
-            if scriptable { return Outcome(result: await BrowserControl.click(words, in: browser)) }
-            return Outcome(result: await ScreenControl.click(labeled: words))
+            var clicked = ""
+            if let number { clicked = await ScreenControl.click(number) } else { clicked = await ScreenControl.click(labeled: words) }
+            if clicked.hasPrefix("Nothing on the screen says"), await canScript(browser) {
+                // What the page's own match really is, asked about by its real name ("message" is "Send message").
+                if let real = await BrowserControl.label(of: words, in: browser), !(await mayClick(real)) {
+                    return Outcome(result: "You said no to clicking \(real).", finished: true)
+                }
+                return Outcome(result: await BrowserControl.click(words, in: browser))
+            }
+            return Outcome(result: clicked)
         case "browser_type":
             guard let browser = browserHere() else {
                 return Outcome(result: "No browser is in front (the user is in \(ScreenControl.workingApp()?.localizedName ?? "another app")): use read_screen and click, or open_url first.")
@@ -2615,15 +2640,12 @@ public final class CommandAgent {
             if submit, !(await mayPressReturn("return")) {
                 return Outcome(result: "You chose not to send it.", finished: true)
             }
-            if await canScript(browser) {
-                return Outcome(result: await BrowserControl.type(text("text"), into: text("field"), submit: submit, in: browser))
-            }
-            // The page can't be scripted: click into the field and type, as a person would.
-            guard await ScreenControl.focusField(named: text("field")) else {
-                let fields = ScreenControl.pageFieldNames()
-                return Outcome(result: "Couldn't type: there's no field called “\(text("field"))” on this page"
-                    + (fields.isEmpty ? "." : " (it has: \(fields.map { "“\($0)”" }.joined(separator: ", "))).")
-                    + " Nothing was typed.")
+            // Click into the field and type, as a person would; by script only when Accessibility has no such field.
+            if let problem = await ScreenControl.enterField(text("field"), near: text("near")) {
+                if problem.hasPrefix("Couldn't type"), await canScript(browser) {
+                    return Outcome(result: await BrowserControl.type(text("text"), into: text("field"), submit: submit, in: browser))
+                }
+                return Outcome(result: problem)
             }
             host.pasteHere(text("text"))
             try? await Task.sleep(nanoseconds: 350_000_000)
@@ -2680,10 +2702,34 @@ public final class CommandAgent {
                 return Outcome(result: ScreenControl.press("cmd+\(number)"))
             }
             return Outcome(result: "Couldn't switch to a tab called “\(text("tab"))” (\(switched.prefix(120))). open_url with the site's address switches to its tab when it's already open.")
+        case "browser_close_tab":
+            guard let browser = browserHere() else {
+                return Outcome(result: "No browser is in front (the user is in \(ScreenControl.workingApp()?.localizedName ?? "another app")).")
+            }
+            // The user's own tabs stay open unless they asked for something to be closed.
+            guard ScriptWindows.asksToClose(utterance) else {
+                return Outcome(result: "Not closed: the user didn't ask for anything to be closed. Extra tabs left open are fine.")
+            }
+            let want = text("tab").trimmingCharacters(in: .whitespacesAndNewlines)
+            let mine = Self.sitesOpened.filter { Date().timeIntervalSince($0.value) < 3600 }.keys.sorted()
+            let opened = mine.isEmpty ? "No pages were opened with open_url in the last hour."
+                : "Sites opened with open_url in the last hour: \(mine.prefix(8).joined(separator: ", "))."
+            guard !want.isEmpty else {
+                return Outcome(result: "Say which tab: words from its title or address. \(opened) browser_tabs lists what's open.")
+            }
+            let closed = await BrowserControl.closeTab(want, in: browser)
+            host.log("command: browser_close_tab “\(want.prefix(60))” → \(closed.prefix(80))")
+            return Outcome(result: closed.hasPrefix("Closed") ? closed : closed + " " + opened)
         case "run_applescript":
             let script = args["script"]?.description ?? ""
             guard !script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return Outcome(result: "No script given.")
+            }
+            // Tabs are closed one at a time, by name: a script that closed "the tabs you opened" closed every tab but
+            // one, the user's own among them (27 Dec).
+            if ScriptWindows.closesTabs(script), !ScriptWindows.asksForAllTabs(utterance) {
+                host.log("command: script not run: it closes browser tabs")
+                return Outcome(result: ScriptWindows.tabRefusal)
             }
             // The user's own windows stay open unless they asked for something to be closed.
             if ScriptWindows.touchesWindows(script), !ScriptWindows.asksToClose(utterance) {
@@ -2731,21 +2777,13 @@ public final class CommandAgent {
                     return Outcome(result: BrainModel.redact(await wholePage(browser)))
                 }
             }
-            // In a browser, the page itself says more than its window does.
-            if let browser = BrowserControl.inFront(), await canScript(browser),
-               case .success(let page) = await BrowserControl.read(in: browser) {
-                host.log("command: read the page in \(browser.name): \(page.count) characters")
-                return Outcome(result: BrainModel.redact(page))
-            }
             host.progress("Looking at the screen…")
             let screen = await ScreenControl.read()
-            let controls = screen.split(separator: "\n").filter { $0.hasPrefix("[") }.count
-            host.log("command: read the screen: \(screen.contains("Text on screen:") ? "text and " : "no text, ")\(controls) things to press")
-            // A web page is more than its first screenful: "summarise this" on a long page said there was nothing
-            // there, from the top of it alone.
-            if BrowserControl.inFront() != nil, let page = await ScreenControl.readPage() {
-                host.log("command: and the whole page through Accessibility: \(page.count) characters")
-                return Outcome(result: screen + "\n\nThe whole page, top to bottom (including what's scrolled out of view):\n\(page)")
+            logRead(screen)
+            if Self.seesLittle(screen), let browser = BrowserControl.inFront(), await canScript(browser),
+               case .success(let page) = await BrowserControl.read(in: browser) {
+                host.log("command: read the page in \(browser.name) by script: \(page.count) characters")
+                return Outcome(result: BrainModel.redact(page))
             }
             // The app shares little through Accessibility (a canvas, a game, a remote desktop, a picture): look at it.
             if Self.seesLittle(screen) {
@@ -2767,9 +2805,24 @@ public final class CommandAgent {
                 guard !target.isEmpty else { return Outcome(result: "Say what to click.") }
                 // Accessibility first (exact, and it's the thing itself), then a vision model on this Mac.
                 if !double, !right, !triple, keys.isEmpty, target.range(of: Self.riskyWords, options: .regularExpression) == nil {
-                    guard await mayClick(target) else { return Outcome(result: "You said no to clicking “\(target)”.", finished: true) }
+                    // Asked about by what it really is, not only by what the model called it: "the invitation" can be
+                    // "Accept invitation".
+                    var number: Int?
+                    var real: String?
+                    switch await ScreenControl.choose(target) {
+                    case .several(let all): return Outcome(result: ScreenOutline.choices(target, all))
+                    case .one(let one):
+                        number = one.number
+                        real = ScreenControl.name(of: one.number)
+                    case .none: real = await ScreenControl.locate(labeled: target)?.what
+                    }
+                    if let real, let wrong = wrongCallee(real) { return Outcome(result: wrong) }
+                    guard await mayClick(target + " " + (real ?? "")) else {
+                        return Outcome(result: "You said no to clicking “\(target)”.", finished: true)
+                    }
                     cleared = true
-                    let clicked = await ScreenControl.click(labeled: target)
+                    var clicked = ""
+                    if let number { clicked = await ScreenControl.click(number) } else { clicked = await ScreenControl.click(labeled: target) }
                     if clicked.hasPrefix("Clicked") { return Outcome(result: clicked) }
                 }
                 let found = lookingWhole ? await ScreenControl.shootScreen(maxSide: 1600, remember: false)
@@ -2786,7 +2839,25 @@ public final class CommandAgent {
                     point = shot.screenPoint(x: line.x, y: line.y)
                     how = " (its words “\(line.text)” at \(Int(line.x)), \(Int(line.y)) on the screenshot)"
                 } else {
-                    switch await LocalVision.locate(target, jpeg: shot.jpeg, width: shot.width, height: shot.height) {
+                    // By sight: Murmur Cloud's vision model when commands run there (and the screen may be sent),
+                    // else, or when it can't, the one on this Mac.
+                    var located: Result<(x: Int, y: Int)?, LocalVision.Failure>?
+                    if VisionText.mode(onMurmurCloud: onMurmurCloud) == .cloud, onMurmurCloud,
+                       let picture = mayShowMurmurCloud(shot) {
+                        let started = Date()
+                        let answer = await CloudVision.locate(target, jpeg: picture, width: shot.width, height: shot.height)
+                        if case .failure(let failure) = answer {
+                            host.log("command: Murmur Cloud couldn't look (\(failure.text)); looking on this Mac instead")
+                        } else {
+                            host.log(String(format: "command: found by sight with %@ on Murmur Cloud in %.1f s", CloudVision.model,
+                                            Date().timeIntervalSince(started)))
+                            located = answer
+                        }
+                    }
+                    if located == nil {
+                        located = await LocalVision.locate(target, jpeg: shot.jpeg, width: shot.width, height: shot.height)
+                    }
+                    switch located! {
                     case .success(let found?):
                         point = shot.screenPoint(x: Double(found.x), y: Double(found.y))
                         how = " (found at \(found.x), \(found.y) on the screenshot)"
@@ -2808,7 +2879,7 @@ public final class CommandAgent {
                 return Outcome(result: "Not clicked: Murmur's own panel is over that spot. Wait a moment and look again.")
             }
             let what = ScreenControl.describe(at: point) ?? (tool == "click_on" ? "“\(text("target"))”" : "that spot")
-            let key = what + " · " + (ScreenControl.frontWindowTitle() ?? "")
+            let key = ClickRepeat.key(what: what, x: Double(point.x), y: Double(point.y), window: ScreenControl.frontWindowTitle() ?? "")
             let now = Self.screenSignature()
             let times = landedOn[key].map { $0.after == now ? $0.count + 1 : 1 } ?? 1
             if times >= 3, what != "that spot" {
@@ -2917,7 +2988,10 @@ public final class CommandAgent {
                 return Outcome(result: "That message was already sent. Don't send it again; call done.")
             }
             if let id = args["into"]?.number, id > 0 {
-                _ = await ScreenControl.focus(Int(id))
+                guard await ScreenControl.focus(Int(id)) else {
+                    return Outcome(result: "Couldn't type: [\(Int(id))] didn't take the cursor. Nothing was typed. read_screen, "
+                        + "or scroll to it, and try again.")
+                }
             }
             if !ScreenControl.focusIsSearch() { wroteInBox = true }
             if text("submit") == "true", !(await mayPressReturn("return")) {
@@ -2993,15 +3067,28 @@ public final class CommandAgent {
                 return Outcome(result: "Couldn't tell when: give in_minutes, or at as HH:mm (24-hour) or YYYY-MM-DD HH:mm.")
             }
             let remind = text("remind_only") == "true"
+            // In the background only when asked for and there's a background to run in; else on screen, as before.
+            let background = !remind && text("run_in").lowercased() == "background" && host.runInBackground != nil
             guard let job = TaskSchedule.shared.add(ScheduledJob(request: request, kind: remind ? .remind : .task,
-                                                                 runAt: when, repeats: repeats)) else {
+                                                                 runAt: when, repeats: repeats,
+                                                                 runsIn: background ? "background" : nil)) else {
                 return Outcome(result: "There are already \(TaskSchedule.most) scheduled tasks: cancel some first.")
             }
             let at = ScheduleTime.describe(when)
-            host.log("command: scheduled [\(job.id)] \(at)\(repeats == .none ? "" : ", \(repeats.rawValue)"): \(request.prefix(100))")
+            host.log("command: scheduled [\(job.id)] \(at)\(repeats == .none ? "" : ", \(repeats.rawValue)")\(background ? ", in the background" : ""): \(request.prefix(100))")
             return Outcome(result: "Scheduled [\(job.id)] \(at)\(repeats == .none ? "" : ", repeating \(repeats.rawValue)"): "
-                + "\(request). Murmur runs it then by itself, even after this command ends. Reply to the user with when it "
-                + "will run, then finish: don't wait for it or do it now.")
+                + "\(request). Murmur runs it then by itself, even after this command ends"
+                + (background ? ", in the background (its own browser, nothing on screen), and leaves a report on the Scheduled page" : "")
+                + ". Reply to the user with when it will run, then finish: don't wait for it or do it now.")
+        case "run_in_background":
+            let request = text("request")
+            guard !request.isEmpty else { return Outcome(result: "Say what to do (request), as a complete request on its own.") }
+            guard let start = host.runInBackground else {
+                return Outcome(result: "Background tasks aren't available here. Do it now on screen, or schedule it.")
+            }
+            host.log("command: in the background: \(request.prefix(120))")
+            return Outcome(result: start(request) + " Tell the user in a line that it's running in the background and "
+                + "that they'll get the report when it's done, then finish: don't wait for it or do it yourself.")
         case "scheduled_tasks":
             return Outcome(result: TaskSchedule.shared.summary())
         case "cancel_scheduled":
@@ -3525,9 +3612,21 @@ public final class CommandAgent {
                                 + "no need to scroll the window, run commands or install anything to read it.")
     }
 
+    /// Notes a read in the log: how much there was, and how many things share a name with another (told apart by what
+    /// they belong to).
+    private func logRead(_ screen: String) {
+        let controls = screen.split(separator: "\n").filter { $0.hasPrefix("[") }
+        host.log("command: read the screen: \(screen.count) characters, \(controls.count) things to press, "
+            + "\(controls.filter { $0.contains(" of: ") }.count) of them told apart by what they belong to")
+    }
+
     /// A read of the screen with hardly anything in it: little text and next to nothing to press.
     nonisolated static func seesLittle(_ screen: String) -> Bool {
         let controls = screen.split(separator: "\n").filter { $0.hasPrefix("[") }.count
+        if let list = screen.components(separatedBy: ScreenOutline.header).dropFirst().first {
+            let words = list.split(separator: "\n").filter { !$0.hasPrefix("[") && !$0.hasPrefix("(") }.reduce(0) { $0 + $1.count }
+            return controls <= 3 && words < 200
+        }
         let text = screen.components(separatedBy: "Text on screen:").dropFirst().first?
             .components(separatedBy: "Things to press or type into:").first?.count ?? 0
         return controls <= 3 && text < 200
@@ -3555,7 +3654,8 @@ public final class CommandAgent {
             + "in its pixels from the top-left: click_at and scroll_at take them."
         let router = activeRouter ?? currentRouter()
         let recognised = { ScreenControl.recognisedLines(shot).map { "\nText on it, with positions:\n" + $0 } ?? "" }
-        switch VisionText.mode {
+        let mode = VisionText.mode(onMurmurCloud: onMurmurCloud)
+        switch mode {
         case .cloud where !(router is OllamaRouter) && !onMurmurCloud:
             let id = ScreenshotStore.shared.put(shot.jpeg)
             host.log("command: screenshot to \(router.name) (\(shot.width)×\(shot.height), \(shot.jpeg.count / 1024) KB)")
@@ -3571,6 +3671,25 @@ public final class CommandAgent {
             // The text first, from the Mac's own recognition (exact and quick); the vision model answers from it
             // and the picture.
             let text = ScreenControl.recognisedLines(shot)
+            // On Murmur Cloud its own vision model looks (far better and quicker than the small one on this Mac);
+            // when it can't, or the screen isn't one to send, the Mac's own goes on below.
+            if mode == .cloud, onMurmurCloud, let picture = mayShowMurmurCloud(shot) {
+                let words = text.map { lines in
+                    lines.components(separatedBy: "\n").map {
+                        $0.replacingOccurrences(of: #" at \(\d+, \d+\)$"#, with: "", options: .regularExpression)
+                    }.joined(separator: "\n")
+                }
+                switch await CloudVision.describe(picture, width: shot.width, height: shot.height, app: shot.app,
+                                                  window: shot.window, question: question, text: words.map { BrainModel.redact($0, keepCodes: true) }) {
+                case .success(let answer):
+                    host.log(String(format: "command: looked with %@ on Murmur Cloud in %.1f s (%d KB)", CloudVision.model,
+                                    Date().timeIntervalSince(started), picture.count / 1024))
+                    return header + (text.map { "\nText on it, with positions:\n" + $0 } ?? "")
+                        + "\nSeen by Murmur Cloud: " + answer
+                case .failure(let failure):
+                    host.log("command: Murmur Cloud couldn't look (\(failure.text)); looking on this Mac instead")
+                }
+            }
             // For the model the words alone: positions are for clicking, and it gives its own on a 0–1000 scale.
             let words = text.map { lines in
                 lines.components(separatedBy: "\n").map {
@@ -3607,6 +3726,27 @@ public final class CommandAgent {
                 return header + recognised() + "\n(On-device vision isn't available: \(failure.text))"
             }
         }
+    }
+
+    /// The screenshot as it may go to Murmur Cloud's vision model, or nil when it stays on this Mac: one window only,
+    /// never the whole screen (other apps are on it); nothing about money, health, identity or access as far as
+    /// `CloudPrivacy` can tell; no password, key or card number on it; and not too big to send. All the words on it are
+    /// checked, as they're written (not `recognisedLines`, which stops at a length and puts a position after each
+    /// line, so a password under its label wasn't seen for one). One-time codes don't hold it back: reading the code
+    /// off the screen is often the task.
+    private func mayShowMurmurCloud(_ shot: ScreenControl.Shot) -> Data? {
+        guard !shot.window.isEmpty || shot.app != "the screen" else {
+            host.log("command: a picture of the whole screen stays on this Mac")
+            return nil
+        }
+        let address = ScreenControl.workingApp().flatMap { ScreenControl.viewedWindow(of: $0) }
+            .flatMap { ScreenReader.pageAddress(in: $0) }
+        if let why = CloudPrivacy.keepsPicture(app: shot.app, title: shot.window, address: address,
+                                               text: ScreenControl.recognise(shot.image)) {
+            host.log("command: the picture stays on this Mac: \(why)")
+            return nil
+        }
+        return ScreenControl.jpeg(of: shot, under: CloudVision.maxBytes)
     }
 
     /// The browser's tab shows a PDF.
@@ -3852,7 +3992,7 @@ public final class CommandAgent {
     private func glance() async -> String? {
         guard Self.looksWithEachCommand, AXIsProcessTrusted() else { return nil }
         let started = Date()
-        let seen = await ScreenControl.read(limit: 40, textLimit: 1500, quick: true)
+        let seen = await ScreenControl.read(budget: 2800, quick: true)
         guard seen.hasPrefix("App: ") else {
             host.log("command: no look at the screen (\(seen.prefix(90)))")
             return nil
@@ -4170,11 +4310,7 @@ public final class CommandAgent {
             return dialogNote + "\n\nThe screen now:\n" + (await see(question: "", quick: true, whole: lookingWhole))
         }
         if let refusal = screenRefusal() { return "\n\nThe screen now: \(refusal)" }
-        if let browser = BrowserControl.inFront(), await canScript(browser),
-           case .success(let page) = await BrowserControl.read(in: browser, limit: 3500) {
-            return "\n\nThe page now:\n" + Self.untrusted(BrainModel.redact(page), what: "PAGE")
-        }
-        let screen = await ScreenControl.read()
+        let screen = await ScreenControl.read(budget: 9000)
         return "\n\nThe screen now:\n\(screen)"
     }
 
@@ -4306,13 +4442,28 @@ public final class CommandAgent {
                 + "on something that was out of view, scroll until it's on screen, read_screen, then click it. Open an "
                 + "item (click it) when its details aren't in the list. Never answer, or say something isn't there, "
                 + "from the first screenful alone."),
+            (nil, "- Many things share a name (every comment has its own Like and Reply, every row its own Delete). The "
+                + "reading gives each one its own number, and “of:” says whose it is: click the one that belongs to what "
+                + "the user named, by its number, never just any with that name. After pressing Reply, Edit or Comment, "
+                + "the box that appeared is the one to type into (its “of:”, or the keyboard focus, shows it): the post's "
+                + "own comment box is not a reply. Before done, check on the screen that it landed under the right one."),
+            (nil, "- Names said aloud: the request is often spoken, and speech recognition spells a name as it "
+                + "sounded (\"Charleena\" for Shalina, \"Faras\" for Faraz). When one name on screen sounds like "
+                + "the one asked for and no other does, that is the one: go on with it and say which you took. Ask "
+                + "only when two or more could be meant, or none sounds like it."),
             (.browser, "- In the browser (Chrome, Safari, Brave, Edge, Arc), use the browser tools: they work inside the page and "
                 + "are faster and surer than read_screen. browser_read gives the page's address, full text, fields and "
                 + "links/buttons; browser_click clicks a link or button by its words (\"the first video\": click its "
                 + "title words); browser_type types into a field by its name (submit true to search or send the form); "
                 + "browser_scroll (down, up, top, bottom) for more of the page; browser_tabs lists the open tabs and "
                 + "browser_switch_tab goes to one by words in its title or address (never press cmd+1, cmd+2… to "
-                + "hunt for a tab: list them, then switch by name); "
+                + "hunt for a tab: list them, then switch by name); browser_close_tab closes one tab by its name: "
+                + "asked to close the tabs you opened, close only those, one at a time (the user's own tabs stay, "
+                + "and a script or cmd+w is never the way to close tabs). "
+                + "Never make up an address with a person's or an account's name in it (a profile, a channel, a "
+                + "repository): a guessed name opens a stranger's page. For the user's own page use the site's own "
+                + "\"me\" address when it has one (LinkedIn: linkedin.com/in/me/, and "
+                + "linkedin.com/in/me/recent-activity/all/ for their posts), or click their name or picture on the site; "
                 + "media_control pauses or plays the page's video. To summarise a page or answer about all of it: "
                 + "read_whole_page (it reads to the very end for you), then reply from all of it. If a browser tool "
                 + "says it can't work in pages, use read_screen and click."),
@@ -4527,8 +4678,9 @@ public final class CommandAgent {
             tool("highlight", "Outline the parts of the screen that matter for the task (what differs, what decides, where to "
                  + "press), with a few words beside each. It replaces the marks before; scrolling or clicking clears them, so "
                  + "do it last, just before reply",
-                 ["points": ("string", "up to 8, one per line: the words exactly as they're on the screen now, then = and a few "
-                             + "words why, e.g. \"5000 mAh = lasts longer\". Windows side by side: start with 1: or 2:")]),
+                 ["points": ("string", "up to 8, one per line: the thing's number from the latest reading, or the words exactly "
+                             + "as they're on the screen now, then = and a few words why, e.g. \"[34] = press this\" or "
+                             + "\"5000 mAh = lasts longer\". Use the number when several say the same. Windows side by side: start with 1: or 2:")]),
             tool("arrange_windows", "Show several windows of one app side by side on one screen: opens the windows that "
                  + "are missing (each a new window, never a tab) and tiles them, 2 side by side, 4 in a 2×2 grid. Use it for "
                  + "\"open 4 Chrome tabs in the same screen\", \"split the screen\", \"windows side by side\"; never ⌘T",
@@ -4599,20 +4751,28 @@ public final class CommandAgent {
                  + "rest itself): for a summary, or a question about all of an article, post, thread or its comments. "
                  + "A PDF is read from the file itself, every page numbered; pages picks some of them",
                  ["pages": ("string", "for a PDF only, optional: a page or pages, e.g. 10, 5-7, 3, 8")], required: []),
-            tool("browser_click", "Click a link or button on the browser page by its words",
-                 ["text": ("string", "the link's or button's words, as shown")]),
+            tool("browser_click", "Click a link or button on the browser page by its words. When you have its number from "
+                 + "the latest reading, click [n] is surer",
+                 ["text": ("string", "the link's or button's words, as shown"),
+                  "near": ("string", "when several share those words: what the right one belongs to (a person's name, a "
+                      + "title), as shown after “of:”")], required: ["text"]),
             tool("browser_type", "Type into a field on the browser page (by its label or placeholder; empty: the "
-                 + "focused or search field), optionally submitting",
+                 + "focused or search field), optionally submitting. When several share the label, type_text into [n]",
                  ["field": ("string", "the field's label or placeholder, or empty"), "text": ("string", "what to type"),
-                  "submit": ("boolean", "true to submit (search, send the form)")]),
+                  "near": ("string", "when several share the label: what the right one belongs to"),
+                  "submit": ("boolean", "true to submit (search, send the form)")], required: ["field", "text"]),
             tool("browser_scroll", "Scroll the browser page", ["direction": ("string", "down, up, top or bottom")]),
             tool("browser_tabs", "List the tabs in the browser's front window"),
             tool("browser_switch_tab", "Switch to a browser tab by number or by words in its title or address",
                  ["tab": ("string", "tab number or words")]),
+            tool("browser_close_tab", "Close ONE browser tab, by words from its title or address. Only when the user "
+                 + "asked for tabs to be closed, and only tabs you opened in this task or ones they name",
+                 ["tab": ("string", "words from the tab's title or address, or its number in the front window")]),
             tool("run_applescript", "Run an AppleScript to do something in a scriptable app (Notes, Reminders, "
                  + "Calendar, Mail, Messages, Finder, Music, System Events…) and get its result",
                  ["script": ("string", "the AppleScript"), "purpose": ("string", "what it does, in a few words")]),
-            tool("read_screen", "See the front app's window: the text on it, and its buttons, links and fields, numbered"),
+            tool("read_screen", "See the front app's window in reading order: its text, with every button, link and field "
+                 + "numbered where it stands"),
             tool("click", "Click element [n] from the latest read_screen", ["id": ("number", "the element's number")]),
             tool("scroll", "Scroll the front app's window, or the list or panel element [n] is in, like a person with "
                  + "the trackpad (any app; in the browser, the page). Says where it got to (the end, the top, how far down)",
@@ -4684,7 +4844,18 @@ public final class CommandAgent {
                   "in_minutes": ("number", "minutes from now"),
                   "at": ("string", "a time: HH:mm (24-hour) or YYYY-MM-DD HH:mm"),
                   "repeat": ("string", "none, hourly, daily, weekdays or weekly"),
-                  "remind_only": ("boolean", "true: only remind the user with these words; nothing is done")],
+                  "remind_only": ("boolean", "true: only remind the user with these words; nothing is done"),
+                  "run_in": ("string", "background: Murmur does it in its own browser with nothing on the user's screen and "
+                             + "leaves a report (for anything done on websites, the calendar, reminders or connected apps: "
+                             + "checking, looking up, comparing, summarising). screen: it needs the user's apps, files or "
+                             + "screen (open an app, play something, type somewhere). Leave out when unsure")],
+                 required: ["request"]),
+            tool("run_in_background", "Hand a task to Murmur's background worker, starting now: it works in its own browser "
+                 + "with nothing on the user's screen while they carry on, and a report arrives when it's done. For when "
+                 + "the user says \"in the background\", \"while I work\", \"don't take over my screen\", \"let me know "
+                 + "when you have it\", or for long looking-up on websites that they needn't watch. Not for anything "
+                 + "that needs their apps, files or screen",
+                 ["request": ("string", "what to do, as a complete request on its own, with everything needed to do it")],
                  required: ["request"]),
             tool("scheduled_tasks", "List the tasks scheduled for later"),
             tool("cancel_scheduled", "Cancel scheduled tasks: by id, by words in them, or all",

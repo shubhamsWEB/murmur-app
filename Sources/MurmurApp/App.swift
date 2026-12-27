@@ -1,6 +1,7 @@
 import AppKit
 import AgentKit
 import UserNotifications
+import VoiceKit
 
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -96,6 +97,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     fileprivate func opened(notification key: String) {
         guard let app else { openedNotification = key; return }
         let day = ["brief:", "wrap:", "due:", "eve:"].contains { key.hasPrefix($0) }
+        // A background task's report, or its question: the Scheduled page, opened on that run ("report:<run>:…").
+        if key.hasPrefix("report:") || key.hasPrefix("needs:") {
+            let parts = key.split(separator: ":")
+            if parts.count > 1 { BackgroundRuns.shared.focus = String(parts[1]) }
+            log("notification: opened a background task's \(parts.first.map(String.init) ?? "report")")
+            app.showHome(.scheduled)
+            return
+        }
         log("notification: opened \(key.split(separator: ":").first.map(String.init) ?? "?")\(day ? ", showing your day" : "")")
         app.showHome(day ? .day : nil)
     }

@@ -317,12 +317,13 @@ public final class TaskSplitter: @unchecked Sendable {
 
     static let agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
-    static func webSearch(_ query: String) async -> String {
+    /// `agent`: the User-Agent sent; nil leaves the system's own.
+    static func webSearch(_ query: String, agent: String? = TaskSplitter.agent) async -> String {
         var c = URLComponents(string: "https://html.duckduckgo.com/html/")!
         c.queryItems = [URLQueryItem(name: "q", value: query)]
         guard let url = c.url else { return "No search: bad query." }
         var req = URLRequest(url: url, timeoutInterval: 15)
-        req.setValue(agent, forHTTPHeaderField: "User-Agent")
+        if let agent { req.setValue(agent, forHTTPHeaderField: "User-Agent") }
         do {
             let (data, _) = try await URLSession.shared.data(for: req)
             let results = WebText.results(fromDuckDuckGo: String(decoding: data, as: UTF8.self))

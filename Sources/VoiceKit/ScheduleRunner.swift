@@ -59,9 +59,10 @@ final class ScheduleRunner {
                 Self.notify("Missed: \(job.request)", body: "It was due \(ScheduleTime.describe(job.runAt)) while the Mac was off or asleep.")
             }
             for job in due {
-                // After whatever is running now, as the next task in the queue (ten minutes at most).
+                // After whatever is running now, as the next task in the queue (ten minutes at most). A task that
+                // runs in the background needs neither the screen nor the wait.
                 var waited = 0
-                while busy(), waited < 600 {
+                while !job.inBackground, busy(), waited < 600 {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     waited += 1
                 }

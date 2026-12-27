@@ -5,6 +5,12 @@ final class TaskRouterTests: XCTestCase {
     func testQuickStandardHeavy() {
         XCTAssertEqual(TaskRouter.tier(for: "open YouTube"), .quick)
         XCTAssertEqual(TaskRouter.tier(for: "mera portfolio khol"), .quick)
+        // Short, but something has to be found first: not the quick model's (27 Dec, a stranger's profile, "Done").
+        XCTAssertEqual(TaskRouter.tier(for: "Open my recent LinkedIn post."), .standard)
+        XCTAssertEqual(TaskRouter.tier(for: "play the latest video"), .standard)
+        XCTAssertEqual(TaskRouter.tier(for: "open the first unread mail"), .standard)
+        XCTAssertEqual(TaskRouter.tier(for: "scroll to top"), .quick)
+        XCTAssertEqual(TaskRouter.tier(for: "close this tab"), .quick)
         XCTAssertEqual(TaskRouter.tier(for: "summarise this LinkedIn post for me"), .standard)
         XCTAssertEqual(TaskRouter.tier(for: "book a flight to Delhi and then a hotel near the airport"), .heavy)
         XCTAssertEqual(TaskRouter.tier(for: "research the three best laptops compare prices"), .heavy)

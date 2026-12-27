@@ -82,6 +82,12 @@ public enum AnswerAnchor {
     /// The line, and the part of it, that says what the answer says. `about`: the words the model said the answer
     /// comes from, looked for first. Figures already in the question ("XUV 700") don't count.
     public static func best(lines: [String], answer: String, question: String, about: String = "") -> Hit? {
+        rank(lines: lines, answer: answer, question: question, about: about)?.hit
+    }
+
+    /// The same, and whether another line says it just as well: then there's no telling which is meant, and pointing
+    /// at one of them is a guess (a person's name is on a page many times).
+    static func rank(lines: [String], answer: String, question: String, about: String = "") -> (hit: Hit, tied: Bool)? {
         let quoted = about.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "“”\"")))
         guard worthLooking(answer, question: question, about: about) else { return nil }
         let asked = Set(figures(in: question).map(\.digits))
@@ -90,6 +96,7 @@ public enum AnswerAnchor {
         let topic = words(question + " " + answer)
 
         var top: (score: Double, hit: Hit)?
+        var tied = false
         for (index, line) in lines.enumerated() where !line.isEmpty {
             var score = 0.0
             var spans: [Range<String.Index>] = []
@@ -112,9 +119,12 @@ public enum AnswerAnchor {
             guard score >= 3, let first = spans.map(\.lowerBound).min(), let last = spans.map(\.upperBound).max() else { continue }
             // Among several, the one that talks about what was asked.
             score += min(2, 0.5 * Double(words(line).intersection(topic).count))
-            if top.map({ score > $0.score }) ?? true { top = (score, Hit(line: index, range: first..<last)) }
+            if top.map({ score > $0.score }) ?? true {
+                top = (score, Hit(line: index, range: first..<last))
+                tied = false
+            } else if score == top?.score { tied = true }
         }
-        return top?.hit
+        return top.map { ($0.hit, tied) }
     }
 
     private static func same(_ a: Double, _ b: Double) -> Bool {
@@ -125,8 +135,24 @@ public enum AnswerAnchor {
     /// Finds the answer in the window you're looking at, in screen points (from the top left of the main screen).
     /// Never asks for Screen Recording: without it, there's no highlight.
     @MainActor
-    public static func find(answer: String, question: String, about: String = "") async -> CGRect? {
-        guard worthLooking(answer, question: question, about: about), CGPreflightScreenCaptureAccess(),
+    public static func find(answer: String, question: String, about: String = "") async -> (rect: CGRect, track: ScreenTrack?)? {
+        guard worthLooking(answer, question: question, about: about) else { return nil }
+        // The thing itself, through Accessibility: exact, and it can be followed as the page moves.
+        if let places = await ScreenControl.placesInView() {
+            guard let (hit, tied) = rank(lines: places.map(\.text), answer: answer, question: question, about: about), !tied
+            else { return nil }
+            let track = ScreenControl.track(places[hit.line], range: hit.range)
+            guard let rect = track.now() else { return nil }
+            return (rect, track)
+        }
+        guard let rect = await findBySight(answer: answer, question: question, about: about) else { return nil }
+        return (rect, nil)
+    }
+
+    /// By the words in a picture of the window, for an app that says little through Accessibility.
+    @MainActor
+    private static func findBySight(answer: String, question: String, about: String) async -> CGRect? {
+        guard CGPreflightScreenCaptureAccess(),
               let shot = await ScreenControl.shoot(maxSide: 2600, remember: false) else { return nil }
         return await Task.detached(priority: .userInitiated) { () -> CGRect? in
             let request = VNRecognizeTextRequest()
@@ -134,7 +160,7 @@ public enum AnswerAnchor {
             request.usesLanguageCorrection = false  // prices and names as they are
             guard (try? VNImageRequestHandler(cgImage: shot.image).perform([request])) != nil else { return nil }
             let read = (request.results ?? []).compactMap { $0.topCandidates(1).first }
-            guard let hit = best(lines: read.map(\.string), answer: answer, question: question, about: about),
+            guard let (hit, tied) = rank(lines: read.map(\.string), answer: answer, question: question, about: about), !tied,
                   let found = try? read[hit.line].boundingBox(for: hit.range) else { return nil }
             let box = found.boundingBox  // 0–1, from the bottom left of the window
             return CGRect(x: shot.frame.minX + box.minX * shot.frame.width,

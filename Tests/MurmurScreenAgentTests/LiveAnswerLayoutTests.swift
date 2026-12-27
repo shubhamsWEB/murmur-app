@@ -128,6 +128,49 @@ final class LiveAnswerLayoutTests: XCTestCase {
 
     // MARK: The orb
 
+    func testTheMascotsMoveFollowsWhatMurmurIsDoing() {
+        XCTAssertEqual(MascotClip.clip(look: .resting, done: false), .idle)
+        XCTAssertEqual(MascotClip.clip(look: .starting, done: false), .idle)
+        XCTAssertEqual(MascotClip.clip(look: .speaking, done: false), .idle)
+        XCTAssertEqual(MascotClip.clip(look: .listening, done: false), .listening)
+        XCTAssertEqual(MascotClip.clip(look: .thinking, done: false), .thinking)
+        XCTAssertEqual(MascotClip.clip(look: .working, done: false), .thinking)
+        XCTAssertEqual(MascotClip.clip(look: .resting, done: true), .done, "a finished task hops, whatever else")
+        XCTAssertEqual(MascotClip.clip(look: .listening, done: true), .done)
+        // The folders of frames are named for the moves.
+        XCTAssertEqual(MascotClip.allCases.map(\.rawValue), ["Idle", "Listening", "Thinking", "Done"])
+    }
+
+    func testTheMascotsFrames() {
+        // Thirty a second, going round.
+        XCTAssertEqual(MascotClip.idle.frame(at: 0, of: 120), 0)
+        XCTAssertEqual(MascotClip.idle.frame(at: 0.5, of: 120), 15)
+        XCTAssertEqual(MascotClip.idle.frame(at: 3.99, of: 120), 119)
+        XCTAssertEqual(MascotClip.idle.frame(at: 4.0, of: 120), 0)
+        XCTAssertEqual(MascotClip.listening.frame(at: 7201.5, of: 60), 45, "still in step after two hours")
+        // Done plays once and stays on the check mark.
+        XCTAssertEqual(MascotClip.done.frame(at: 1.0, of: 54), 30)
+        XCTAssertEqual(MascotClip.done.frame(at: 60, of: 54), 53)
+        // Nothing odd in, nothing odd out.
+        XCTAssertEqual(MascotClip.idle.frame(at: -1, of: 120), 0)
+        XCTAssertEqual(MascotClip.idle.frame(at: .infinity, of: 120), 0)
+        XCTAssertEqual(MascotClip.done.frame(at: .nan, of: 54), 53)
+        XCTAssertEqual(MascotClip.idle.frame(at: 1, of: 0), 0)
+        // Less motion: the pose.
+        XCTAssertEqual(MascotClip.thinking.stillFrame(of: 90), 0)
+        XCTAssertEqual(MascotClip.done.stillFrame(of: 54), 53)
+        XCTAssertEqual(MascotClip.done.stillFrame(of: 0), 0)
+        // One move gives way to the next without the bird going see-through.
+        XCTAssertEqual(MascotClip.blend(at: 0).old, 1)
+        XCTAssertEqual(MascotClip.blend(at: 0).new, 0)
+        XCTAssertEqual(MascotClip.blend(at: 0.1).old, 1)
+        XCTAssertEqual(MascotClip.blend(at: 0.1).new, 0.5, accuracy: 0.001)
+        XCTAssertEqual(MascotClip.blend(at: 0.15).old, 0.5, accuracy: 0.001)
+        XCTAssertEqual(MascotClip.blend(at: 0.2).old, 0)
+        XCTAssertEqual(MascotClip.blend(at: 0.2).new, 1)
+        XCTAssertEqual(MascotClip.blend(at: 500).new, 1)
+    }
+
     func testTheOrbFollowsTheSession() {
         XCTAssertEqual(LiveOrbLook.look(for: .listening, level: 0), .resting, "waiting for you to talk")
         XCTAssertEqual(LiveOrbLook.look(for: .listening, level: 0.4), .listening, "you started talking")

@@ -33,6 +33,8 @@ final class LiveBar {
     /// The orb's diameter, and where its centre sits in the window (from the top-left) for each spot.
     static let orb: CGFloat = 84
     static let orbTop: CGFloat = 42
+    /// Where the words under the orb start, from the window's top: a little lower under the starling, for its rings.
+    static var captionTop: CGFloat { orbTop + orb + 12 + (MascotFrames.shared.available ? LiveMascot.captionDrop : 0) }
     static let spotKey = "liveBarSpot"
 
     var isVisible: Bool { companion.isVisible || (panelStorage?.isVisible ?? false) }
@@ -562,7 +564,7 @@ private struct LiveOrbWindowView: View {
                             reduceMotion: reduceMotion, dot: isStep ? (state.done ? tone.base : LiveLook.coral) : nil)
                     .frame(maxWidth: 560)
                     .frame(width: LiveBar.size.width - 24, alignment: captionAlignment)
-                    .offset(x: 12, y: LiveBar.orbTop + LiveBar.orb + 12)
+                    .offset(x: 12, y: LiveBar.captionTop)
                     .transition(.opacity)
                     .allowsHitTesting(false)
             }
@@ -576,7 +578,7 @@ private struct LiveOrbWindowView: View {
                             .onChange(of: proxy.frame(in: .named(Self.space))) { state.cardRect = $0 }
                     })
                     .frame(width: LiveBar.size.width - 24, alignment: captionAlignment)
-                    .offset(x: 12, y: LiveBar.orbTop + LiveBar.orb + 12)
+                    .offset(x: 12, y: LiveBar.captionTop)
                     .transition(.opacity)
             }
             if state.expanded, state.ask == nil {
@@ -778,8 +780,10 @@ enum OrbTone: Equatable {
     }
 }
 
-/// The orb: a glass sphere with the bird inside and a thin bright ring round it. Drawn on a canvas a little bigger
-/// than the orb, for its bloom and ripples.
+/// The orb's place on screen: the starling itself, moving with what Murmur is doing (LiveMascot), over the orb's
+/// light. Where its frames aren't there (a run from source without the app bundle), the orb as it was: a glass sphere
+/// with the bird inside and a thin bright ring round it. Drawn on a canvas a little bigger than the orb, for its
+/// bloom and ripples.
 struct LiveOrb: View {
     let look: LiveOrbLook
     let level: CGFloat
@@ -853,6 +857,41 @@ private struct LiveOrbFrame: View {
     private var auraOpacity: Double { look == .working ? 0.85 : 0 }
 
     var body: some View {
+        if MascotFrames.shared.available { mascot } else { orb }
+    }
+
+    /// The starling itself in place of the glass orb: it breathes while it waits, leans in while you talk, looks up
+    /// at its dots while Murmur thinks or works, and hops with a check when a task is done. The light behind it is
+    /// the orb's: it swells with your voice, pulses while Murmur works, and takes the state's colour (amber when a
+    /// task waits for you, green when it's done, red when it didn't work), with the same small mark.
+    private var mascot: some View {
+        ZStack {
+            OrbBloom(tone: tone)
+                .frame(width: d + 68, height: d + 68)
+                .scaleEffect(bloomScale)
+                .opacity(bloomOpacity)
+            LiveMascot(clip: MascotClip.clip(look: look, done: tone == .done), still: still)
+                .scaleEffect(hover ? 1.05 : 1, anchor: .bottom)
+                .shadow(color: Color.black.opacity(0.3), radius: 5, y: 3)
+                .offset(LiveMascot.offset)
+            // Done has the bird's own check mark; the other states keep the orb's.
+            if let mark = tone.mark, tone != .done {
+                Image(systemName: mark)
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundColor(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(tone.base))
+                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                    .offset(x: d / 2 - 11, y: d / 2 - 11)
+            }
+        }
+        .frame(width: LiveOrb.canvas, height: LiveOrb.canvas)
+        .animation(.easeOut(duration: 0.5), value: look)
+        .animation(.easeOut(duration: 0.25), value: tone)
+        .animation(.easeOut(duration: 0.2), value: hover)
+    }
+
+    private var orb: some View {
         ZStack {
             OrbBloom(tone: tone)
                 .frame(width: d + 68, height: d + 68)

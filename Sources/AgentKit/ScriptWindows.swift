@@ -22,6 +22,32 @@ enum ScriptWindows {
             && script.range(of: #"(?i)\b(windows?|tabs?)\b"#, options: .regularExpression) != nil
     }
 
+    /// Whether a script closes tabs of a web browser. Asked to "close the other new tabs which you opened", a script
+    /// closed every tab but one, the user's own Gmail and YouTube among them (27 Dec): a script can't tell whose a tab
+    /// is. Tabs are closed one at a time, by name (browser_close_tab).
+    static func closesTabs(_ script: String) -> Bool {
+        script.range(of: #"(?i)\b(close|delete)\b"#, options: .regularExpression) != nil
+            && script.range(of: #"(?i)\btabs?\b"#, options: .regularExpression) != nil
+            && apps(in: script).contains { app in
+                ["chrome", "safari", "brave", "edge", "arc", "chromium", "vivaldi", "opera", "firefox", "dia", "comet"]
+                    .contains { app.lowercased().contains($0) }
+            }
+    }
+
+    /// Whether the user asked for every tab to go ("close all tabs", "close all the other tabs", "sab tab band karo").
+    static func asksForAllTabs(_ request: String) -> Bool {
+        // "All the tabs you opened" and "all the new tabs" are some of them: the user's own stay.
+        let some = #"(?i)\b(you|murmur|tu|tum|tune|tumne|aap|aapne)\b.{0,24}\b(open|opened|made|started|khol\w*|khul\w*)\b|\b(new|naye|nayi)\b"#
+        return request.range(of: #"(?i)\b(all|every|sab|sabhi|saare|sare)\b(\s+\w+){0,3}\s+tabs?\b"#, options: .regularExpression) != nil
+            && request.range(of: some, options: .regularExpression) == nil
+    }
+
+    /// What the model is told instead of running a script that closes tabs.
+    static let tabRefusal = "Not run: a script can't tell the user's own tabs from the ones opened in this task, so scripts "
+        + "don't close browser tabs. Close a tab with browser_close_tab, one at a time, by words from its title or "
+        + "address, and only tabs you opened in this task: the tool says which those are. If you can't tell which the "
+        + "user means, ask them."
+
     /// Whether a script may open, change or close windows: the user's are noted down before the first of these.
     static func touchesWindows(_ script: String) -> Bool {
         script.range(of: #"(?i)\b(windows?|tabs?|open|make|close)\b"#, options: .regularExpression) != nil

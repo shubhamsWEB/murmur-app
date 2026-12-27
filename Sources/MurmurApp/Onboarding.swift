@@ -1322,8 +1322,8 @@ private struct CommandsStep: View {
                           + "needs a model. Optional: you can set this later in Commands & AI.")
             VStack(alignment: .leading, spacing: 10) {
                 if MurmurCloud.isSignedIn {
-                    optionCard(title: "Murmur Cloud", detail: "Free each month: Sarvam 105B, no download. Your data "
-                                   + "stays on this Mac: only the command goes.",
+                    optionCard(title: "Murmur Cloud", detail: "Free each month, no download. Your files and memory "
+                                   + "stay on this Mac: the command goes, with what's on screen when it needs it.",
                                pill: RouterChoice.current == .cloud ? Pill(text: "In use", tone: .good) : nil) {
                         if RouterChoice.current != .cloud {
                             Button("Use Murmur Cloud") { MurmurCloudChoice.useForCommands(); revision += 1 }
@@ -1426,10 +1426,12 @@ private struct CommandsStep: View {
                 + "the screen's text meanwhile; you can download it later in Commands & AI."
         }
         if case .ready = vision.phase {
-            return "\(vision.model) is on this Mac. Screenshots stay here, even when a cloud model plans the command."
+            return "\(vision.model) is on this Mac, for looking at apps that can't be read as text. With Murmur Cloud for "
+                + "commands, its own vision model looks instead unless you choose “On this Mac” in Commands & AI."
         }
         return "Downloads \(vision.model) (\(vision.sizeText)) in the background after setup, and asks for Screen "
-            + "Recording. Screenshots stay on this Mac, even when a cloud model plans the command."
+            + "Recording. With Murmur Cloud for commands, its own vision model looks instead unless you choose "
+            + "“On this Mac” in Commands & AI."
     }
 
     private var keyPill: Pill? {

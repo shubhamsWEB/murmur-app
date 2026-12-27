@@ -17,6 +17,13 @@ public enum TaskRouter {
         "kholo", "band", "hide", "show", "type", "press", "search", "dikha", "dikhao",
     ]
     static let joiners: Set<String> = ["then", "and", "after", "phir", "fir", "uske", "baad", "also", "aur"]
+    /// Words that make a short request a search for something, not one press: "open my recent LinkedIn post" means
+    /// finding the profile, its posts and which is newest ("open my portfolio" names its thing, and stays quick). On
+    /// the quick model that request went to a stranger's profile and a link on it, and was called done (27 Dec).
+    static let lookups: Set<String> = [
+        "recent", "latest", "newest", "last", "previous", "earlier", "first", "second", "third", "best", "unread",
+        "today", "yesterday", "pichla", "pichli", "naya", "nayi", "aaj", "kal",
+    ]
 
     public static func tier(for request: String) -> TaskTier {
         let words = request.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
@@ -25,7 +32,8 @@ public enum TaskRouter {
         let heavyHits = words.filter { heavyWords.contains($0) }.count
         let steps = words.filter { joiners.contains($0) }.count
         if words.count >= 30 || heavyHits >= 2 || (heavyHits >= 1 && words.count >= 12) || steps >= 3 { return .heavy }
-        if words.count <= 7, heavyHits == 0, steps == 0, words.contains(where: { quickVerbs.contains($0) }) { return .quick }
+        if words.count <= 7, heavyHits == 0, steps == 0, words.contains(where: { quickVerbs.contains($0) }),
+           !words.contains(where: { lookups.contains($0) }) { return .quick }
         return .standard
     }
 
