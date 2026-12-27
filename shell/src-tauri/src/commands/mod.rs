@@ -13,6 +13,7 @@ pub mod cover;
 pub mod improve;
 pub mod intent;
 pub mod memory;
+pub mod outline;
 pub mod places;
 pub mod quick;
 pub mod screen;
@@ -588,6 +589,8 @@ impl Assistant {
         }
         let mut host = Pc { app: &self.app, hooks: &self.hooks, log, target, editable: context.editable, answered: false,
                             takeover: screen::Takeover::start(),
+                            #[cfg(windows)]
+                            aimed: None,
                             generation: &self.generation, me, quiet: false, also_stops: None };
         let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
         agent.set_lessons(improve::Improvement::prompt(&lessons));
@@ -751,7 +754,10 @@ impl Assistant {
             explicit: true,
         };
         let mut host = Pc { app: &self.app, hooks: &self.hooks, log, target: None, editable: false, answered: false,
-                            takeover: screen::Takeover::start(), generation: &self.generation, me, quiet: true,
+                            takeover: screen::Takeover::start(),
+                            #[cfg(windows)]
+                            aimed: None,
+                            generation: &self.generation, me, quiet: true,
                             also_stops: Some(should_stop) };
         let mut agent = agent::Agent::new(&mut host, &self.memory, &model, &local);
         // The request comes from an agent that read the screen: what could carry it off the PC asks first.
@@ -981,6 +987,9 @@ struct Pc<'a> {
     me: u64,
     /// The user's own clicks and keys while it runs: they take over.
     takeover: screen::Takeover,
+    /// The click the user is being asked about, and what it would press.
+    #[cfg(windows)]
+    aimed: Option<(Call, screen::Target)>,
     /// Run for the new agent brain (`murmur "<request>"`): the answer goes back to the brain, not to the answer card.
     quiet: bool,
     /// Run for the new agent brain: its stop ends this run too.
@@ -1083,6 +1092,20 @@ impl agent::Host for Pc<'_> {
         places::browser_program(app).is_some()
     }
 
+    fn click_target(&mut self, call: &Call) -> Option<Result<String, String>> {
+        #[cfg(windows)]
+        return Some(aimed(call).map(|target| {
+            let what = target.what.clone();
+            self.aimed = Some((call.clone(), target));
+            what
+        }));
+        #[cfg(not(windows))]
+        {
+            let _ = call;
+            None
+        }
+    }
+
     fn screen_mark(&mut self) -> Option<String> {
         #[cfg(windows)]
         return screen::mark();
@@ -1110,6 +1133,12 @@ impl agent::Host for Pc<'_> {
             Outcome::said("That works on Windows for now.")
         }
     }
+}
+
+/// What a click call means, in the window in front.
+#[cfg(windows)]
+fn aimed(call: &Call) -> Result<screen::Target, String> {
+    screen::aim(&call.text("label"), &call.text("near"), call.number("number").map(|n| n as usize))
 }
 
 /// The PC's own tools.
@@ -1144,7 +1173,14 @@ fn act(pc: &mut Pc, tool: &str, call: &Call, browser: Option<&str>) -> Outcome {
             crate::dictation::pill_hide(pc.app);
             said(screen::read_screen())
         }
-        "click" => said(screen::click(&text("label"), call.number("number").map(|n| n as usize))),
+        "click" => {
+            // The one the user was just asked about is the one pressed, even if the page has moved on since.
+            let asked = pc.aimed.take().filter(|(about, _)| about.id == call.id && about.arguments == call.arguments);
+            said(match asked.map_or_else(|| aimed(call), |(_, target)| Ok(target)) {
+                Ok(target) => screen::click(&target),
+                Err(refusal) => refusal,
+            })
+        }
         "list_tabs" => said(screen::tabs()),
         "switch_tab" => said(screen::switch_tab(&text("title"))),
         "attach_file" => said(screen::attach(text("path").trim().trim_matches('"'), &text("button"), text("way") == "paste")),

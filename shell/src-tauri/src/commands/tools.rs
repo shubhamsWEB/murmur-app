@@ -58,11 +58,15 @@ pub fn all() -> Vec<ToolSpec> {
                ("hide", "string", "what to cover, one whole item per line, exactly as it shows (\"₹1,50,000\", \
                  \"priya@sarvam.ai\") or a kind (\"email addresses\", \"amounts\", \"phone numbers\"); never a lone \
                  sign or a single common word")], Some(&[])),
-        tool("read_screen", "Read the window in front: its buttons, links, fields and tabs, numbered, and its text",
+        tool("read_screen", "Read the window in front, in reading order: its text, with every button, link, field and tab \
+              numbered where it stands",
              &[], None),
         tool("click", "Click a button, link, tab, menu item or field in the window in front, by its words or its number \
-              from read_screen (asks first for send, delete, pay, post and the like)",
-             &[("label", "string", "the words on it"), ("number", "number", "its [n] from read_screen, optional")], Some(&[])),
+              from the latest read_screen (surer when several share a name). For send, delete, pay, post and the like give \
+              the label too: it asks the user first",
+             &[("label", "string", "the words on it"), ("number", "number", "its [n] from read_screen, optional"),
+               ("near", "string", "when several share those words: what the right one belongs to (a person's name, a \
+                 title), as shown after “of:”")], Some(&[])),
         tool("list_tabs", "List the browser's open tabs (every browser window)", &[], None),
         tool("switch_tab", "Switch to the browser tab whose title has these words, in any browser window",
              &[("title", "string", "words from the tab's title")], None),
@@ -132,6 +136,16 @@ pub fn system_prompt() -> String {
         "- The screen: read_screen reads the window in front (its controls numbered); click presses one by its words \
          or number; list_tabs and switch_tab work the browser's tabs by name. After an action, check what it did before \
          saying it's done: a result that says nothing changed means it didn't take, so try another way.",
+        "- Many things share a name (every comment has its own Like and Reply, every row its own Delete): “of:” in \
+         read_screen says whose each is. Click the one that belongs to what the user named, by its number, never just any \
+         with that name. After Reply, Edit or Comment, type into the box that appeared (its “of:” shows it), not the \
+         post's own comment box. Before done, check it landed under the right one.",
+        "- Names said aloud may be spelled as they sounded (\"Charleena\" for Shalina). When one name on screen sounds \
+         like the one asked for and no other does, take it and say which you took; ask only when two could be meant, or \
+         none sounds like it.",
+        "- Never make up an address with a person's or an account's name in it (a profile, a channel, a repository): a \
+         guessed name opens a stranger's page. Use the site's own \"me\" address when it has one (linkedin.com/in/me/), \
+         search the site, or click their name on the page.",
         "- A screenshot to keep or share: screenshot saves it as a file (of: window or screen; app: which app's window; \
          hide: what to cover). Then attach_file with the path it gave attaches it where the user wants it (the page's \
          attach button and file chooser, or way=paste into the message box). Say plainly if something couldn't be \
@@ -191,6 +205,7 @@ mod tests {
             }
         }
         let prompt = super::system_prompt();
+        assert!(prompt.contains("Many things share a name") && prompt.contains("Never make up an address"));
         for name in ["open_file", "write_in_app", "insert_text", "remember", "run_command", "done"] {
             assert!(prompt.contains(name), "the prompt explains {name}");
         }
