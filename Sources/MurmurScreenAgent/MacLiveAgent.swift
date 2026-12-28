@@ -249,7 +249,7 @@ public final class MacLiveAgent {
                 let echo = EchoGuard(mic: mic, sound: sound, log: { line in host.log(line) })
                 echo.lost = { [weak self] in
                     self?.client?.stopLive()
-                    self?.finish("Live mode lost the microphone. Start it again.")
+                    self?.finish("Live mode couldn't get the microphone back. Check that it's connected, then start Live again.")
                 }
                 echo.start()
                 self.echo = echo

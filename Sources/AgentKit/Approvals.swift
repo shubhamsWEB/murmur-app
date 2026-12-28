@@ -43,50 +43,23 @@ public enum Permission: String, CaseIterable, Sendable {
     }
 }
 
-/// Which of Murmur's actions stop to ask. By default only paying or buying, deleting, and account or security
-/// changes ask: sending messages, posting, clicks, typing, quitting apps, scripts, Shortcuts and changes inside apps go
-/// ahead. `defaults write com.copico.Murmur agentConfirmPolicy all` brings back asking about every kind above.
+/// Which of Murmur's actions stop to ask. By default only what `ActionRisk` finds in one (paying, deleting, account and
+/// security changes, code nobody can vouch for, sending what nobody asked to send): opening, clicking, typing, searching,
+/// sending what was asked for, scripts, Shortcuts and commands that change nothing that matters go ahead.
+/// `defaults write com.copico.Murmur agentConfirmPolicy all` brings back asking about every kind above.
 public enum ConfirmPolicy {
     /// Ask about every kind of action (`Permission`), as before.
     public static var asksAboutEverything: Bool {
         UserDefaults.standard.string(forKey: "agentConfirmPolicy") == "all"
     }
 
-    /// Payments, deletions and account or security changes: these always ask under the default policy.
-    public static let pattern = #"(?i)\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|checkout|"#
-        + #"check out|place (?:the |my |your )?order|order now|subscribe|transfer|send money|wire|upi|withdraw|donate|"#
-        + #"credit card|debit card|card number|cvv|bank|delete|deletes|deleting|remove|removes|erase|trash|bin|"#
-        + #"uninstall|wipe|discard|destroy|reset|factory|deactivate|close (?:my |your |the )?account|password|passcode|"#
-        + #"passkey|two-factor|2fa|security|sign out of all|revoke|authori[sz]e|grant access|permission|permissions|"#
-        + #"api key|rm|rmdir|shred)\b"#
-
-    /// A Live session is on: nothing asks until it ends (Esc twice stops it), but what `asksInLive` names.
+    /// A Live session is on: only what can't be taken back asks (`ActionRisk.asksInLive`) until it ends.
     nonisolated(unsafe) public static var live = false
-
-    /// What still asks in a Live session: paying or buying, deleting, and changes to an account. Fewer words than
-    /// `pattern` (no "remove", "reset", "destroy", "permission", "authorize", "bank" or "security" on their own), so a session that never
-    /// asked before asks only where it matters. The same words as the brain's `STConfirmPolicy.livePattern`.
-    public static let livePattern = #"(?i)\b(pay|pays|paying|paid|payment|payments|purchase|purchases|buy|buying|checkout|"#
-        + #"check out|place (?:the |my |your )?order|order now|subscribe|transfer|send money|wire|upi|withdraw|donate|"#
-        + #"card number|cvv|delete|deletes|deleting|erase|trash|bin|discard|rm|rmdir|shred|uninstall|wipe|factory|deactivate|"#
-        + #"close (?:my |your |the )?account|password|passcode|passkey|two-factor|2fa|sign out of all|revoke|"#
-        + #"api key)\b"#
 
     /// In Live, paying, deleting and account changes ask first (Settings; on unless turned off). A Live session acts
     /// on what it hears, and a microphone hears more than its owner.
     public static var liveAsksBeforeRisky: Bool {
         UserDefaults.standard.object(forKey: "liveAsksBeforeRisky") as? Bool ?? true
-    }
-
-    /// Whether an action described by `text` still asks during a Live session.
-    public static func asksInLive(_ text: String) -> Bool {
-        liveAsksBeforeRisky && text.range(of: livePattern, options: .regularExpression) != nil
-    }
-
-    /// Whether an action described by `text` stops to ask.
-    public static func asks(_ text: String) -> Bool {
-        if live { return asksInLive(text) }
-        return asksAboutEverything || text.range(of: pattern, options: .regularExpression) != nil
     }
 }
 

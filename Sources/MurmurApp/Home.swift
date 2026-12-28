@@ -1697,9 +1697,9 @@ private struct SettingsPage: View {
                 }
             }
             CollapsibleSettingsSection("Permissions", summary: "What Murmur asks about first") {
-                SettingRow(title: "Ask only before payments and deletions",
-                           detail: "On: Murmur clicks, types, sends and posts without asking; it stops to ask before paying or buying, deleting, and account or security changes. Off: it asks about each kind below.") {
-                    MurmurSwitch(label: "Ask only before payments and deletions",
+                SettingRow(title: "Ask only before something risky",
+                           detail: "On: Murmur clicks, types, opens things, runs commands and sends what you asked for without stopping. It asks before paying, deleting, changing an account or your Mac's protection, installing or running something it doesn't know, and sending something you didn't ask it to. Off: it asks about each kind below.") {
+                    MurmurSwitch(label: "Ask only before something risky",
                                  isOn: state.bind(get: { !ConfirmPolicy.asksAboutEverything },
                                                   set: { UserDefaults.standard.set($0 ? "payments_deletions" : "all", forKey: "agentConfirmPolicy") }))
                 }

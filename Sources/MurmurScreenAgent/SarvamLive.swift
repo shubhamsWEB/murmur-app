@@ -377,6 +377,9 @@ public final class SarvamLive {
     /// The microphone, looked at once a second: one that stops delivering sound is started again (`MicWatch`).
     private let pulse = MicPulse()
     private var micWatch = MicWatch()
+    private var lookPace = LookPace()
+    /// No sound is arriving and the bar says so; the session and the task go on meanwhile.
+    private var micAway = false
     private var micTimer: Timer?
     /// When the speech service last sent anything, and whether it has since the last look.
     private var lastAnswer = Date()
@@ -453,11 +456,13 @@ public final class SarvamLive {
             self.mic = mic
             if let sound = hooks.sound {
                 let echo = EchoGuard(mic: mic, sound: sound, log: hooks.log)
-                echo.lost = { [weak self] in self?.stop("Live mode lost the microphone. Start it again.") }
+                echo.restartsMic = false  // lookAtMic does
                 echo.start()
                 self.echo = echo
             }
             micWatch = MicWatch()
+            micAway = false
+            lookPace = LookPace()
             _ = pulse.take()
             lastAnswer = Date()
             answered = false
@@ -540,25 +545,54 @@ public final class SarvamLive {
         }
     }
 
-    /// Once a second: a microphone that has stopped delivering sound is started again, and Live says so if it can't
-    /// be (27 Dec: back on the plain microphone after the Mac's sound stopped, nothing arrived, and Live sat deaf).
+    /// Once a second: a microphone that has stopped delivering sound is started again (27 Dec: back on the plain
+    /// microphone after the Mac's sound stopped, nothing arrived, and Live sat deaf), for as long as it takes: until 28
+    /// Dec one failed start ended Live, and the task it was in the middle of. The bar says so meanwhile. Only two
+    /// minutes without any sound end it, and not while a task runs.
     private func lookAtMic() {
-        guard isRunning, let mic else { return }
+        guard isRunning, let mic, lookPace.due() else { return }
         let heardBack = answered
         answered = false
         let quietFor = Date().timeIntervalSince(lastAnswer)
-        switch micWatch.look(pulse.take(), plain: !mic.cancelsEcho, answered: heardBack, quietFor: quietFor) {
+        let seen = pulse.take()
+        if seen.buffers == 0 {
+            // Silence in its place: Sarvam closes a session that sends nothing, and times sentences by what it was sent.
+            let silence = Data(count: 32_000)
+            if let socket = link.socket {
+                tape.append(silence)
+                socket.send(.string(SarvamRealtime.audioMessage(silence))) { _ in }
+            }
+        } else if micAway {
+            micAway = false
+            hooks?.log("live: the microphone is back")
+            if !showsReconnecting {
+                hooks?.status("Live: Sarvam is listening · Esc twice stops")
+                if !working { hooks?.phase(.listening, "") }
+            }
+        }
+        switch micWatch.look(seen, plain: !mic.cancelsEcho, answered: heardBack, quietFor: quietFor) {
         case .fine:
             break
         case .restart(let why):
-            let processed = mic.cancelsEcho
-            let back = mic.restart(echoCancelling: processed) || mic.restart(echoCancelling: false)
-            hooks?.log("live: the microphone had stopped (\(why)); "
-                + (back ? "started again" : "it didn't start again (\(mic.echoProblem ?? "no reason given"))"))
-            if !back { stop("Live mode lost the microphone. Start it again.") }
+            if micWatch.keepPlain { echo?.leavePlain() }
+            let processed = mic.cancelsEcho && !micWatch.keepPlain
+            let back = mic.restart(echoCancelling: processed) || (processed && mic.restart(echoCancelling: false))
+            hooks?.log("live: the microphone (\(mic.inputName)) had stopped (\(why)); "
+                + (back ? "started again\(mic.cancelsEcho ? "" : ", plain")"
+                        : "it didn't start again (\(mic.echoProblem ?? "no reason given")), trying on"))
+            if seen.buffers == 0, !back || micWatch.keepPlain, !micAway {
+                micAway = true
+                hooks?.status("Getting the microphone back… (not listening yet)")
+                if !working { hooks?.phase(.starting, "Getting the microphone back…") }
+            }
         case .lost:
-            hooks?.log("live: the microphone keeps stopping; ending Live")
-            stop("Live mode lost the microphone. Start it again.")
+            // What's running finishes first; the microphone is tried again meanwhile.
+            guard !working else {
+                _ = mic.restart(echoCancelling: false)
+                return
+            }
+            hooks?.log("live: no sound from the microphone (\(mic.inputName)) for \(micWatch.deaf) s; ending Live")
+            stop("Live mode couldn't get the microphone back. Check that it's connected, then start Live again.")
         case .reconnect:
             guard socket != nil else { return }  // already being opened again
             hooks?.log("live: sound is arriving but Sarvam has answered nothing for \(Int(quietFor)) s; connecting again")

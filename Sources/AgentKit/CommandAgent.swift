@@ -879,11 +879,11 @@ public final class CommandAgent {
         let folder = AssistantCLI.newProjectFolder(for: task, name: folderName.isEmpty ? nil : folderName)
         let place = folder.path.replacingOccurrences(of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~")
         // "Start without asking" (Commands & AI → Helpers) skips the dialog.
-        // Strict once screen text is in play: a page could ask for a build that runs code.
+        // A build the request didn't ask for, once screen text is in play: a page could ask for one that runs code.
         let approved = await allow(.coding, "Build this with \(helper.display)?",
                                  "“\(task)”\n\nIn a new folder: \(place)\n\n\(helper.display) opens in Terminal and works "
                                  + "there with your subscription. It edits files in that folder on its own and asks "
-                                 + "you before running commands.", strict: true)
+                                 + "you before running commands.", risk: sawScreenText && !askedToBuild ? .unknownCode : nil)
         guard approved else { return Outcome(result: "You cancelled the build.", finished: true) }
         if AssistantCLI.autoApprove { host.log("command: starting \(helper.display) without asking (auto-approve on)") }
         let result = await helper.startSession(task, in: folder)
@@ -894,8 +894,8 @@ public final class CommandAgent {
 
     /// A request for the coding session already running: typed into its Terminal tab (or the session reopened).
     private func followUp(_ message: String, in session: CodingSession) async -> Outcome {
-        if sawScreenText {
-            guard await allow(.coding, "Send this to \(session.assistant.display)?", String(message.prefix(600)), strict: true) else {
+        if delegated {
+            guard await allow(.coding, "Send this to \(session.assistant.display)?", String(message.prefix(600)), risk: .unknownCode) else {
                 return Outcome(result: "You chose not to send it.", finished: true)
             }
         }
@@ -1942,51 +1942,39 @@ public final class CommandAgent {
         await wrapUp(router: router, system: system, turns: turns, tools: tools)
     }
 
-    /// Money moving: always asked, whatever was allowed.
-    private static let moneyWords = #"(?i)\b(pay|payment|buy|purchase|place order|checkout|check out|transfer|send money|donate|subscribe)\b"#
-
-    /// Whether to go ahead with an action of this kind: always allowed, allowed for this task, or the user's answer
-    /// (which can allow it for the task or for good). Anything about money asks every time.
-    /// `strict`: asked even with "always allow" on or the task approved, once screen text has come into the command
-    /// (`sawScreenText`): what an instruction hidden in a page could make happen.
-    private func allow(_ kind: Permission, _ title: String, _ detail: String, strict: Bool = false) async -> Bool {
-        let money = (title + " " + detail).range(of: Self.moneyWords, options: .regularExpression) != nil
+    /// Whether to go ahead with an action. `risk` is what about it is worth stopping for (`ActionRisk`): with none,
+    /// Murmur goes ahead, unless Settings has it ask about every kind. (Until 28 Dec everything asked once anything had
+    /// been read from the screen, which is nearly every command: opening a page, `echo`, "Start a post".) What was
+    /// always allowed, or allowed for this task, covers a risk too, but not paying, and not after text from the screen
+    /// came into the command: an instruction hidden in a page mustn't delete or send by an old yes.
+    private func allow(_ kind: Permission, _ title: String, _ detail: String, risk: ActionRisk? = nil) async -> Bool {
+        let shown = [risk?.why, detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n\n")
         if ConfirmPolicy.live {
-            // Live goes ahead without asking, but for paying, deleting and account changes: one question, answered
-            // with a click or a key (what the microphone hears can't answer it).
-            // What decides is the action: the title, and for a command or a script what it runs. Not a message's
-            // words, a search or an address (saying "I'll pay you back" isn't paying), and not the stock line under a
-            // risky click ("This may send, post or delete something").
-            let navigates = title.hasPrefix("Search ") || title.hasPrefix("Open ")
-            let acts = kind == .commands || kind == .scripts ? title + "\n" + detail : title
-            guard ConfirmPolicy.liveAsksBeforeRisky, !navigates, ConfirmPolicy.asksInLive(acts) else {
-                host.log("command: \(title) → allowed (Live: no prompts)")
+            // Live goes ahead, but for paying, deleting and account changes: one question, answered with a click or a
+            // key (what the microphone hears can't answer it).
+            guard ConfirmPolicy.liveAsksBeforeRisky, let risk, risk.asksInLive else {
+                host.log("command: \(title) → allowed (Live\(risk.map { ": \($0.rawValue)" } ?? ""))")
                 return true
             }
-            let answer = await host.approve(nil, title, detail)
-            host.log("command: \(title) → \(answer) (Live: asked before a payment, a deletion or an account change)")
+            let answer = await host.approve(nil, title, shown)
+            host.log("command: \(title) → \(answer) (Live, asked: \(risk.rawValue))")
             return answer != .no
         }
-        if strict, sawScreenText {
-            let answer = await host.approve(nil, title, detail + "\n\n(Murmur has read text from the screen in this "
-                + "command, so this always asks.)")
-            host.log("command: \(title) → \(answer) (asked: screen text in play)")
-            return answer != .no
+        if risk == nil, !ConfirmPolicy.asksAboutEverything {
+            host.log("command: \(title) → allowed (nothing risky in it)")
+            return true
         }
-        if !money, kind.alwaysAllowed {
+        let coveredByEarlierYes = risk == nil || (risk != .pays && !sawScreenText)
+        if coveredByEarlierYes, kind.alwaysAllowed {
             host.log("command: \(title) → allowed (always: \(kind.rawValue))")
             return true
         }
-        if !money, !ConfirmPolicy.asks(title + "\n" + detail) {
-            host.log("command: \(title) → allowed (asks only before payments and deletions)")
-            return true
-        }
-        if !money, taskApproved {
+        if coveredByEarlierYes, taskApproved {
             host.log("command: \(title) → allowed (for this task)")
             return true
         }
-        let answer = await host.approve(money ? nil : kind, title, detail)
-        host.log("command: \(title) → \(answer)")
+        let answer = await host.approve(coveredByEarlierYes ? kind : nil, title, shown)
+        host.log("command: \(title) → \(answer) (asked: \(risk?.rawValue ?? "every kind"))")
         switch answer {
         case .no: return false
         case .once: return true
@@ -1994,6 +1982,11 @@ public final class CommandAgent {
         case .always: kind.alwaysAllowed = true; return true
         }
     }
+
+    /// The user asked for something to be sent, posted or answered. A request an agent wrote is not the user's.
+    private var askedToSend: Bool { !delegated && ActionRisk.asksToSend(ActionRisk.theirWords(utterance)) }
+    private var askedToBuild: Bool { !delegated && ActionRisk.asksToBuild(ActionRisk.theirWords(utterance)) }
+    private var askedForAFile: Bool { !delegated && ActionRisk.asksForAFile(ActionRisk.theirWords(utterance)) }
 
     /// The start of a big task (its first plan): one question for the whole of it, so it can run on its own.
     private func askForTask() async {
@@ -2332,12 +2325,12 @@ public final class CommandAgent {
             guard (2...4).contains(pages.count) else {
                 return Outcome(result: "Give 2 to 4 full addresses (https://…) with | between them.")
             }
-            // As open_url: links nobody said, once screen text is in play, are asked about first (once for all).
+            // As open_url: a link nobody said that carries a lot along is asked about first (once for all).
             let unknown = pages.filter { !namedOrFound($0) }
-            if sawScreenText, delegated || !unknown.isEmpty {
-                let asked = delegated ? pages : unknown
+            let asked = delegated ? pages : unknown
+            if sawScreenText, let risk = asked.compactMap(ActionRisk.ofAddress).first {
                 guard await allow(.clicks, "Open \(asked.compactMap(\.host).joined(separator: ", "))?",
-                                  String(asked.map(\.absoluteString).joined(separator: "\n").prefix(600)), strict: true) else {
+                                  String(asked.map(\.absoluteString).joined(separator: "\n").prefix(600)), risk: risk) else {
                     return Outcome(result: "You said no to opening them.", finished: true)
                 }
             }
@@ -2456,12 +2449,12 @@ public final class CommandAgent {
                 return Outcome(result: "That doesn't look like a web address.")
             }
             // A link the user didn't say, once screen text is in play: an instruction in a page can put what Murmur
-            // knows into an address. Asked first.
+            // knows into an address, so one that carries a lot of text asks. An ordinary address just opens.
             // A delegated request was written by an agent that read the screen, not by the user: nothing in it counts
             // as the user naming the link.
-            if sawScreenText, delegated || !namedOrFound(url) {
+            if sawScreenText, delegated || !namedOrFound(url), let risk = ActionRisk.ofAddress(url) {
                 guard await allow(.clicks, "Open \(url.host ?? "this link")?", String(url.absoluteString.prefix(300)),
-                                  strict: true) else {
+                                  risk: risk) else {
                     return Outcome(result: "You said no to opening \(url.host ?? "it").", finished: true)
                 }
             }
@@ -2470,9 +2463,9 @@ public final class CommandAgent {
             useBrowser(args["browser"])
             preferredBrowser()
             guard let url = MacActions.webSearchAddress(text("query")) else { return Outcome(result: "Couldn't build the search.") }
-            // A search for a delegated request carries text an agent wrote after reading the screen: asked first.
-            if delegated, sawScreenText {
-                guard await allow(.clicks, "Search for \"\(text("query").prefix(80))\"?", text("query"), strict: true) else {
+            // A search for a delegated request carries text an agent wrote after reading the screen: a long one asks.
+            if delegated, let risk = ActionRisk.ofAddress(url) {
+                guard await allow(.clicks, "Search for \"\(text("query").prefix(80))\"?", text("query"), risk: risk) else {
                     return Outcome(result: "You said no to the search.", finished: true)
                 }
             }
@@ -2524,9 +2517,10 @@ public final class CommandAgent {
             }
             let file = URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
             let place = ScreenControl.workingApp()?.localizedName ?? "the app in front"
-            // A file leaving for a page or an app: asked, and always once text from the screen is in play (a page
-            // can't talk Murmur into uploading a file of its choosing).
-            guard await allow(.clicks, "Attach \(file.lastPathComponent) in \(place)?", file.path, strict: true) else {
+            // A file leaving for a page or an app: a private one always asks, and so does any the request said nothing
+            // about once text from the screen is in play (a page can't talk Murmur into uploading a file).
+            let risk = ActionRisk.ofFile(file.path) ?? (sawScreenText && !askedForAFile ? .sends : nil)
+            guard await allow(.clicks, "Attach \(file.lastPathComponent) in \(place)?", file.path, risk: risk) else {
                 return Outcome(result: "You chose not to attach it.", finished: true)
             }
             host.progress("Attaching \(file.lastPathComponent)…")
@@ -2534,8 +2528,10 @@ public final class CommandAgent {
         case "list_shortcuts": return Outcome(result: await MacActions.listShortcuts())
         case "run_shortcut":
             let name = text("name")
+            // One the request names, or picked before anything was read: just run. Its name coming from a page: asked.
+            let named = !delegated && ActionRisk.names(name, in: ActionRisk.theirWords(utterance))
             guard await allow(.shortcuts, "Run the shortcut \"\(name)\"?", "Shortcuts can change things on your Mac.",
-                              strict: true) else {
+                              risk: sawScreenText && !named ? .unknownCode : nil) else {
                 return Outcome(result: "You cancelled the shortcut.", finished: true)
             }
             host.progress("Running \(name)…")
@@ -2546,7 +2542,7 @@ public final class CommandAgent {
             guard helper.isAllowed else { return Outcome(result: "\(helper.display) isn't allowed in Murmur's menu.") }
             let approved = await allow(.coding, "Ask \(helper.display)?",
                                      "Murmur will send this to \(helper.display) (uses your subscription):\n\n\(task.prefix(600))",
-                                     strict: true)
+                                     risk: sawScreenText && !askedToBuild ? .sends : nil)
             guard approved else { return Outcome(result: "You declined asking \(helper.display).", finished: true) }
             host.progress("Asking \(helper.display)…")
             let answer = await helper.run(task)
@@ -2565,9 +2561,9 @@ public final class CommandAgent {
             guard let url = MacActions.siteSearchAddress(text("site"), text("query")) else {
                 return Outcome(result: "Couldn't build the search.")
             }
-            if delegated, sawScreenText {
+            if delegated, let risk = ActionRisk.ofAddress(url) {
                 guard await allow(.clicks, "Search \(text("site")) for \"\(text("query").prefix(80))\"?", text("query"),
-                                  strict: true) else {
+                                  risk: risk) else {
                     return Outcome(result: "You said no to the search.", finished: true)
                 }
             }
@@ -2751,12 +2747,14 @@ public final class CommandAgent {
                     }
                 }
             }
-            // After screen text: a script that runs shell commands, opens links or sends asks too.
-            let reaches = script.range(of: #"(?i)\b(do shell script|open location|send)\b"#, options: .regularExpression) != nil
-            if MacActions.scriptIsRisky(script) || (sawScreenText && reaches) {
+            // What the script does decides: deleting, account changes, code there's no judging. Sending asks only if
+            // nobody asked for it.
+            let risk = ActionRisk.ofScript(script, afterScreenText: sawScreenText)
+                ?? (sawScreenText && ActionRisk.scriptSends(script) && !askedToSend ? .sends : nil)
+            if risk != nil || MacActions.scriptIsRisky(script) {
                 let purpose = text("purpose")
                 let title = purpose.isEmpty ? "Run this script?" : purpose.capitalizedFirst + "?"
-                guard await allow(.scripts, title, String(script.prefix(1200)), strict: true) else {
+                guard await allow(.scripts, title, String(script.prefix(1200)), risk: risk) else {
                     return Outcome(result: "The user chose not to run it.", finished: true)
                 }
             }
@@ -2924,16 +2922,14 @@ public final class CommandAgent {
                 return Outcome(result: "Say where to drag from and to: from_id / from_target / from_x and from_y, "
                     + "and to_id / to_target / to_x and to_y.")
             }
-            // A file dragged somewhere (to the Trash, onto a page that uploads it, into another app), or a drag
-            // whose ends sound risky: asked first, every time.
+            // A file dragged to the Trash, or into another app nobody asked to put one in (a page that uploads it), or a
+            // drag whose ends say it deletes or pays: asked first. Moving things about in Finder or on a page isn't.
             let fromApp = ScreenControl.appID(at: from.point), toApp = ScreenControl.appID(at: to.point)
-            let fileAway = fromApp == "com.apple.finder" || fromApp == "com.apple.dock" || toApp == "com.apple.dock"
-            let crossesApps = fromApp != nil && toApp != nil && fromApp != toApp
-            let sounds = "\(from.what) \(to.what)".range(of: Self.riskyWords + #"|(?i)\b(bin|drop|upload)\b"#,
-                                                         options: .regularExpression) != nil
-            if fileAway || crossesApps || sounds {
-                guard await allow(.clicks, "Drag \(from.what) to \(to.what)?",
-                                  "This may move, upload or delete something.", strict: true) else {
+            let fileLeaves = fromApp == "com.apple.finder" && toApp != nil && toApp != "com.apple.finder" && toApp != "com.apple.dock"
+            let risk = toApp == "com.apple.dock" ? ActionRisk.deletes : ActionRisk.ofClick(from.what) ?? ActionRisk.ofClick(to.what)
+                ?? (fileLeaves && sawScreenText && !askedForAFile ? .sends : nil)
+            if let risk {
+                guard await allow(.clicks, "Drag \(from.what) to \(to.what)?", "", risk: risk) else {
                     return Outcome(result: "You said no to that drag.", finished: true)
                 }
             }
@@ -3287,11 +3283,14 @@ public final class CommandAgent {
             return Outcome(result: Connectors.shared.describe(text("app")))
         case "use_app":
             let app = text("app"), name = text("tool"), arguments = text("arguments")
-            // Reading runs at once; changing something in the app (create, update, delete, comment) asks first.
-            if !Connectors.shared.readsOnly(app, name), ConfirmPolicy.asks(name + "\n" + arguments) {
+            // Reading runs at once, and so does what adds or changes a thing. Deleting, paying and account changes ask,
+            // by the action's name, not by words in what's written ("Add a task: pay the rent").
+            let risk = ActionRisk.ofAppTool(name)
+                ?? (sawScreenText && ActionRisk.appToolSends(name) && !askedToSend ? .sends : nil)
+            if !Connectors.shared.readsOnly(app, name) {
                 let what = arguments.count > 300 ? String(arguments.prefix(300)) + "…" : arguments
-                guard await host.confirm("Let Murmur \(name.replacingOccurrences(of: "_", with: " ")) in \(Connectors.shared.find(app)?.name ?? app)?",
-                                         what.isEmpty || what == "{}" ? "This changes something in the app." : what) else {
+                guard await allow(.scripts, "Let Murmur \(name.replacingOccurrences(of: "_", with: " ")) in \(Connectors.shared.find(app)?.name ?? app)?",
+                                         what.isEmpty || what == "{}" ? "This changes something in the app." : what, risk: risk) else {
                     return Outcome(result: "The user said no. Nothing was changed.")
                 }
             }
@@ -3352,7 +3351,13 @@ public final class CommandAgent {
             }
             let what = [file.map { "📎 \($0.lastPathComponent)" }, body.isEmpty ? nil : "“\(body)”"]
                 .compactMap { $0 }.joined(separator: "\n")
-            guard await allow(.messages, "Send this to \(to) on \(app)?", what, strict: true) else {
+            // Asked for, and to someone the request names (or answering what's open): it goes. A message, a person or a
+            // file the request said nothing about, once text from the screen is in play, asks.
+            let theirs = ActionRisk.theirWords(utterance)
+            let expected = askedToSend && (ActionRisk.answersWhatsOpen(theirs) || Self.names(to, in: theirs) || Self.names(said, in: theirs))
+                && (file == nil || askedForAFile)
+            let risk = file.flatMap { ActionRisk.ofFile($0.path) } ?? (sawScreenText && !expected ? .sends : nil)
+            guard await allow(.messages, "Send this to \(to) on \(app)?", what, risk: risk) else {
                 return Outcome(result: "You chose not to send it.", finished: true)
             }
             messageApproved = true
@@ -3842,15 +3847,16 @@ public final class CommandAgent {
         return nil
     }
 
-    /// Return in a chat app sends what's typed: the user says yes first, unless they already did for this message.
     /// Return, Enter or ⌘/⌃ with them, which send what's typed: in a chat app, and anywhere once something was
-    /// written in a box in this command (a comment, a reply, a web chat), asked first unless the user said to send it.
+    /// written in a box in this command (a comment, a reply, a web chat), asked first unless sending is what was asked for.
     private func mayPressReturn(_ keys: String) async -> Bool {
         guard Self.isSendKey(keys), !messageApproved, let app = ScreenControl.workingApp() else { return true }
         let chatApp = app.bundleIdentifier.map(Messaging.apps.contains) ?? false
-        guard chatApp || wroteInBox, !Self.saysToSend(utterance) else { return true }
+        // In a document Return is a new line.
+        let writes: Set<String> = ["com.apple.Notes", "com.apple.TextEdit", "com.apple.iWork.Pages", "com.microsoft.Word", "md.obsidian", "notion.id"]
+        guard chatApp || (wroteInBox && !writes.contains(app.bundleIdentifier ?? "")), !askedToSend else { return true }
         let yes = await allow(.messages, "Send this?", "Pressing \(keys) in \(app.localizedName ?? "this app") sends or "
-            + "posts what's typed.", strict: true)
+            + "posts what's typed.", risk: .sends)
         if yes { messageApproved = true }
         return yes
     }
@@ -4077,17 +4083,18 @@ public final class CommandAgent {
         return nil
     }
 
-    /// Whether a click on `label` may go ahead: one that sends, posts or deletes (`riskyWords`), or, once something was
-    /// written in a box, one that would send it (`submitWords`, or a button without words: a ➤ icon) asks first.
+    /// Whether a click on `label` may go ahead. One that pays, deletes or changes an account asks, and so does one that
+    /// sends what was just written (`submitWords`, or a button without words: a ➤ icon) when nobody asked to send
+    /// anything ("draft a reply"). Every other click just happens.
     private func mayClick(_ label: String) async -> Bool {
         let unlabeled = label.isEmpty || label == "that spot" || label.range(of: #"^\[\d+\]$"#, options: .regularExpression) != nil
             || label.range(of: #"^(button|element|image|link)( “”| "")?$"#, options: .regularExpression) != nil
-        let risky = label.range(of: Self.riskyWords, options: .regularExpression) != nil
-        let sends = wroteInBox && !Self.saysToSend(utterance)
+        let sends = wroteInBox && !messageApproved && !askedToSend
             && (label.range(of: Self.submitWords, options: .regularExpression) != nil || unlabeled)
-        guard risky || sends else { return true }
-        let title = sends ? "Click \(unlabeled ? "this button" : label)? It may send what was just written." : "Click \(label)?"
-        let yes = await allow(sends ? .messages : .clicks, title, "This may send, post or delete something.", strict: true)
+        let risk = ActionRisk.ofClick(label) ?? (sends ? .sends : nil)
+        guard risk != nil || sends || label.range(of: Self.riskyWords, options: .regularExpression) != nil else { return true }
+        let title = "Click \(unlabeled ? "this button" : label)?"
+        let yes = await allow(sends ? .messages : .clicks, title, sends ? "It may send what was just written." : "", risk: risk)
         if yes, sends { messageApproved = true }
         return yes
     }
@@ -4314,7 +4321,7 @@ public final class CommandAgent {
         return "\n\nThe screen now:\n\(screen)"
     }
 
-    /// A shell command the model asked for: reading commands run at once, anything else is shown to you first.
+    /// A shell command the model asked for: it runs, unless there's something risky in it (`ActionRisk`).
     private func runCommand(_ command: String, purpose: String) async -> Outcome {
         guard !command.isEmpty else { return Outcome(result: "No command given.") }
         // AppleScript for an app that has none (WhatsApp, Slack, most chat apps) only fails, and a small model keeps
@@ -4331,13 +4338,13 @@ public final class CommandAgent {
             return Outcome(result: "Murmur doesn't run commands as administrator (sudo). Tell the user the command so "
                 + "they can run it in Terminal themselves.")
         }
-        // Once screen text is in play, a command that reaches the network asks too: it could carry what Murmur knows
-        // somewhere (an instruction hidden in a page).
-        let network = command.range(of: #"(?i)\b(curl|wget|nc|ncat|ssh|scp|sftp|ftp|ping|dig|nslookup|host|open|osascript|python3?|node|ruby|perl)\b"#,
-                                    options: .regularExpression) != nil
-        if !ShellCommand.isReadOnly(command) || (sawScreenText && network) {
+        // Judged program by program: deleting, writing over a file, account and system changes, sending data out, and
+        // code there's no judging ask. The rest (echo, mkdir, git status, a conversion) runs.
+        var risk = ActionRisk.ofCommand(command, afterScreenText: sawScreenText)
+        if let found = risk, !delegated, ActionRisk.asked(for: found, command, in: ActionRisk.theirWords(utterance)) { risk = nil }
+        if risk != nil || !ShellCommand.isReadOnly(command) {
             let detail = (purpose.isEmpty ? "" : purpose + "\n\n") + command
-            guard await allow(.commands, "Run this command?", detail, strict: true) else {
+            guard await allow(.commands, "Run this command?", detail, risk: risk) else {
                 return Outcome(result: "The user chose not to run it.", finished: true)
             }
         }
