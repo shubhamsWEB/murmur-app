@@ -17,12 +17,50 @@ final class MicWatchTests: XCTestCase {
         XCTAssertEqual(watch.look(nothing, plain: true, answered: false, quietFor: 2), .restart("no sound arrived for 2 s"))
     }
 
-    func testAMicrophoneThatNeverComesBackEndsLiveInsteadOfLeavingItDeaf() {
+    /// 28 Dec: "Live mode lost the microphone. Start it again." in the middle of a task, after a few seconds of trouble.
+    func testAMicrophoneAwayForAMinuteIsWaitedForAndOnlyTwoMinutesEndLive() {
         var watch = MicWatch()
         var verdicts: [MicWatch.Verdict] = []
-        for _ in 0..<8 { verdicts.append(watch.look(nothing, plain: true, answered: false, quietFor: 1)) }
-        XCTAssertEqual(verdicts.filter { if case .restart = $0 { return true } else { return false } }.count, 3)
-        XCTAssertEqual(verdicts.last, .lost)
+        for _ in 0..<60 { verdicts.append(watch.look(nothing, plain: true, answered: false, quietFor: 1)) }
+        XCTAssertFalse(verdicts.contains(.lost))
+        let restarts = verdicts.filter { if case .restart = $0 { return true } else { return false } }.count
+        XCTAssertTrue((8...16).contains(restarts), "tried again and again, but not every second: \(restarts)")
+        XCTAssertEqual(watch.look(sound, plain: true, answered: false, quietFor: 1), .fine, "back")
+        verdicts = (0..<(MicWatch.giveUpAfter + 5)).map { _ in watch.look(nothing, plain: true, answered: false, quietFor: 1) }
+        XCTAssertGreaterThanOrEqual(verdicts.firstIndex(of: .lost) ?? 0, MicWatch.giveUpAfter - 1)
+        XCTAssertTrue(verdicts.contains(.lost))
+    }
+
+    /// 28 Dec: the looks that queued up behind an open "Go ahead?" ran in one go when it was answered.
+    func testLooksHeldUpByAnOpenQuestionCountAsOne() {
+        var watch = MicWatch(), pace = LookPace()
+        var verdicts: [MicWatch.Verdict] = [], looks = 0
+        for second in 0..<5 where pace.due(Double(second)) {
+            verdicts.append(watch.look(sound, plain: true, answered: true, quietFor: 0))
+        }
+        // Thirty seconds of question, then thirty looks within a few milliseconds: all the sound is in the first.
+        for held in 0..<30 where pace.due(35 + Double(held) * 0.001) {
+            looks += 1
+            verdicts.append(watch.look(held == 0 ? sound : nothing, plain: true, answered: false, quietFor: 30))
+        }
+        if pace.due(36) { verdicts.append(watch.look(sound, plain: true, answered: true, quietFor: 0)) }
+        XCTAssertEqual(looks, 1)
+        XCTAssertEqual(verdicts, Array(repeating: .fine, count: 7))
+        // Without the pace, those looks alone restart a microphone that was never gone.
+        var unpaced = MicWatch()
+        let all = (0..<30).map { unpaced.look($0 == 0 ? sound : nothing, plain: true, answered: false, quietFor: 30) }
+        XCTAssertTrue(all.contains { if case .restart = $0 { return true } else { return false } })
+    }
+
+    func testAMicrophoneThatStopsAndStartsKeepsLiveGoingAndIsLeftPlain() {
+        var watch = MicWatch()
+        for round in 0..<40 {
+            for _ in 0..<5 { XCTAssertEqual(watch.look(sound, plain: true, answered: true, quietFor: 0), .fine) }
+            for _ in 0..<5 { XCTAssertNotEqual(watch.look(nothing, plain: true, answered: false, quietFor: 1), .lost) }
+            if round >= 1 { XCTAssertTrue(watch.keepPlain) }
+        }
+        for _ in 0..<60 { _ = watch.look(sound, plain: true, answered: true, quietFor: 0) }
+        XCTAssertFalse(watch.keepPlain, "a good minute forgets it")
     }
 
     func testDigitalSilenceFromThePlainMicrophoneGetsOneFreshStartAndVoiceProcessingsSilenceNone() {

@@ -153,9 +153,9 @@ Typing is the default, so Murmur only treats your words as a command when it’s
   System Events): “remind me to call Mom at 6”, “what’s on my calendar tomorrow”, “draft an email to Rahul”, “turn on
   dark mode”. macOS asks once per app (“Murmur wants to control Reminders”).
 - **Mac switches:** Bluetooth, Wi-Fi, brightness to a percentage, volume, pause / resume / skip what’s playing.
-- **Asks before:** quitting an app, running a Shortcut, clicking anything risky, running a Terminal command that
-  changes anything (commands that only read run straight away; `sudo` never runs), and starting Claude Code or
-  Codex (unless you turn on *Start without asking*).
+- **Asks before:** paying, deleting, changing an account or your Mac's protection, writing over a file, installing
+  software, running code it doesn't know, and sending something you didn't ask it to. Everything else just happens;
+  `sudo` never runs.
 
 Say “Murmur, …” first or hold ⌃ to make sure something is treated as a command. **Open Log** in the menu bar menu
 shows every decision and why.

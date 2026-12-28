@@ -46,29 +46,52 @@ public final class MicPulse: @unchecked Sendable {
     }
 }
 
+/// Keeps looks a second apart. While a "Go ahead?" question is open the main thread is busy and the looks queue up; when
+/// it's answered they all run at once. The first finds the sound that arrived meanwhile and the rest find nothing, which
+/// read as a dead microphone: a question left open for nine seconds ended Live, and the task that had asked it (28 Dec).
+public struct LookPace: Sendable {
+    /// Less than this since the last look: one that was held up, with nothing to say.
+    public static let least = 0.6
+    private var last: Double?
+
+    public init() {}
+
+    /// Whether a look at `now` (seconds on a clock that doesn't jump) is one to act on.
+    public mutating func due(_ now: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
+        if let last, now - last < Self.least { return false }
+        last = now
+        return true
+    }
+}
+
 public struct MicWatch: Sendable {
     public enum Verdict: Equatable, Sendable {
         case fine
         /// Start the microphone again (as it is, voice processing or plain): why, for the log.
         case restart(String)
-        /// It keeps stopping: Live ends and says so, rather than sitting there deaf.
+        /// Nothing has arrived for `giveUpAfter` seconds, however often it was started again.
         case lost
         /// Sound as loud as speech keeps arriving and the speech service has answered nothing: connect again.
         case reconnect
     }
 
-    /// Looks in a row without any sound arriving before the microphone is started again.
-    public static let stalledLooks = 2
     /// Looks in a row of nothing but digital silence from the plain microphone before one fresh start.
     public static let silentLooks = 4
-    /// Fresh starts before Live gives the microphone up; a minute of sound arriving forgets them.
-    public static let restartsAllowed = 3
+    /// Looks without sound before each fresh start in turn (the last one from there on): the sound device can be busy
+    /// for a while as it changes hands. Until 28 Dec three starts in a minute ended Live, and the task with it.
+    public static let waits = [2, 2, 3, 5]
+    /// Seconds without any sound at all before Live says the microphone is gone.
+    public static let giveUpAfter = 120
+    /// Fresh starts after which the microphone is left plain: voice processing may be what stops it.
+    public static let plainAfter = 2
     /// Looks with speech-loud sound, and seconds without a word from the speech service, before connecting again.
     public static let loudLooks = 6
     public static let unansweredSeconds = 12.0
     public static let reconnectsAllowed = 2
 
+    /// Looks without sound: since the last fresh start, and altogether.
     private var stalled = 0
+    public private(set) var deaf = 0
     private var silent = 0
     private var silenceTried = false
     private var restarts = 0
@@ -85,11 +108,14 @@ public struct MicWatch: Sendable {
             healthy = 0
             silent = 0
             stalled += 1
-            guard stalled >= Self.stalledLooks else { return .fine }
+            deaf += 1
+            guard stalled >= Self.waits[min(restarts, Self.waits.count - 1)] else { return .fine }
             stalled = 0
-            return again("no sound arrived for \(Self.stalledLooks) s")
+            guard deaf < Self.giveUpAfter else { return .lost }
+            return again("no sound arrived for \(deaf) s")
         }
         stalled = 0
+        deaf = 0
         healthy += 1
         if healthy >= 60 { restarts = 0 }
         if plain, seen.onlySilence {
@@ -113,6 +139,9 @@ public struct MicWatch: Sendable {
 
     private mutating func again(_ why: String) -> Verdict {
         restarts += 1
-        return restarts > Self.restartsAllowed ? .lost : .restart(why)
+        return .restart(why)
     }
+
+    /// It has stopped more than once lately: start it plain, and leave it so for a while.
+    public var keepPlain: Bool { restarts >= Self.plainAfter }
 }

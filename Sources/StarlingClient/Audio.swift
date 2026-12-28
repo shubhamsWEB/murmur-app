@@ -159,6 +159,9 @@ public final class MicStreamer {
     public private(set) var buffers = 0
     private var firstChannelOnly = false
 
+    /// The Mac's microphone now, for the log.
+    public var inputName: String { AVCaptureDevice.default(for: .audio)?.localizedName ?? "no microphone" }
+
     public init() {}
 
     public static var permission: AVAuthorizationStatus { AVCaptureDevice.authorizationStatus(for: .audio) }

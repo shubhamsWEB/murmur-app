@@ -38,8 +38,14 @@ public final class EchoGuard {
     private var switchedOn: Date?
     /// Voice processing didn't start on this microphone: not tried again this session.
     private var failed = false
-    /// The microphone couldn't be started again at all.
+    /// The microphone has been stopping: no switching until then.
+    private var plainUntil = Date.distantPast
+    /// The microphone hasn't started again for `giveUpAfter` seconds.
     public var lost: () -> Void = {}
+    /// Whether this starts a stopped microphone again itself (Sarvam's Live watches its own with `MicWatch`).
+    public var restartsMic = true
+    private var stoppedLooks = 0
+    private var pace = LookPace()
     /// Whether the Mac's own sound is being taken out now.
     public var cancelling: Bool { mic.cancelsEcho }
     /// Whether another app's sound reaches the microphone now (by the last look).
@@ -47,6 +53,8 @@ public final class EchoGuard {
 
     /// Seconds of quiet before going back to the plain microphone (a pause between two videos keeps it on).
     static let quietBeforePlain = 8.0
+    /// Seconds without switching after the microphone didn't come back.
+    static let plainFor = 60.0
 
     public init(mic: MicStreamer, sound: @escaping () -> Sound, log: @escaping (String) -> Void) {
         self.mic = mic
@@ -69,9 +77,32 @@ public final class EchoGuard {
         timer = nil
     }
 
+    /// The microphone keeps stopping: leave it plain for a minute.
+    public func leavePlain() {
+        plainUntil = Date().addingTimeInterval(Self.plainFor)
+        switchedOn = nil
+        playingLooks = 0
+    }
+
     private func look() {
+        guard pace.due() else { return }
         let now = sound()
         hearsTheMac = now.reachesMicrophone
+        // It didn't come back after a switch (another app was taking the device): tried again, not given up.
+        guard mic.running else {
+            guard restartsMic else { return }
+            stoppedLooks += 1
+            guard stoppedLooks % 3 == 0 else { return }
+            if mic.restart(echoCancelling: false) {
+                log("live: the microphone is back after \(stoppedLooks) s")
+                stoppedLooks = 0
+            } else if stoppedLooks >= MicWatch.giveUpAfter {
+                stop()
+                lost()
+            }
+            return
+        }
+        stoppedLooks = 0
         // Voice processing went on and no sound has come since: this microphone goes silent with it. Back to the plain one.
         if mic.cancelsEcho, let since = switchedOn, Date().timeIntervalSince(since) >= 2 {
             switchedOn = nil
@@ -86,7 +117,7 @@ public final class EchoGuard {
             quietSince = nil
             playingLooks += 1
             // Two looks running: a notification's ping isn't worth a second of lost speech.
-            if playingLooks >= 2, !mic.cancelsEcho, !failed { change(to: true) }
+            if playingLooks >= 2, !mic.cancelsEcho, !failed, Date() >= plainUntil { change(to: true) }
         } else {
             playingLooks = 0
             guard mic.cancelsEcho else { return }
@@ -102,9 +133,9 @@ public final class EchoGuard {
         // The device can be busy for a moment as it changes hands: once more, on the plain microphone.
         if !back { back = mic.restart(echoCancelling: false) }
         guard back else {
-            log("live: the microphone didn't start again (\(mic.echoProblem ?? "no reason given"))")
-            stop()
-            lost()
+            log("live: the microphone (\(mic.inputName)) didn't start again after switching "
+                + "(\(mic.echoProblem ?? "no reason given")); trying again")
+            leavePlain()
             return
         }
         if on, !mic.cancelsEcho {
