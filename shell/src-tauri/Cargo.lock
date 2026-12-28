@@ -634,9 +634,9 @@ checksum = "7c74b8349d32d297c9134b8c88677813a227df8f779daa29bfc29c183fe3dca6"
 
 [[package]]
 name = "cookie"
-version = "0.18.2"
+version = "0.18.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87"
+checksum = "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010"
 dependencies = [
  "time",
  "version_check",
@@ -845,7 +845,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.7",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1373,98 +1373,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
 dependencies = [
  "percent-encoding",
-]
-
-[[package]]
-name = "starling-brain"
-version = "0.2.0"
-dependencies = [
- "base64 0.22.1",
- "fancy-regex 0.20.2",
- "starling-gate",
- "starling-lines",
- "starling-protocol",
- "starling-pycompat",
- "futures-util",
- "hyper-util",
- "jpeg-encoder",
- "libc",
- "png 0.17.16",
- "regex",
- "reqwest",
- "rustls",
- "rustls-platform-verifier",
- "serde",
- "serde_json",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "toml 1.1.8+spec-1.1.0",
- "windows-registry 0.101.0",
- "windows-sys 0.61.2",
- "zune-jpeg",
-]
-
-[[package]]
-name = "starling-client-core"
-version = "0.2.0"
-dependencies = [
- "starling-protocol",
- "serde",
- "serde_json",
- "tungstenite",
-]
-
-[[package]]
-name = "starling-gate"
-version = "0.2.0"
-dependencies = [
- "fancy-regex 0.20.2",
- "starling-lines",
- "starling-pycompat",
- "regex",
-]
-
-[[package]]
-name = "starling-lines"
-version = "0.2.0"
-dependencies = [
- "starling-pycompat",
- "serde_json",
-]
-
-[[package]]
-name = "starling-linux"
-version = "0.2.0"
-dependencies = [
- "starling-client-core",
- "jpeg-encoder",
- "serde",
- "x11rb",
- "zbus",
-]
-
-[[package]]
-name = "starling-protocol"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "starling-pycompat"
-version = "0.2.0"
-dependencies = [
- "fancy-regex 0.20.2",
-]
-
-[[package]]
-name = "starling-windows"
-version = "0.2.0"
-dependencies = [
- "starling-client-core",
- "windows 0.62.2",
 ]
 
 [[package]]
@@ -2762,10 +2670,6 @@ dependencies = [
  "drag",
  "fancy-regex 0.14.0",
  "flate2",
- "starling-brain",
- "starling-client-core",
- "starling-linux",
- "starling-windows",
  "gio",
  "gtk",
  "libc",
@@ -2778,6 +2682,10 @@ dependencies = [
  "serde_json",
  "sha2",
  "sherpa-onnx",
+ "starling-brain",
+ "starling-client-core",
+ "starling-linux",
+ "starling-windows",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
@@ -4370,6 +4278,98 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "starling-brain"
+version = "0.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "fancy-regex 0.20.2",
+ "futures-util",
+ "hyper-util",
+ "jpeg-encoder",
+ "libc",
+ "png 0.17.16",
+ "regex",
+ "reqwest",
+ "rustls",
+ "rustls-platform-verifier",
+ "serde",
+ "serde_json",
+ "starling-gate",
+ "starling-lines",
+ "starling-protocol",
+ "starling-pycompat",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "toml 1.1.8+spec-1.1.0",
+ "windows-registry 0.101.0",
+ "windows-sys 0.61.2",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "starling-client-core"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "starling-protocol",
+ "tungstenite",
+]
+
+[[package]]
+name = "starling-gate"
+version = "0.2.0"
+dependencies = [
+ "fancy-regex 0.20.2",
+ "regex",
+ "starling-lines",
+ "starling-pycompat",
+]
+
+[[package]]
+name = "starling-lines"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+ "starling-pycompat",
+]
+
+[[package]]
+name = "starling-linux"
+version = "0.2.0"
+dependencies = [
+ "jpeg-encoder",
+ "serde",
+ "starling-client-core",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
+name = "starling-protocol"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "starling-pycompat"
+version = "0.2.0"
+dependencies = [
+ "fancy-regex 0.20.2",
+]
+
+[[package]]
+name = "starling-windows"
+version = "0.2.0"
+dependencies = [
+ "starling-client-core",
+ "windows 0.62.2",
+]
 
 [[package]]
 name = "string_cache"
