@@ -2756,7 +2756,7 @@ dependencies = [
 
 [[package]]
 name = "murmur-shell"
-version = "1.13.1"
+version = "1.13.2"
 dependencies = [
  "cpal",
  "drag",
