@@ -6,15 +6,15 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.13.1</title>
-      <pubDate>Mon, 28 Dec 2026 09:59:29 +0000</pubDate>
-      <sparkle:version>46</sparkle:version>
-      <sparkle:shortVersionString>1.13.1</sparkle:shortVersionString>
+      <title>Murmur 1.13.2</title>
+      <pubDate>Mon, 28 Dec 2026 15:09:45 +0000</pubDate>
+      <sparkle:version>47</sparkle:version>
+      <sparkle:shortVersionString>1.13.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>The Live mascot stays with you over full-screen apps</h3>
-<ul><li><b>The mascot no longer goes missing in full screen.</b> On the Mac, if you started Live with Murmur's window open, closed that window and then switched to an app in full screen, the mascot was gone. Murmur now checks that it's really on your screen, and puts it back if it isn't. The same goes for the floating button, answers and the other small windows Murmur keeps over your apps.</li></ul>
-<p>The Windows app works the same as in 1.13.0, with the new version number.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.13.1/Murmur-1.13.1.dmg" type="application/octet-stream" sparkle:edSignature="+Z7qnkPJ+9GAw9s0hl5H70KpbbjM16HqfBYenjIKYOoZ0PyZZn6TQeWnk4KAo4tDwKXUo9ZupiQxZUwMFpRVAg==" length="31826515"/>
+      <description><![CDATA[<h3>Live keeps going, and Murmur stops asking about small things</h3>
+<ul><li><b>Live no longer ends in the middle of a task.</b> On the Mac, answering a "Run this command?" question could end Live seconds later with "Live mode lost the microphone". Murmur misread the wait as a dead microphone. If the microphone really does drop out, Live now says so, keeps trying to get it back and carries on with the task. It ends only after two minutes without any sound.</li><li><b>Murmur asks only before something risky.</b> On the Mac, it used to ask about nearly every step once it had read your screen. Now opening pages, clicking, typing, everyday commands and sending what you asked for just happen. It still asks before paying, deleting, writing over a file, changing an account or your Mac's protection, installing or running something it doesn't know, and sending something you didn't ask it to. In Live it asks only about paying, deleting or writing over something, account changes and private files.</li><li><b>Want to be asked about everything?</b> Turn off "Ask only before something risky" in Settings, under Permissions.</li></ul>
+<p>The Windows app works the same as in 1.13.1, with the new version number.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.13.2/Murmur-1.13.2.dmg" type="application/octet-stream" sparkle:edSignature="T490dF1yUomk4jI6ccLDRYvmCiCu0dFSc1E7oS9KWjcpPr/G0nnEG2LIvZENrkZVc7j4VXVHreHBlfwRm6IVCQ==" length="31936083"/>
     </item>
   </channel>
 </rss>

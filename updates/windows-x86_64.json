@@ -1,11 +1,11 @@
 {
-  "version": "1.13.1",
-  "notes": "## The Live mascot stays with you over full-screen apps\n\n- **The mascot no longer goes missing in full screen.** On the Mac, if you started Live with Murmur's window open, closed that window and then switched to an app in full screen, the mascot was gone. Murmur now checks that it's really on your screen, and puts it back if it isn't. The same goes for the floating button, answers and the other small windows Murmur keeps over your apps.\n\nThe Windows app works the same as in 1.13.0, with the new version number.",
-  "pub_date": "2026-12-28T09:59:29Z",
+  "version": "1.13.2",
+  "notes": "## Live keeps going, and Murmur stops asking about small things\n\n- **Live no longer ends in the middle of a task.** On the Mac, answering a \"Run this command?\" question could end Live seconds later with \"Live mode lost the microphone\". Murmur misread the wait as a dead microphone. If the microphone really does drop out, Live now says so, keeps trying to get it back and carries on with the task. It ends only after two minutes without any sound.\n- **Murmur asks only before something risky.** On the Mac, it used to ask about nearly every step once it had read your screen. Now opening pages, clicking, typing, everyday commands and sending what you asked for just happen. It still asks before paying, deleting, writing over a file, changing an account or your Mac's protection, installing or running something it doesn't know, and sending something you didn't ask it to. In Live it asks only about paying, deleting or writing over something, account changes and private files.\n- **Want to be asked about everything?** Turn off \"Ask only before something risky\" in Settings, under Permissions.\n\nThe Windows app works the same as in 1.13.1, with the new version number.",
+  "pub_date": "2026-12-28T15:09:45Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ2RQUlRLbGpiaUtTTDVTRHlRb3J5aFFNZlp6ZTdINllJN0FYdVZ3KzhHT1V2OENIMEhUYTVCY3d6bTJPK2sraUZZZGdhR3pjVXY4OXNVM3FWMDE4YlN1ZmRQUS9Qamc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDQ5NzkxCWZpbGU6TXVybXVyXzEuMTMuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xMy4xCmlUZnRhWUFhekdVZUhqWEZCV3NCdFZjaXBwdFZ4WmJlcE1mWkVnWXVQL3dDZjdueSsxWlVBQjcweHdUbjNRV2xmd3FGWWltSytvVjRZY3F6M3Q0TkJ3PT0K",
-      "url": "https://github.com/shubhamsWEB/murmur-app/releases/download/v1.13.1/Murmur_1.13.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQ2RQUlRLbGpiaUZaM1ZrY201WjI1YWtBRmRETGVjUTVWTlA4eE0rNlIzaUgwZVVLd3Y4SlFpOVhId3krOTFsa0FQOUJVWGVwcUdjYUZpUkNBNk9tOTh5aEhlTkk4Q1FZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDY0NzYwCWZpbGU6TXVybXVyXzEuMTMuMl94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4xMy4yCmt3dWtLNVluOWoyRklVL2VLTFVHeGptQlJqNkZUbWhEM29oMHUyMFRDbHZvY3VLTHVvNjVUZW9hbFAzaEthTnUrYnpXOXhzS2hncUVMRU44SlJhM0F3PT0K",
+      "url": "https://github.com/shubhamsWEB/murmur-app/releases/download/v1.13.2/Murmur_1.13.2_x64-setup.exe"
     }
   }
 }
