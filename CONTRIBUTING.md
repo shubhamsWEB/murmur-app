@@ -33,5 +33,10 @@ By contributing, you agree that your work is released under the [MIT licence](LI
 
 ## Be kind
 
-Assume good faith, keep feedback about the code, and help newcomers find their way. The maintainer may remove
-comments or block accounts that harass anyone.
+Assume good faith, keep feedback about the code, and help newcomers find their way. Everyone taking part is
+expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). The maintainer may remove comments or block accounts
+that harass anyone.
+
+## Reporting a security problem
+
+Don't open a public issue for security problems. Follow [SECURITY.md](SECURITY.md) instead.
