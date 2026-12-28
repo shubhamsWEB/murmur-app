@@ -1,6 +1,6 @@
 torch
 torchaudio
-transformers==4.57.6
+transformers==5.25.0
 accelerate
 librosa
 soundfile
