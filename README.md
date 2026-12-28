@@ -294,6 +294,10 @@ Windows betas between releases are published by **Windows release** from `.githu
 - **Website:** [usemurmur.org](https://usemurmur.org/), source in
   [shubhamsWEB/murmur](https://github.com/shubhamsWEB/murmur)
 
+## Support
+
+Questions, ideas and help → [GitHub Discussions](https://github.com/shubhamsWEB/murmur-app/discussions). Bugs and feature requests → [issue templates](https://github.com/shubhamsWEB/murmur-app/issues/new/choose). More in [SUPPORT.md](SUPPORT.md).
+
 ## Contributing
 
 Contributions are welcome: bug reports, fixes, docs and translations. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.

@@ -1,0 +1,5 @@
+Contact: mailto:shubhama664@gmail.com
+Expires: 2027-12-31T23:59:00.000Z
+Preferred-Languages: en, hi
+Canonical: https://github.com/shubhamsWEB/murmur-app/blob/main/.well-known/security.txt
+Policy: https://github.com/shubhamsWEB/murmur-app/blob/main/SECURITY.md
