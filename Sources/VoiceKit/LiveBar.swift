@@ -2,6 +2,11 @@ import AppKit
 import MurmurScreenAgent
 import SwiftUI
 
+extension Notification.Name {
+    /// Live's window just came up: the app sees to it that it's really on screen, over a full-screen app too.
+    public static let murmurLiveShown = Notification.Name("MurmurLiveShown")
+}
+
 /// Live mode's orb: a glass sphere with Murmur's starling inside, just under the menu bar while a session is on, like
 /// OpenAI's Skydive. Only the light changes: the ring breathes and ripples while you talk (your words under it), a
 /// comet runs round it while Murmur thinks, it fills with warm light while Murmur works, and it rests while it waits.
@@ -154,6 +159,7 @@ final class LiveBar {
         }
         LiveAnswers.shared.onChange = { [weak self] showing in self?.state.answersShown = showing }
         startMouseWatch()
+        NotificationCenter.default.post(name: .murmurLiveShown, object: nil)
     }
 
     func hide() {
