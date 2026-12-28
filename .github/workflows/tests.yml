@@ -40,14 +40,10 @@ jobs:
           key: llama-mac-${{ hashFiles('scripts/build-llama.sh', 'scripts/llama.cpp-no-logits.patch') }}
       - name: llama.cpp
         run: scripts/build-llama.sh
-      # The tests alone, not the app with them: Xcode 26.6's compiler crashes on the app's unoptimised build.
-      - name: Build the tests
-        run: swift build --product MurmurPackageTests
+      - name: Build the app and the tests
+        run: swift build --build-tests
       - name: Test
         run: swift test --skip-build
-      - name: The app builds, as it's released
-        if: success() || failure()
-        run: swift build -c release --product MurmurApp
 
   windows:
     name: Windows
