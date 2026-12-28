@@ -101,7 +101,7 @@ pub trait Host {
     /// The PC's own tools (apps, places, the web, sound, the screen, keys, the clipboard). `browser`: the one to use
     /// for web pages, if one was named or chosen.
     fn act(&mut self, tool: &str, call: &Call, browser: Option<&str>) -> Outcome;
-    /// What this click would press ("button "Delete" of: Shalina Bhargava…"), for the question that comes before one
+    /// What this click would press ("button "Delete" of: Priya Menon…"), for the question that comes before one
     /// that sends or deletes; an error is why it can't be told which (nothing is asked or clicked, the model is told).
     /// None where it can't say.
     fn click_target(&mut self, _call: &Call) -> Option<Result<String, String>> {

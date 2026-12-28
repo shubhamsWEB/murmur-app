@@ -140,7 +140,7 @@ pub fn system_prompt() -> String {
          read_screen says whose each is. Click the one that belongs to what the user named, by its number, never just any \
          with that name. After Reply, Edit or Comment, type into the box that appeared (its “of:” shows it), not the \
          post's own comment box. Before done, check it landed under the right one.",
-        "- Names said aloud may be spelled as they sounded (\"Charleena\" for Shalina). When one name on screen sounds \
+        "- Names said aloud may be spelled as they sounded (\"Preeya\" for Priya). When one name on screen sounds \
          like the one asked for and no other does, take it and say which you took; ask only when two could be meant, or \
          none sounds like it.",
         "- Never make up an address with a person's or an account's name in it (a profile, a channel, a repository): a \

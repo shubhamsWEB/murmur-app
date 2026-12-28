@@ -427,7 +427,7 @@ mod win {
     pub struct Target {
         element: IUIAutomationElement,
         name: String,
-        /// `[7] button "Reply" of: Shalina Bhargava · Great work!`
+        /// `[7] button "Reply" of: Priya Menon · Lovely work!`
         pub what: String,
     }
 
@@ -1091,7 +1091,7 @@ mod win {
                 RegisterClassW(&class);
                 let top = put_in(std::ptr::null_mut(), "MurmurScreenTest", "Activity", 0, 10, 460);
                 let mut reply = std::ptr::null_mut();
-                for (n, (who, words)) in [("Faraz Saeed", "Nice brother"), ("Shalina Bhargava", "Great work!")].iter().enumerate() {
+                for (n, (who, words)) in [("Arjun Das", "Well done"), ("Priya Menon", "Lovely work!")].iter().enumerate() {
                     let panel = put_in(top, "MurmurScreenTest", "", 0, 10 + 110 * n as i32, 100);
                     put_in(panel, "STATIC", who, 0, 5, 20);
                     put_in(panel, "STATIC", words, 0, 30, 20);
@@ -1120,25 +1120,25 @@ mod win {
             assert!(list.iter().any(|n| n.depth > 0), "read as a tree, not the plain list it falls back on");
             let outline = outline::read(&elements(&list, true), 9000);
             println!("{}", outline.text);
-            assert!(outline.text.contains("button \"Reply\" of: Faraz Saeed · Nice brother"));
-            assert!(outline.text.contains("button \"Reply\" of: Shalina Bhargava · Great work!"));
+            assert!(outline.text.contains("button \"Reply\" of: Arjun Das · Well done"));
+            assert!(outline.text.contains("button \"Reply\" of: Priya Menon · Lovely work!"));
             assert!(outline.text.contains("priya@example.com"));
             assert!(outline.text.contains("(a password: not read)") && !outline.text.contains("sesame"));
 
             // Not told whose: nothing pressed, and the numbers it's given work.
             let said = aim_in(&automation, &root, "Reply", "").err().expect("a guess");
             assert!(said.starts_with("Not clicked: 2 things here fit “Reply”"), "{said}");
-            let number = outline.controls.iter().find(|c| c.of.as_deref().is_some_and(|of| of.starts_with("Shalina"))).unwrap().number;
-            assert!(aim("", "", number).unwrap().what.contains("Shalina"));
+            let number = outline.controls.iter().find(|c| c.of.as_deref().is_some_and(|of| of.starts_with("Priya"))).unwrap().number;
+            assert!(aim("", "", number).unwrap().what.contains("Priya"));
             // One that deletes isn't pressed by its number alone, nor under another name.
             let delete = outline.controls.iter().find(|c| c.label == "Delete").unwrap().number;
             assert!(aim("", "", delete).err().unwrap().contains("label \"Delete\""));
             assert!(aim("Reply", "", delete).is_err());
             assert!(aim("Delete", "", delete).is_ok());
 
-            let hers = aim_in(&automation, &root, "Reply", "Shalina").unwrap().unwrap();
+            let hers = aim_in(&automation, &root, "Reply", "Priya").unwrap().unwrap();
             let clicked = click(&hers);
-            assert!(clicked.starts_with("Clicked button \"Reply\" of: Shalina Bhargava"), "{clicked}");
+            assert!(clicked.starts_with("Clicked button \"Reply\" of: Priya Menon"), "{clicked}");
             std::thread::sleep(Duration::from_millis(300));
             assert_eq!(PRESSED.load(Ordering::SeqCst), reply, "the Reply under hers, not the other");
         }

@@ -46,7 +46,7 @@ pub struct Control {
     pub kind: &'static str,
     pub label: String,
     state: String,
-    /// What it belongs to ("Shalina Bhargava · Great work!"), when others share its name.
+    /// What it belongs to ("Priya Menon · Lovely work!"), when others share its name.
     pub of: Option<String>,
     /// Which element it is, and the first one after it that isn't inside it.
     pub element: usize,
@@ -56,7 +56,7 @@ pub struct Control {
 }
 
 impl Control {
-    /// `button "Reply" of: Shalina Bhargava · Great work!`
+    /// `button "Reply" of: Priya Menon · Lovely work!`
     pub fn described(&self) -> String {
         format!("{} \"{}\"{}{}", self.kind, self.label, self.state,
                 self.of.as_ref().map(|of| format!(" of: {of}")).unwrap_or_default())
@@ -349,7 +349,7 @@ fn score(name: &str, asked: &str) -> u8 {
 }
 
 /// The control that `asked` names, among those on screen. `near`: words close to it (a person's name, a title). The
-/// words may also describe it: "Reply under Shalina Bhargava's comment".
+/// words may also describe it: "Reply under Priya Menon's comment".
 pub fn pick(asked: &str, near: &str, controls: &[Control]) -> Pick {
     let want = fold(asked);
     if want.is_empty() {
@@ -577,10 +577,10 @@ mod tests {
                            text(2, "It's 11:40 at night. You have one more message to send."),
                            group(2), button(3, "Like"), button(3, "Comment"), control(2, "text field", BOX)];
         out.extend(comment(2, "Shubham Agrawal", "Murmur is free to download", false, vec![]));
-        out.extend(comment(2, "Faraz Saeed", "Nice brother", false, vec![]));
-        out.extend(comment(2, "Shalina Bhargava", "Great work! Have plenty of questions", open,
+        out.extend(comment(2, "Arjun Das", "Well done", false, vec![]));
+        out.extend(comment(2, "Priya Menon", "Lovely work! I have a few questions", open,
                            comment(3, "Shubham Agrawal", "Thank you! Free on Friday?", false, vec![])));
-        out.extend(comment(2, "Nikhil Rao", "Does it work offline?", false, vec![]));
+        out.extend(comment(2, "Kabir Iyer", "Does it work offline?", false, vec![]));
         out
     }
 
@@ -602,8 +602,8 @@ mod tests {
         let controls = controls(&page(false));
         let replies = named(&controls, "Reply");
         let whose: Vec<&str> = replies.iter().map(|c| c.of.as_deref().unwrap_or_default().split(" · ").next().unwrap()).collect();
-        assert_eq!(whose, ["Shubham Agrawal", "Faraz Saeed", "Shalina Bhargava", "Shubham Agrawal", "Nikhil Rao"]);
-        assert_eq!(replies[2].of.as_deref(), Some("Shalina Bhargava · Great work! Have plenty of questions"));
+        assert_eq!(whose, ["Shubham Agrawal", "Arjun Das", "Priya Menon", "Shubham Agrawal", "Kabir Iyer"]);
+        assert_eq!(replies[2].of.as_deref(), Some("Priya Menon · Lovely work! I have a few questions"));
         assert_eq!(replies[3].of.as_deref(), Some("Shubham Agrawal · Thank you! Free on Friday?"), "a reply in a comment is its own");
     }
 
@@ -611,11 +611,11 @@ mod tests {
     fn the_list_is_in_reading_order_with_every_name_where_it_stands() {
         let outline = read(&page(false), 9000);
         let lines: Vec<&str> = outline.text.lines().collect();
-        let shalina = lines.iter().position(|l| l.contains("link \"Shalina Bhargava\"")).unwrap();
-        assert_eq!(lines[shalina + 1], "• 1st", "said by every comment, and listed in every one");
-        assert_eq!(lines[shalina + 2], "Great work! Have plenty of questions");
-        assert!(lines[shalina + 3].contains("button \"Like\" of: Shalina Bhargava"));
-        assert!(lines[shalina + 4].contains("button \"Reply\" of: Shalina Bhargava"));
+        let priya = lines.iter().position(|l| l.contains("link \"Priya Menon\"")).unwrap();
+        assert_eq!(lines[priya + 1], "• 1st", "said by every comment, and listed in every one");
+        assert_eq!(lines[priya + 2], "Lovely work! I have a few questions");
+        assert!(lines[priya + 3].contains("button \"Like\" of: Priya Menon"));
+        assert!(lines[priya + 4].contains("button \"Reply\" of: Priya Menon"));
         assert!(!lines.contains(&"Reply"), "a button's own words aren't listed again");
         // Numbered from 1 with none left out, each number the control's own.
         let numbers: Vec<usize> = outline.controls.iter().filter_map(|c| c.number).collect();
@@ -625,17 +625,17 @@ mod tests {
     #[test]
     fn a_button_is_picked_by_whose_it_is_and_never_guessed() {
         let controls = controls(&page(false));
-        let hers = Some("Shalina Bhargava · Great work! Have plenty of questions");
-        assert_eq!(one(pick("Reply", "Shalina's comment", &controls), &controls).of.as_deref(), hers);
-        assert_eq!(one(pick("Reply link under Shalina Bhargava's comment", "", &controls), &controls).of.as_deref(), hers);
-        assert!(one(pick("like", "Faraz Saeed", &controls), &controls).of.as_deref().unwrap().starts_with("Faraz"));
+        let hers = Some("Priya Menon · Lovely work! I have a few questions");
+        assert_eq!(one(pick("Reply", "Priya's comment", &controls), &controls).of.as_deref(), hers);
+        assert_eq!(one(pick("Reply link under Priya Menon's comment", "", &controls), &controls).of.as_deref(), hers);
+        assert!(one(pick("like", "Arjun Das", &controls), &controls).of.as_deref().unwrap().starts_with("Arjun"));
         let Pick::Several(all) = pick("Reply", "", &controls) else { panic!("a guess") };
         assert_eq!(all.len(), 5);
         let said = choices("Reply", &controls, &all);
         assert!(said.starts_with("Not clicked: 5 things here fit “Reply”. Click the right one by its number:"), "{said}");
         let number = controls[all[2]].number.unwrap();
-        assert!(said.contains(&format!("[{number}] button \"Reply\" of: Shalina Bhargava")), "{said}");
-        assert!(matches!(pick("Reply", "Priya", &controls), Pick::Several(_)), "none is Priya's: no guess");
+        assert!(said.contains(&format!("[{number}] button \"Reply\" of: Priya Menon")), "{said}");
+        assert!(matches!(pick("Reply", "Meera", &controls), Pick::Several(_)), "none is Meera's: no guess");
         assert!(matches!(pick("Comment", "", &controls), Pick::One(_)), "one of its name: pressed");
         assert!(matches!(pick("Shubham Agrawal", "", &controls), Pick::One(_)), "the same link is one place");
         assert_eq!(pick("Delete", "", &controls), Pick::None);
@@ -648,10 +648,10 @@ mod tests {
         let boxes = named(&controls, BOX);
         assert_eq!(boxes.len(), 2);
         assert!(boxes[0].of.as_deref().unwrap().starts_with("Shubham Agrawal · It's 11:40"), "{:?}", boxes[0].of);
-        assert!(boxes[1].of.as_deref().unwrap().starts_with("Shalina Bhargava"), "{:?}", boxes[1].of);
+        assert!(boxes[1].of.as_deref().unwrap().starts_with("Priya Menon"), "{:?}", boxes[1].of);
         let sends = named(&controls, "Reply")[3];
         assert_eq!(sends.of, Some(format!("the text field [{}] just before it", boxes[1].number.unwrap())));
-        assert_eq!(one(pick(BOX, "Shalina", &controls), &controls).number, boxes[1].number);
+        assert_eq!(one(pick(BOX, "Priya", &controls), &controls).number, boxes[1].number);
     }
 
     #[test]
@@ -670,15 +670,15 @@ mod tests {
 
     #[test]
     fn whats_scrolled_away_isnt_listed_or_pressed_but_still_counts() {
-        let mut elements = vec![text(0, "Faraz Saeed"), button(0, "Reply"), text(0, "Shalina Bhargava"), button(0, "Reply")];
+        let mut elements = vec![text(0, "Arjun Das"), button(0, "Reply"), text(0, "Priya Menon"), button(0, "Reply")];
         elements[2].shown = false;
         elements[3].shown = false;
         let outline = read(&elements, 9000);
-        assert_eq!(outline.text, "Faraz Saeed\n[1] button \"Reply\" of: Faraz Saeed");
-        // The only one in view is Faraz's: asked for hers, it isn't pressed instead.
-        let said = aim(&outline, "Reply", "Shalina").unwrap_err();
-        assert!(said.starts_with("Not clicked: the only “Reply” in view") && said.contains("[1] button \"Reply\" of: Faraz"), "{said}");
-        assert_eq!(aim(&outline, "Reply", "Faraz").unwrap().unwrap().element, 1);
+        assert_eq!(outline.text, "Arjun Das\n[1] button \"Reply\" of: Arjun Das");
+        // The only one in view is Arjun's: asked for hers, it isn't pressed instead.
+        let said = aim(&outline, "Reply", "Priya").unwrap_err();
+        assert!(said.starts_with("Not clicked: the only “Reply” in view") && said.contains("[1] button \"Reply\" of: Arjun"), "{said}");
+        assert_eq!(aim(&outline, "Reply", "Arjun").unwrap().unwrap().element, 1);
     }
 
     #[test]
@@ -741,7 +741,7 @@ mod tests {
         let back = unasked("Delete", "", Some(3)).unwrap();
         assert!(back.starts_with("Not clicked: [3]: this is \"Delete\". Click it with number 3 and label \"Delete\""), "{back}");
         assert_eq!(unasked("Delete", "Delete", Some(3)), None);
-        assert_eq!(unasked("Delete", "Delete under Shalina's comment", None), None);
+        assert_eq!(unasked("Delete", "Delete under Priya's comment", None), None);
         assert_eq!(unasked("Send now", "send", None), None);
         assert!(unasked("Delete", "Like", Some(3)).is_some(), "another control's label");
         assert!(unasked("Delete", "Send", Some(3)).is_some(), "asked about sending, not deleting");
