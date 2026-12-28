@@ -294,7 +294,26 @@ Windows betas between releases are published by **Windows release** from `.githu
 - **Website:** [usemurmur.org](https://usemurmur.org/), source in
   [shubhamsWEB/murmur](https://github.com/shubhamsWEB/murmur)
 
-## Credits and license
+## Contributing
+
+Contributions are welcome: bug reports, fixes, docs and translations. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Small pull requests that do one thing get reviewed fastest. By taking part you agree to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). Questions and ideas go to
+[Discussions](https://github.com/shubhamsWEB/murmur-app/discussions); bugs and feature requests have
+[issue templates](https://github.com/shubhamsWEB/murmur-app/issues/new/choose).
+
+## Security
+
+Please don't report security problems in a public issue, discussion or pull request. Report them privately by email
+to **shubhama664@gmail.com** with the subject `Security: Murmur`, or with GitHub's private
+[Report a vulnerability](https://github.com/shubhamsWEB/murmur-app/security/advisories/new) form. Only the latest
+release receives security fixes. Details are in [SECURITY.md](SECURITY.md).
+
+## License
+
+Released under the [MIT License](LICENSE). © 2026 Shubham Agrawal.
+
+## Credits
 
 Murmur is built on [DigUp](https://github.com/ARahim3/DigUp) by Abdur Rahim, which provides its file index and search.
 Speech recognition runs on [FluidAudio](https://github.com/FluidInference/FluidAudio) on the Mac and on
