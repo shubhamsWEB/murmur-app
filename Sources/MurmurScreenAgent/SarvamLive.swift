@@ -339,6 +339,10 @@ public final class SarvamLive {
         public var looksLikeCommand: (String) -> Bool = { _ in false }
         /// What the Mac is playing, for taking it out of the microphone. Nil: the plain microphone, always.
         public var sound: (() -> EchoGuard.Sound)?
+        /// Your own Sarvam key, looked up now: Live listens with it instead of Murmur Cloud once there is one.
+        public var ownKey: () -> String? = { nil }
+        /// Murmur Cloud said its allowance is used up.
+        public var cloudIsOut: () -> Void = {}
 
         public init(status: @escaping (String) -> Void, log: @escaping (String) -> Void,
                     quick: @escaping (String) async -> Bool, command: @escaping (String) async -> Void,
@@ -398,6 +402,7 @@ public final class SarvamLive {
     /// Start listening with `key` (Murmur's Sarvam key). `language`: Sarvam's language code.
     /// Through Murmur Cloud rather than to Sarvam with a key (its errors read differently).
     private var viaCloud = false
+    private var language = "hi-IN"
     /// The request the socket was opened with, to open it again after a dropped connection.
     private var request: URLRequest?
     /// When the connection dropped and was opened again (several in a minute: it's really down).
@@ -414,17 +419,15 @@ public final class SarvamLive {
             return
         }
         self.hooks = hooks
-        // 800 ms of silence ends what you said: a shorter pause mid-sentence split one request into two.
-        var req: URLRequest
+        self.language = language
         if let cloud {
-            req = URLRequest(url: SarvamRealtime.cloudURL(base: cloud.base, language: language, silenceMs: 800))
+            var req = URLRequest(url: SarvamRealtime.cloudURL(base: cloud.base, language: language, silenceMs: Self.silenceMs))
             req.setValue("Bearer \(cloud.token)", forHTTPHeaderField: "Authorization")
+            request = req
         } else {
-            req = URLRequest(url: SarvamRealtime.url(language: language, silenceMs: 800))
-            req.setValue(key, forHTTPHeaderField: SarvamRealtime.keyHeader)
+            request = Self.request(key: key, language: language)
         }
         viaCloud = cloud != nil
-        request = req
         reconnects = []
         showsReconnecting = false
         isRunning = true
@@ -478,6 +481,29 @@ public final class SarvamLive {
             hooks.log("live: can't start the microphone: \(error)")
             stop("Live mode can't start the microphone.")
         }
+    }
+
+    /// 800 ms of silence ends what you said: a shorter pause mid-sentence split one request into two.
+    private static let silenceMs = 800
+
+    private static func request(key: String, language: String) -> URLRequest {
+        var req = URLRequest(url: SarvamRealtime.url(language: language, silenceMs: silenceMs))
+        req.setValue(key, forHTTPHeaderField: SarvamRealtime.keyHeader)
+        return req
+    }
+
+    /// Listening through Murmur Cloud with a Sarvam key of your own saved since: from now on it goes to Sarvam with
+    /// your key. The session, and a task that's running, go on. False when there's nothing to change.
+    @discardableResult
+    public func preferOwnKey() -> Bool {
+        guard isRunning, viaCloud, let key = hooks?.ownKey(), !key.isEmpty else { return false }
+        hooks?.log("live: listening with your own Sarvam key now, not through Murmur Cloud")
+        viaCloud = false
+        request = Self.request(key: key, language: language)
+        reconnects = []
+        showReconnecting("Switching to your Sarvam key…")
+        reopen(after: 0.1)
+        return true
     }
 
     /// End the session; `message` is what to tell the user (nil: they ended it).
@@ -630,10 +656,14 @@ public final class SarvamLive {
                     self.receive(socket)
                 case .failure(let error):
                     let status = (socket.response as? HTTPURLResponse)?.statusCode
+                    if status == 402, self.viaCloud { self.hooks?.cloudIsOut() }
+                    // Whatever Murmur Cloud's reason, a Sarvam key of your own goes on without it.
+                    if self.preferOwnKey() { return }
                     let why: String
                     switch (status, socket.closeCode.rawValue) {
                     case (401?, _) where self.viaCloud: why = "Sign in to Murmur Cloud again (Settings → Murmur Cloud)."
-                    case (402?, _) where self.viaCloud: why = "Your free Murmur Cloud allowance for this month is used up."
+                    case (402?, _) where self.viaCloud: why = "Your free Murmur Cloud allowance for this month is used up. "
+                        + "To use Live before it renews, add your own Sarvam key: Live listens with it."
                     case (409?, _) where self.viaCloud && !self.reconnects.isEmpty && self.reconnects.count <= 3:
                         // Reconnecting, and the dropped session still holds its place: it frees within minutes.
                         // Said on screen too: Live looked as if it were listening while it heard nothing (27 Dec).
@@ -729,6 +759,8 @@ public final class SarvamLive {
             if fatal {
                 // Murmur Cloud's own (the allowance, the 30-minute limit) are said as they are.
                 let ours = viaCloud && ["allowance_used", "too_long"].contains(code)
+                if viaCloud, code == "allowance_used" { hooks.cloudIsOut() }
+                if preferOwnKey() { return }
                 stop(ours ? message : code == "invalid_subscription_key" ? "Sarvam didn't accept the key." : "Sarvam: \(message)")
             }
         case .ended:

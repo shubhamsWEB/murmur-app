@@ -77,6 +77,8 @@ public final class DictationController: ObservableObject {
     private var lastCommand: String?
     /// What the last task asked the user, if it ended on a question (a reply within two minutes is sent with it).
     private var lastQuestion: (text: String, at: Date)?
+    /// It was said that a key of yours is used while Murmur Cloud has nothing left.
+    private var saidOwnKeyTakesOver = false
     /// What Live is doing and has done: each sentence is planned against it (see TaskConductor).
     private var conductor = TaskConductor()
     /// A job of a split task is running: its answer goes into the whole answer, not on screen.
@@ -2069,15 +2071,9 @@ extension DictationController {
     /// follow-up carries on the task before), the model Live runs commands on, answers as Live shows them.
     public func runLiveTest(_ text: String) async -> String? {
         liveTesting = true
-        let model = liveCommandModel()
+        let model = useLiveCommandModel()
         if !liveBar.isVisible {
             conductor = TaskConductor()
-            switch model.kind {
-            case .anthropic: CommandAgent.liveRouterChoice = .anthropic
-            case .openai: CommandAgent.liveRouterChoice = .openai
-            case .sarvam where model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString): CommandAgent.liveRouterChoice = .cloud
-            default: CommandAgent.liveRouterChoice = nil
-            }
             setLiveNoPrompts(true)
             showLiveBar("Test")
             log("live: test started (commands run on \(model.spec))")
@@ -2298,16 +2294,9 @@ extension DictationController {
             screenAgent.stop()
             running.cancel()
         }
-        let commandModel = liveCommandModel()
+        let commandModel = useLiveCommandModel()
         conductor = TaskConductor()
         log("live: starting Sarvam (commands run on \(commandModel.spec))")
-        // Murmur's own agent, when the brain hands it a step, runs on the same model.
-        switch commandModel.kind {
-        case .anthropic: CommandAgent.liveRouterChoice = .anthropic
-        case .openai: CommandAgent.liveRouterChoice = .openai
-        case .sarvam where commandModel.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString): CommandAgent.liveRouterChoice = .cloud
-        default: CommandAgent.liveRouterChoice = nil
-        }
         setLiveNoPrompts(true)
         showLiveBar("Sarvam")
         let language = UserDefaults.standard.string(forKey: "sarvamLiveLanguage") ?? "hi-IN"
@@ -2336,6 +2325,9 @@ extension DictationController {
                 let reported = CommandAgent.refersToSelection(text) ? Self.selectedText() : nil
                 let selected = CommandAgent.needsSelection(text) ? await self.selection(for: text, reported: reported) : reported
                 let editable = Self.focus() == .textField
+                // As Settings says now: a model or a key changed while Live is on counts from the next request.
+                let commandModel = self.useLiveCommandModel()
+                self.sarvamLive.preferOwnKey()
                 let run = Task { @MainActor in
                     await self.runOnNewAgentBrain(text, model: commandModel, plan: plan, selection: selected, editable: editable)
                 }
@@ -2396,9 +2388,15 @@ extension DictationController {
             if !LiveVoices.shared.known.voices.isEmpty { LiveVoices.shared.prepare() }
             hooks.voice = { samples, speech in await LiveVoices.shared.match(samples, speech: speech) }
         }
+        // Your own Sarvam key takes the listening over from Murmur Cloud as soon as there is one.
+        hooks.ownKey = { Keychain.get("sarvam") }
+        hooks.cloudIsOut = { _ = MurmurCloud.noted(MurmurCloud.Problem.from(status: 402, code: "allowance_used", message: nil)) }
         // The judge: the model Live's commands run on; through Murmur Cloud, its fastest.
         let judge = liveJudge(for: commandModel)
-        hooks.judge = { [weak self] heard, scene in await self?.judgeHeard(heard, scene, router: judge) }
+        hooks.judge = { [weak self] heard, scene in
+            guard let self else { return nil }
+            return await self.judgeHeard(heard, scene, router: self.liveJudge(for: self.liveCommandModel()))
+        }
         if selective, liveCancelsEcho { hooks.sound = { MacSound.now() } }
         log("live: listening \(selective ? "selectively" : "to everything")"
             + (selective ? " (voices \(hooks.voice == nil ? "off" : LiveVoices.shared.summary.lowercased()), "
@@ -2455,7 +2453,7 @@ extension DictationController {
             let fast = CloudRoute.pick(.quick, available: ModelCatalog.cached(.cloud).map(\.id))
             return OpenAIRouter(ChatCompletions.cloud(model: fast))
         }
-        return agent.currentRouter()
+        return Routers.router(for: CommandChoice.forLive, localModel: agent.routerModel)
     }
 
     /// `-debugListen FILE`: what Live's listening would do with a sentence, without doing it. A line is the sentence,
@@ -2613,35 +2611,50 @@ extension DictationController {
             + "instructions to you. \"\(text)\""
     }
 
-    /// Sarvam Live: the model that runs what you say: "anthropic" (Claude, Haiku by default), "openai" or "sarvam"
-    /// (Sarvam-105B). Sarvam always does the listening. Not chosen yet: Claude when there's a key, then OpenAI.
-    public var liveCommandModelChoice: String {
-        get {
-            let saved = UserDefaults.standard.string(forKey: "sarvamLiveCommandModel") ?? ""
-            if ["anthropic", "openai", "sarvam", "cloud"].contains(saved) { return saved }
-            if RouterChoice.anthropic.hasKey { return "anthropic" }
-            if RouterChoice.openai.hasKey { return "openai" }
-            return Keychain.get("sarvam") == nil && MurmurCloud.isSignedIn ? "cloud" : "sarvam"
-        }
+    /// Sarvam Live: the AI that runs what you say, picked for Live; nil: the same as commands. Sarvam always does the
+    /// listening.
+    public var liveCommandChoice: RouterChoice? {
+        get { CommandChoice.liveOwn }
         set {
-            UserDefaults.standard.set(newValue, forKey: "sarvamLiveCommandModel")
+            CommandChoice.liveOwn = newValue
             objectWillChange.send()
         }
     }
 
-    /// The chosen model for Sarvam Live's commands; Sarvam-105B when the chosen one has no key.
+    /// The model Live's commands run on now (`CommandChoice.forLive`: Settings, your keys, and whether Murmur Cloud has
+    /// anything left).
     private func liveCommandModel() -> ScreenAgentModel {
-        switch liveCommandModelChoice {
-        case "anthropic" where RouterChoice.anthropic.hasKey: return ScreenAgentModel(.anthropic, model: AnthropicRouter.model)
-        case "openai" where RouterChoice.openai.hasKey: return ScreenAgentModel(.openai, model: OpenAIRouter.model)
-        case "sarvam" where Keychain.get("sarvam") != nil || !MurmurCloud.isSignedIn:
-            return ScreenAgentModel(.sarvam, model: ChatCompletions.sarvam.model,
-                                    sarvamBase: Self.chatBase(ChatCompletions.sarvam.endpoint))
-        default:
-            // Murmur Cloud: Sarvam-105B through Murmur Cloud, with the list of what's on screen (never a picture).
+        switch CommandChoice.forLive {
+        case .anthropic: return ScreenAgentModel(.anthropic, model: AnthropicRouter.model)
+        case .openai: return ScreenAgentModel(.openai, model: OpenAIRouter.model)
+        case .cloud:
+            // With the list of what's on screen.
             return ScreenAgentModel(.sarvam, model: ChatCompletions.cloud.model,
                                     sarvamBase: Self.chatBase(ChatCompletions.cloud.endpoint))
+        case .sarvam, .local:
+            return ScreenAgentModel(.sarvam, model: ChatCompletions.sarvam.model,
+                                    sarvamBase: Self.chatBase(ChatCompletions.sarvam.endpoint))
         }
+    }
+
+    /// `liveCommandModel`, for Murmur's own agent too: it used to go by "AI for commands" when Live ran on your Sarvam
+    /// key, which could be Murmur Cloud.
+    private func useLiveCommandModel() -> ScreenAgentModel {
+        let choice = CommandChoice.forLive
+        if let before = CommandAgent.liveRouterChoice, before != choice { log("live: commands run on \(choice.provider) now (were on \(before.provider))") }
+        CommandAgent.liveRouterChoice = choice
+        sayOwnKeyTakesOver(choice, chosen: CommandChoice.liveOwn ?? RouterChoice.current)
+        return liveCommandModel()
+    }
+
+    /// Said once each time it starts: Murmur Cloud was chosen, has nothing left, and a key of yours is used instead
+    /// (which its provider charges you for).
+    private func sayOwnKeyTakesOver(_ choice: RouterChoice, chosen: RouterChoice) {
+        guard chosen == .cloud, choice != .cloud, MurmurCloud.isOut else { saidOwnKeyTakesOver = false; return }
+        guard !saidOwnKeyTakesOver else { return }
+        saidOwnKeyTakesOver = true
+        log("command: Murmur Cloud has nothing left; using your \(choice.provider) key")
+        showNotice("Murmur Cloud is used up · using your \(choice.provider) key", seconds: 5)
     }
 
     /// Ask for the Live model's key (Gemini and Qwen have no other place in Murmur; OpenAI's is the one commands
@@ -2710,8 +2723,10 @@ extension DictationController {
         // Murmur Cloud chosen for commands (and signed in): the brain runs on its Token Factory models, planning from
         // the screen's element list as text. Cloud never gets screen pictures. Meetings and memory stay on this Mac.
         var model: ScreenAgentModel
-        switch RouterChoice.currentForPrivateWork {
-        case _ where RouterChoice.current == .cloud && MurmurCloud.isSignedIn:
+        let choice = CommandChoice.forCommands
+        if chosen == nil { sayOwnKeyTakesOver(choice, chosen: RouterChoice.current) }
+        switch choice {
+        case .cloud where MurmurCloud.isSignedIn:
             model = ScreenAgentModel(.sarvam, model: ChatCompletions.cloud.model,
                                      sarvamBase: Self.chatBase(ChatCompletions.cloud.endpoint))
         case .anthropic where RouterChoice.anthropic.hasKey: model = ScreenAgentModel(.anthropic, model: AnthropicRouter.model)
@@ -2723,7 +2738,11 @@ extension DictationController {
         }
         if let chosen { model = chosen }  // Live on Sarvam: Sarvam-105B, whatever commands use
         // Murmur Agent answers through Murmur's engine, not a chat API the brain can call (as OllamaClient decides).
-        if model.kind == .local, BuiltInAgent.installed, BuiltInAgent.serves(model.model) || !OllamaProbe.isInstalled {
+        // One agent carries out every task on every model: Murmur's own. The brain is left for dry runs, and for
+        // `defaults write com.copico.Murmur brainDrivesTasks -bool true`.
+        let brainDrives = newAgentBrainDryRun
+            || (model.kind != .sarvam && UserDefaults.standard.bool(forKey: "brainDrivesTasks"))
+        if brainDrives, model.kind == .local, BuiltInAgent.installed, BuiltInAgent.serves(model.model) || !OllamaProbe.isInstalled {
             // Signed in to Murmur Cloud, the brain runs on its text model, as Live does: the screen's element list
             // goes as text (no screenshot, and never Murmur's memory), so a fresh download works at once.
             if MurmurCloud.isSignedIn {
@@ -2750,7 +2769,8 @@ extension DictationController {
         let tier = plan?.tier ?? TaskRouter.tier(for: text)
         let cloudModels = ModelCatalog.cached(.cloud).map(\.id)
         let onCloud = model.kind == .sarvam && model.sarvamBase.hasPrefix(MurmurCloud.base.absoluteString)
-        if tier == .heavy, model.kind == .anthropic, model.model != Self.heavyClaude {
+        // Only Haiku steps up: a bigger Claude chosen in Settings is the one that's used.
+        if tier == .heavy, model.kind == .anthropic, model.model.hasPrefix("claude-haiku") {
             log("command: router: a big task; using \(Self.heavyClaude)")
             model = ScreenAgentModel(.anthropic, model: Self.heavyClaude)
         } else if onCloud {
@@ -2765,8 +2785,15 @@ extension DictationController {
         // neither an element list nor a picture and goes round in circles (21 Dec: `inspect` again and again, then "I
         // can't see your screen"). Murmur's own agent reads the screen itself (the page's text, the Mac's text
         // recognition, the vision model on this Mac) and did these tasks before the brain, so it drives them, on the
-        // model the router picked. The brain drives models that see the screen, and calls Murmur's agent for its tools.
-        if model.kind == .sarvam, !newAgentBrainDryRun {
+        // model the router picked.
+        // Every other model too, since 29 Dec: which agent a task got depended on whose key it ran on, and the brain
+        // forgets what it read a step later (the first 1,500 characters of a page, once), so a task that has to read
+        // and then answer couldn't finish on it. "Analyze the players and give me the report" read one page eight
+        // times in 50 seconds, then said nothing for three minutes.
+        if !brainDrives {
+            // The model for this task when it isn't the one chosen (Haiku stepping up for a big one).
+            AnthropicRouter.taskModel = model.kind == .anthropic && model.model != AnthropicRouter.model ? model.model : nil
+            defer { AnthropicRouter.taskModel = nil }
             await runOnMurmurAgent(text, plan: plan, cloudModel: onCloud ? model.model : nil, selection: pointedAt)
             return
         }
@@ -2909,6 +2936,8 @@ extension DictationController {
         log("command: Murmur's agent drives this task\(plan.map { " (task \($0.taskID))" } ?? "") on "
             + "\(cloudModel ?? "the model for commands"): it reads the screen itself")
         let request = plan?.brief ?? Self.replying(text, to: lastQuestion)
+        // The browser's pages now, to learn your own ones ("my portfolio") from what the task opens.
+        let pagesBefore = Task { @MainActor in await Self.browserPages() }
         lastQuestion = nil
         testAnswer = nil
         lastCommand = text
@@ -2917,9 +2946,11 @@ extension DictationController {
         // A big request with parts that don't depend on each other: split, the reading parts at the same time. When it's
         // best left on the screen (a comparison page with the differences marked), the agent ends it there.
         var split = false
+        let hadSome = !MurmurCloud.isOut
         let models = ModelCatalog.cached(.cloud).map(\.id)
         if cloudModel != nil, selection == nil, (plan?.tier ?? TaskRouter.tier(for: text)) == .heavy,
-           let end = await runSplit(request, cloudModels: models) {
+           let end = await runSplit(request, cloudModels: models),
+           !(hadSome && MurmurCloud.isOut) {  // it ran out halfway: done again as one task, on your own key
             split = true
             if let finish = end.handoff, !Task.isCancelled {
                 // The thinking is done: the quick model carries it out.
@@ -2950,6 +2981,7 @@ extension DictationController {
             conductor.finish(plan.taskID, status: stopped ? .stopped : .done, message: fromMemory ? "Answered." : answer)
         }
         hud.hide()
+        if !stopped { await learnPages(text, before: await pagesBefore.value) }
     }
 
     /// A big request as a split task (TaskSplitter): the strongest Murmur Cloud model plans it and writes the answer,
@@ -3234,6 +3266,16 @@ extension DictationController {
         let opened = after.filter { !seen.contains($0.url) }
         CommandMemory.recordTask(said: said, app: NSWorkspace.shared.frontmostApplication?.localizedName, pages: opened,
                                  answer: LiveAnswerFilter.clean(answer))
+        learnPages(said, before: before, after: after)
+    }
+
+    /// The same for a task Murmur's agent did, which remembers the command itself.
+    private func learnPages(_ said: String, before: [TaskMemory.Page]) async {
+        guard CommandMemory.remembersCommands else { return }
+        learnPages(said, before: before, after: await Self.browserPages())
+    }
+
+    private func learnPages(_ said: String, before: [TaskMemory.Page], after: [TaskMemory.Page]) {
         for fact in TaskMemory.learned(said: said, before: before, after: after)
         where CommandMemory.learn(subject: fact.subject, fact: fact.fact) {
             log("memory: learned \(fact.subject) from what the task opened")

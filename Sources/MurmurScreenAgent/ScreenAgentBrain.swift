@@ -58,6 +58,9 @@ public enum ScreenAgentBrain {
         let cfg = Config()
         cfg.maxTurns = maxTurns
         cfg.maxSeconds = maxSeconds
+        // 600 was spent on thinking alone by models that think before they answer, and cut a report off mid-line
+        // (then the whole line was refused). Only what's written is paid for.
+        cfg.maxTokens = 6000
         cfg.confirmPolicy = confirmPolicy
         cfg.environment = { [:] }
         cfg.dataDir = dataDir
