@@ -202,8 +202,34 @@ public struct StepProgress: Sendable {
     /// Steps in a row that only looked (screenshots, reading the screen or page) and did nothing. On 9 Nov a small
     /// model asked the same screenshot the same question twenty times, never acting, until the time ran out.
     public private(set) var lookingStreak = 0
+    /// Steps in a row that read only what had been read already, scrolling up and down in between or not. (29 Dec: the
+    /// same page read eight times over, with a scroll between each, never answering.)
+    public private(set) var staleStreak = 0
+    private var seen: Set<Int> = []
 
     public init() {}
+
+    /// What a step's reading brought back, and whether the step did something (then the screen is a new one to read).
+    public mutating func read(_ texts: [String], acted: Bool) {
+        if acted { staleStreak = 0; seen = []; return }
+        // Its words and figures, without the positions and [n] numbers, which shift with every scroll.
+        let marks = texts.map { text in
+            Set(text.lowercased()
+                .replacingOccurrences(of: #"\[\d+\]|\bat \d+, ?\d+"#, with: " ", options: .regularExpression)
+                .components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }).hashValue
+        }
+        guard !marks.isEmpty else { return }  // nothing read (a scroll by itself): neither new nor old
+        let news = marks.filter { !seen.contains($0) }
+        seen.formUnion(marks)
+        staleStreak = news.isEmpty ? staleStreak + 1 : 0
+    }
+
+    /// Told to answer from what it has after this many, and stopped with what it found after the second.
+    public static let staleNudgeAt = 2
+    public static let staleStopAt = 5
+    public static let staleNudge = "You've read this same text before: there's nothing new in it. Don't read it again. If it "
+        + "holds what the user asked for, give the full answer now with reply. If something is missing, go where it is "
+        + "(another tab, page, filter or app). If it can't be found, reply with what you have and say what's missing."
 
     public mutating func record(changed: Bool, failed: Bool, onlyLooked: Bool = false) {
         steps.append((changed, failed))

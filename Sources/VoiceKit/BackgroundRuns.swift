@@ -280,7 +280,7 @@ public final class BackgroundRuns: ObservableObject {
     /// The model for a background task: the one commands use. On Murmur Cloud, the model that suits the size of the
     /// request (never the quickest: this is many steps of reading).
     private func model(for request: String) -> (router: Router, onCloud: Bool, name: String) {
-        let choice = RouterChoice.current
+        let choice = CommandChoice.forCommands
         if choice == .cloud, RouterChoice.cloud.hasKey {
             let tier = TaskRouter.tier(for: request)
             let picked = CloudRoute.pick(tier == .quick ? .standard : tier, available: ModelCatalog.cached(.cloud).map(\.id))

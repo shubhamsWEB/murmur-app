@@ -371,7 +371,7 @@ impl Router {
                 Ok(parsed.reply)
             }
             Router::Anthropic { model, workspace } => {
-                let body = anthropic::body(model, system, turns, tools, 2048);
+                let body = anthropic::body(model, system, turns, tools, 8192);
                 Ok(anthropic::parse(&post(ANTHROPIC, &anthropic::headers(workspace)?, &body, timeout, "Anthropic").await?))
             }
             Router::OpenAI { model } | Router::Sarvam { model } | Router::Cloud { model } => {
@@ -415,7 +415,9 @@ impl Router {
             }
             Router::BuiltIn => builtin::decide(system, user, field, options, timeout).await,
             Router::Anthropic { model, workspace } => {
-                let mut body = anthropic::base(model, system, 64);
+                // One word, wanted at once. A model that can't be made to answer with a tool leaves it to Haiku.
+                let quick = if anthropic::takes_forced_tool(model) { model.as_str() } else { DEFAULT_ANTHROPIC_MODEL };
+                let mut body = anthropic::base(quick, system, 64);
                 body["messages"] = json!([{"role": "user", "content": user}]);
                 body["tools"] = json!([{"name": "answer", "description": "Give the answer", "input_schema": schema}]);
                 body["tool_choice"] = json!({"type": "tool", "name": "answer"});
@@ -834,10 +836,37 @@ pub(crate) mod anthropic {
         Ok(headers)
     }
 
-    /// Fastest settings: no extended thinking, low effort.
+    /// How this model is asked not to think first; None when it always thinks (nothing is sent, and low effort keeps
+    /// it short). They differ, and one sent the wrong setting refuses the whole request, as Sonnet 5.5 and 5.6 do
+    /// "disabled". A model not known here is asked the way the newest are. Same as ClaudeModel.swift on the Mac.
+    pub fn no_thinking(model: &str) -> Option<&'static str> {
+        if model.starts_with("claude-sonnet-5-5") {
+            return Some("between_tools");
+        }
+        let takes_off = ["claude-haiku-5-5", "claude-haiku-4", "claude-sonnet-4", "claude-opus-4", "claude-3"];
+        if takes_off.iter().any(|name| model.starts_with(name)) {
+            return Some("disabled");
+        }
+        // Sonnet 5 and Opus 5 themselves (also with a date after), not 5.5 or 5.6.
+        let rest = model.strip_prefix("claude-sonnet-5").or_else(|| model.strip_prefix("claude-opus-5"))?;
+        let dated = rest.len() == 9 && rest.starts_with('-') && rest[1..].bytes().all(|b| b.is_ascii_digit());
+        (rest.is_empty() || dated).then_some("disabled")
+    }
+
+    /// Whether it can be made to answer with one given tool: the models that always think can't.
+    pub fn takes_forced_tool(model: &str) -> bool {
+        no_thinking(model) == Some("disabled")
+    }
+
+    /// Fastest settings: as little thinking as the model allows, low effort. What it thinks counts toward
+    /// `max_tokens`, so a model that always thinks gets room for that on top.
     pub fn base(model: &str, system: &str, max_tokens: u64) -> Value {
-        json!({"model": model, "max_tokens": max_tokens, "system": system,
-               "thinking": {"type": "disabled"}, "output_config": {"effort": "low"}})
+        let mut body = json!({"model": model, "max_tokens": max_tokens, "system": system, "output_config": {"effort": "low"}});
+        match no_thinking(model) {
+            Some(off) => body["thinking"] = json!({"type": off}),
+            None => body["max_tokens"] = json!(max_tokens + 4096),
+        }
+        body
     }
 
     pub fn messages(turns: &[Turn]) -> Vec<Value> {
@@ -1093,6 +1122,23 @@ mod tests {
         assert_eq!(reply.text, "Opening it.");
         assert_eq!(reply.calls[0].id, "toolu_1");
         assert_eq!(reply.calls[0].text("name"), "Slack");
+    }
+
+    #[test]
+    fn each_claude_model_gets_a_thinking_setting_it_takes() {
+        for (model, off) in [
+            ("claude-haiku-5-5", Some("disabled")), ("claude-sonnet-5", Some("disabled")),
+            ("claude-sonnet-5-20260601", Some("disabled")), ("claude-opus-4-8", Some("disabled")),
+            ("claude-sonnet-5-5", Some("between_tools")), ("claude-sonnet-5-6", None),
+            ("claude-sonnet-5-6-20261215", None), ("claude-opus-5-6", None), ("claude-something-9", None),
+        ] {
+            assert_eq!(anthropic::no_thinking(model), off, "{model}");
+            let body = anthropic::base(model, "sys", 64);
+            assert_eq!(body["thinking"]["type"].as_str(), off, "{model}");
+            assert_eq!(body.get("thinking").is_some(), off.is_some(), "{model}: nothing sent, not null");
+            assert_eq!(body["max_tokens"], if off.is_some() { 64 } else { 64 + 4096 }, "{model}: room to think");
+            assert_eq!(anthropic::takes_forced_tool(model), off == Some("disabled"), "{model}");
+        }
     }
 
     #[test]

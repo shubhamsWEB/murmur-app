@@ -154,8 +154,21 @@ public enum MurmurCloud {
     /// The allowance as last seen (sign-in, Settings, a refusal): for the renewal date in messages.
     public static var lastAllowance: Allowance? {
         get { lock.withLock { _lastAllowance } }
-        set { lock.withLock { _lastAllowance = newValue } }
+        set {
+            lock.withLock {
+                _lastAllowance = newValue
+                _outUntil = newValue?.usedUp == true ? Date().addingTimeInterval(outFor) : nil
+            }
+        }
     }
+
+    nonisolated(unsafe) private static var _outUntil: Date?
+    /// How long a "nothing left" is believed before Murmur Cloud is asked again (it renews, and it can be raised).
+    static let outFor: TimeInterval = 3 * 3600
+
+    /// Murmur Cloud said there's nothing left (your allowance for the month, or everyone's for the day): your own keys
+    /// take over in commands and Live meanwhile (`CommandChoice`).
+    public static var isOut: Bool { lock.withLock { _outUntil.map { $0 > Date() } ?? false } }
 
     /// The first day of next month, as Murmur Cloud counts months (India time), "2027-01-01".
     static func nextRenewal(after now: Date = Date()) -> String {
@@ -293,7 +306,7 @@ public enum MurmurCloud {
             let day = Allowance.pretty(lastAllowance?.renews.isEmpty == false ? lastAllowance!.renews
                                                                                 : nextRenewal(after: now))
             return Problem(.allowanceUsed, "Your free Murmur Cloud allowance for this month is used up. It renews on "
-                + "\(day). Until then, Murmur uses the models on this Mac, or your own Sarvam key if you add one.",
+                + "\(day). Until then, Murmur uses the models on this Mac, or your own Claude, OpenAI or Sarvam key if you add one.",
                 brief: "Murmur Cloud allowance used up until \(day)")
         }
 
@@ -407,6 +420,7 @@ public enum MurmurCloud {
     /// sign-in that no longer works ends here, once, so nothing keeps sending a dead token.
     public static func noted(_ problem: Problem) -> Problem {
         if problem.kind == .signedOut, isSignedIn { endSession(.expired) }
+        if [.allowanceUsed, .busy].contains(problem.kind) { lock.withLock { _outUntil = Date().addingTimeInterval(outFor) } }
         return problem
     }
 

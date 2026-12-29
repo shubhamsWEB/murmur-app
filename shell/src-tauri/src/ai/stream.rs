@@ -75,9 +75,9 @@ impl Router {
                     piece: &mut (dyn FnMut(&str) + Send), stop: &(dyn Fn() -> bool + Sync)) -> Result<(), AiError> {
         match self {
             Router::Anthropic { model, workspace } => {
-                let mut body = anthropic::base(model, system, max_tokens);
+                let asked = if thorough { thorough_anthropic_model() } else { model.clone() };
+                let mut body = anthropic::base(&asked, system, max_tokens);
                 if thorough {
-                    body["model"] = json!(thorough_anthropic_model());
                     body["output_config"] = json!({"effort": "medium"});
                 }
                 body["messages"] = json!([{"role": "user", "content": match picture {

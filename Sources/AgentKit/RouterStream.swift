@@ -134,7 +134,7 @@ extension AnthropicRouter: StreamingRouter {
                        thorough: Bool) -> AsyncThrowingStream<String, Error> {
         var body = base(system: system, maxTokens: maxTokens)
         if thorough {
-            body["model"] = Self.thoroughModel
+            body = ClaudeModel.base(model: Self.thoroughModel, system: system, maxTokens: maxTokens)
             body["output_config"] = ["effort": "medium"]
         }
         if let image {

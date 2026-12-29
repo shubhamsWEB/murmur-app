@@ -31,7 +31,11 @@ public enum RouterChoice: String, CaseIterable, Sendable {
 
     public static var current: RouterChoice {
         get { UserDefaults.standard.string(forKey: key).flatMap(RouterChoice.init) ?? .local }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+        set {
+            // Another AI for commands is for Live too, until Live is given one of its own again.
+            if newValue != current { CommandChoice.liveOwn = nil }
+            UserDefaults.standard.set(newValue.rawValue, forKey: key)
+        }
     }
 
     public var display: String {
@@ -203,11 +207,11 @@ public enum AnthropicWorkspace {
 }
 
 public enum Routers {
-    /// The router for the current choice. Cloud choices without a key fall back to local.
+    /// The router for the AI commands run on now. Cloud choices without a key fall back to local.
     /// A cloud model whose key was just rejected isn't asked again (every command would wait for the same 401) until
     /// a new key is saved.
     public static func current(localModel: String) -> Router {
-        router(for: RouterChoice.current, localModel: localModel)
+        router(for: CommandChoice.forCommands, localModel: localModel)
     }
 
     /// The router for one choice (meeting notes can use another AI than commands). Cloud choices without a key, or
@@ -303,6 +307,8 @@ public struct AnthropicRouter: Router {
     /// `defaults write com.copico.Murmur anthropicModel <id>` to use another model.
     public static var model: String { UserDefaults.standard.string(forKey: "anthropicModel") ?? defaultModel }
     public static let defaultModel = "claude-haiku-5-5"
+    /// The model for the task running now (a stronger one for a big task); nil: the one chosen.
+    nonisolated(unsafe) public static var taskModel: String?
     public var name: String { "Claude" }
     let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
@@ -359,20 +365,48 @@ public struct AnthropicRouter: Router {
     }
 
     func base(system: String, maxTokens: Int) -> [String: Any] {
-        // Fastest settings: no extended thinking, low effort.
-        ["model": Self.model, "max_tokens": maxTokens, "system": system,
-         "thinking": ["type": "disabled"], "output_config": ["effort": "low"]]
+        // Fastest settings: no thinking first where the model allows that, low effort.
+        ClaudeModel.base(model: Self.taskModel ?? Self.model, system: system, maxTokens: maxTokens)
+    }
+
+    /// Sends a request. A setting this model turns out not to take is left out and it's asked again; a stronger model
+    /// this key can't use gives way to the one chosen in Settings.
+    private func post(_ first: [String: Any], timeout: TimeInterval) async throws -> [String: Any] {
+        var body = first
+        var left = 3
+        while true {
+            do {
+                return try await HTTP.postJSON(endpoint, headers: try headers(), body: body, timeout: timeout,
+                                               provider: "Anthropic")
+            } catch RouterError.http(let provider, let code, let detail) {
+                left -= 1
+                if left > 0, code == 400, let next = ClaudeModel.without(detail, in: body) {
+                    body = next
+                    continue
+                }
+                if left > 0, [403, 404].contains(code), let task = Self.taskModel, body["model"] as? String == task,
+                   task != Self.model {
+                    Self.taskModel = nil
+                    var again = ClaudeModel.base(model: Self.model, system: "", maxTokens: 8192)
+                    for (key, value) in body where !["model", "thinking", "max_tokens"].contains(key) { again[key] = value }
+                    body = again
+                    continue
+                }
+                throw RouterError.http(provider, code, detail)
+            }
+        }
     }
 
     public func chat(system: String, turns: [RouterTurn], tools: [ToolSpec]) async throws -> RouterReply {
-        var body = base(system: system, maxTokens: 2048)
+        // Room for a whole report in one answer: cut off at 2,048 it ended mid-sentence. Only what's written is paid for.
+        var body = base(system: system, maxTokens: 8192)
         body["messages"] = messages(turns)
         if !tools.isEmpty {
             body["tools"] = tools.map { tool -> [String: Any] in
                 ["name": tool.name, "description": tool.description, "input_schema": tool.parameters]
             }
         }
-        let json = try await HTTP.postJSON(endpoint, headers: try headers(), body: body, timeout: 60, provider: "Anthropic")
+        let json = try await post(body, timeout: 120)
         var text = ""
         var calls: [RouterCall] = []
         for block in json["content"] as? [[String: Any]] ?? [] {
@@ -389,7 +423,10 @@ public struct AnthropicRouter: Router {
 
     public func choose(system: String, user: String, field: String, options: [String],
                        timeout: TimeInterval) async -> String? {
-        var body = base(system: system, maxTokens: 64)
+        // One word, wanted at once. A model that can't be made to answer with a tool leaves it to Haiku, which can.
+        let chosen = Self.taskModel ?? Self.model
+        var body = ClaudeModel.base(model: ClaudeModel.takesForcedTool(chosen) ? chosen : Self.defaultModel,
+                                    system: system, maxTokens: 64)
         body["messages"] = [["role": "user", "content": user]]
         let schema: [String: Any] = ["type": "object", "properties": [field: ["type": "string", "enum": options]],
                                      "required": [field]]
@@ -398,8 +435,7 @@ public struct AnthropicRouter: Router {
         body["tool_choice"] = ["type": "tool", "name": "answer"]
         let json: [String: Any]
         do {
-            json = try await HTTP.postJSON(endpoint, headers: try headers(), body: body, timeout: timeout,
-                                           provider: "Anthropic")
+            json = try await post(body, timeout: timeout)
             RouterDiagnostics.lastError = nil
         } catch {
             RouterDiagnostics.lastError = error.localizedDescription

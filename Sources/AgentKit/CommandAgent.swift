@@ -1263,13 +1263,13 @@ public final class CommandAgent {
     /// The router for this command: the cloud model you chose, else the local one (never Murmur Cloud when
     /// `delegated`).
     public func currentRouter() -> Router {
-        // Sarvam Live with Claude or OpenAI chosen for its commands: Murmur's agent, handed a step, uses the same model.
+        // Live: Murmur's agent uses the model Live's commands run on, whichever it is.
         if let live = Self.liveRouterChoice { return Routers.router(for: live, localModel: routerModel) }
-        return delegated ? Routers.router(for: RouterChoice.currentForPrivateWork, localModel: routerModel)
-            : Routers.current(localModel: routerModel)
+        let now = CommandChoice.forCommands
+        return Routers.router(for: delegated && !now.allowedForPrivateWork ? .local : now, localModel: routerModel)
     }
 
-    /// While Sarvam Live runs on Claude or OpenAI: the model every command uses (nil: the usual choice).
+    /// While Live is on: the AI its commands run on (`CommandChoice.forLive`). Nil: the usual choice.
     nonisolated(unsafe) public static var liveRouterChoice: RouterChoice?
 
     /// Commands go through Murmur Cloud (the free plan): then nothing from memory, the profile or past commands goes
@@ -1463,6 +1463,8 @@ public final class CommandAgent {
             var answer: RouterReply?
             let asked = Date()
             host.progress("Thinking…")
+            let waiting = stillWaiting(for: router.name, step: step + 1)
+            defer { waiting.cancel() }
             var sent = request(system, turns, tools: tools, router: router)
             do {
                 answer = try await router.chat(system: sent.system, turns: sent.turns, tools: tools)
@@ -1521,12 +1523,43 @@ public final class CommandAgent {
                     host.log("command: nothing answered the last check; it was already done")
                     return
                 }
+                // Murmur Cloud has nothing left, or the sign-in ended: a key of your own carries the task on.
+                var failure = error
+                if answer == nil, router.name == ChatCompletions.cloudName, MurmurCloud.isOut || !MurmurCloud.isSignedIn,
+                   let own = CommandChoice.insteadOfCloud,
+                   case let next = Routers.router(for: own, localModel: routerModel), !(next is OllamaRouter) {
+                    host.log("command: Murmur Cloud has nothing left; going on with your \(own.provider) key")
+                    host.progress("Murmur Cloud is used up. Going on with your \(own.provider) key…")
+                    router = next
+                    activeRouter = next
+                    trace.model = next.name
+                    if Self.liveRouterChoice != nil { Self.liveRouterChoice = own }
+                    sent = request(system, turns, tools: tools, router: router)
+                    for pause in [0, 2] as [UInt64] {
+                        if pause > 0 { try? await Task.sleep(nanoseconds: pause * 1_000_000_000) }
+                        if stopRequested || Task.isCancelled { break }
+                        do {
+                            answer = try await router.chat(system: sent.system, turns: sent.turns, tools: tools)
+                            RouterDiagnostics.lastError = nil
+                            break
+                        } catch {
+                            failure = error
+                            host.log("command: \(router.name) failed at step \(step + 1): \(error.localizedDescription)")
+                            RouterDiagnostics.lastError = error.localizedDescription
+                            if !CloudRetry.worthIt(error) { break }
+                        }
+                    }
+                    if stopRequested || Task.isCancelled {
+                        endStopped(at: step)
+                        return
+                    }
+                }
                 // A cloud model that still fails (offline, bad key) hands over to the local model.
                 if answer == nil, !(router is OllamaRouter) {
                     router = OllamaRouter(model: routerModel)
                     activeRouter = router
                     trace.model = routerModel
-                    host.progress("\(error.localizedDescription) Using the local model…")
+                    host.progress("\(failure.localizedDescription) Using the local model…")
                     sent = request(system, turns, tools: tools, router: router)
                     answer = try? await router.chat(system: sent.system, turns: sent.turns, tools: tools)
                 }
@@ -1541,7 +1574,7 @@ public final class CommandAgent {
                     let after = kept ? " Say “continue” to go on from here." : " Try asking again."
                     if passing {
                         host.log("command: gave up at step \(step + 1): nothing answered\(kept ? "; the task is kept" : "")")
-                        let who = Self.whoFailed(error)
+                        let who = Self.whoFailed(failure)
                         host.showAnswer(step == 0 ? "\(who) didn't answer, though I tried a few times. Try again in a minute."
                             : "\(who) stopped answering, though I tried a few times, so I stopped partway." + after)
                         return
@@ -1553,11 +1586,12 @@ public final class CommandAgent {
                         host.openModelSettings()
                         return
                     }
-                    host.showAnswer(step == 0 ? error.localizedDescription
-                        : "I stopped partway: \(error.localizedDescription)" + after)
+                    host.showAnswer(step == 0 ? failure.localizedDescription
+                        : "I stopped partway: \(failure.localizedDescription)" + after)
                     return
                 }
             }
+            waiting.cancel()
             guard let reply = answer else { return }
             let onlyAnswers = reply.calls.allSatisfy { $0.name == "reply" || $0.name == "done" }
             if !explicit, step == 0, onlyAnswers {
@@ -1896,6 +1930,22 @@ public final class CommandAgent {
                 turns = takeInWhatWasSaid(turns)
                 continue
             }
+            // The same text read again and again, whatever scrolling came between: told to answer from it, then stopped
+            // with an answer from what it read. Waiting for something to change ("tell me when the build is done")
+            // is meant to read the same thing.
+            if !reply.calls.contains(where: { $0.name == "wait" }) {
+                stepProgress.read(stepLog.filter { Self.readingTools.contains($0.tool) && !TaskHealth.isFailure($0.result) }
+                    .map { $0.result }, acted: actedThisStep)
+            }
+            if stepProgress.staleStreak >= StepProgress.staleStopAt {
+                host.log("command: read the same text \(stepProgress.staleStreak) steps running; answering from it")
+                await wrapUp(router: router, system: system, turns: turns, tools: tools)
+                return
+            }
+            if stepProgress.staleStreak == StepProgress.staleNudgeAt {
+                host.log("command: reading what it has already read; told to answer")
+                turns = ContextBudget.appendingState(StepProgress.staleNudge, to: turns)
+            }
             // Looking and looking, never acting: told once to act on what it has read; then stopped, saying what it
             // found, rather than looking until the time runs out.
             if stepProgress.lookingStreak >= StepProgress.lookingStopAt {
@@ -1940,6 +1990,22 @@ public final class CommandAgent {
         }
         host.log("command: stopped after \(stepCap) steps")
         await wrapUp(router: router, system: system, turns: turns, tools: tools)
+    }
+
+    /// While a model takes its time, that shows and is written down: minutes of nothing look like Murmur is stuck, and
+    /// leave nothing in the log to tell why.
+    private func stillWaiting(for model: String, step: Int) -> Task<Void, Never> {
+        let host = self.host
+        let began = Date()
+        return Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                guard !Task.isCancelled else { return }
+                let seconds = Int(Date().timeIntervalSince(began))
+                host.log("command: step \(step): still waiting for \(model) (\(seconds) s)")
+                host.progress("Still thinking… (\(seconds) s)")
+            }
+        }
     }
 
     /// Whether to go ahead with an action. `risk` is what about it is worth stopping for (`ActionRisk`): with none,

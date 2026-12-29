@@ -1499,6 +1499,14 @@ private struct SettingsPage: View {
 
     private var dictation: DictationController { app.dictation }
 
+    /// What Live's commands run on now, and what that model is shown.
+    private static func liveCommandsNote(_ choice: RouterChoice) -> String {
+        let shown = [.anthropic, .openai].contains(choice) && VisionText.mode(onMurmurCloud: false) == .cloud
+            ? "It reads what's on screen as text, and sees a picture when that isn't enough, with your own key."
+            : "It reads what's on screen as text."
+        return "Now: \(choice.provider). \(shown)"
+    }
+
     var body: some View {
         let _ = state.revision
         let settings = app.model.settings
@@ -1663,15 +1671,14 @@ private struct SettingsPage: View {
                     if dictation.liveModel == .sarvam {
                     RowDivider()
                     SettingRow(title: "Live commands run on",
-                               detail: ["sarvam", "cloud"].contains(dictation.liveCommandModelChoice)
-                                   ? "It reads the list of what's on screen. No screenshot leaves this Mac."
-                                   : "This model sees a picture of your screen while it works, with your own key.") {
-                        Picker("Live commands run on", selection: state.bind(get: { dictation.liveCommandModelChoice },
-                                                                             set: { dictation.liveCommandModelChoice = $0 })) {
-                            Text(RouterChoice.anthropic.display + (RouterChoice.anthropic.hasKey ? "" : " · needs API key")).tag("anthropic")
-                            Text(RouterChoice.openai.display + (RouterChoice.openai.hasKey ? "" : " · needs API key")).tag("openai")
-                            Text("Sarvam-105B" + (Keychain.get("sarvam") == nil ? " · needs API key" : "")).tag("sarvam")
-                            if MurmurCloud.isSignedIn { Text("Murmur Cloud (free)").tag("cloud") }
+                               detail: Self.liveCommandsNote(CommandChoice.forLive)) {
+                        Picker("Live commands run on", selection: state.bind(get: { dictation.liveCommandChoice },
+                                                                             set: { dictation.liveCommandChoice = $0 })) {
+                            Text("Same as AI for commands").tag(RouterChoice?.none)
+                            Text(RouterChoice.anthropic.display + (RouterChoice.anthropic.hasKey ? "" : " · needs API key")).tag(RouterChoice?.some(.anthropic))
+                            Text(RouterChoice.openai.display + (RouterChoice.openai.hasKey ? "" : " · needs API key")).tag(RouterChoice?.some(.openai))
+                            Text(RouterChoice.sarvam.display + (RouterChoice.sarvam.hasKey ? "" : " · needs API key")).tag(RouterChoice?.some(.sarvam))
+                            if MurmurCloud.isSignedIn { Text("Murmur Cloud (free)").tag(RouterChoice?.some(.cloud)) }
                         }
                         .labelsHidden()
                         .frame(width: 260)
