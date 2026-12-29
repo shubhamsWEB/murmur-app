@@ -1,4 +1,6 @@
+import AgentKit
 import AppKit
+import AVFoundation
 import Observation
 import MurmurScreenAgent
 import SwiftUI
@@ -10,6 +12,13 @@ import VoiceKit
 /// Next folds the card back into the bird and it flies on. Three things are done for real (talk into the box on the
 /// card, rewrite its text by voice, press the search keys), and the card waits until Murmur sees you do it; each can
 /// be skipped. At the end the bird flies back up to the menu bar, where Murmur lives.
+///
+/// The bird says each stop aloud as its card opens, in Murmur's own voice, made on this Mac (`script`: the card's words,
+/// for the ear). The speaker on the card mutes it, for this tour and the next; the tour goes on all the same.
+///
+/// It never asks for something that can't work yet. On a fresh Mac the speech model may still be downloading: the tour
+/// shows what's missing first and how far along it is, with Murmur Cloud (nothing to download) next, and keeps the
+/// stops done by voice until Murmur can hear (`TourPlan`).
 ///
 /// Starts once after setup, and again from About & Help. With Reduce Motion it doesn't fly: each card simply appears.
 @Observable
@@ -37,6 +46,8 @@ final class TourModel {
         var target: TourTarget?
         let title: String
         let body: String
+        /// What the bird says: keys by their names, and nothing the ear can't use.
+        let script: String
         var art: TourArt.Kind?
         /// How tall its drawing is.
         var artHeight: CGFloat = 100
@@ -45,8 +56,10 @@ final class TourModel {
         var wait: Wait = .next
         /// What to do, for a stop that waits for you.
         var tryIt: String?
-        /// Said once you've done it.
+        /// Said once you've done it (shown, and aloud).
         var done: String?
+        /// Done by talking: waits, showing how far the speech model is, until Murmur can hear.
+        var byVoice: Bool { TourPlan.spoken.contains(id) }
         /// Text already in the box on the card (a command needs something to work on).
         var practice: String?
         /// The button: "Next" unless it says otherwise.
@@ -56,6 +69,7 @@ final class TourModel {
     /// How long things take (seconds).
     enum Timing {
         static let unfold = 0.55, fold = 0.35, tap = 0.3, leave = 1.3
+        static let look = 1.0
         static func flight(_ step: Step, first: Bool) -> Double { first ? 1.5 : step.via != nil ? 2.0 : 1.15 }
         /// The first leg of a flight through the sidebar, to the item it taps.
         static func toSidebar(_ step: Step) -> Double { (flight(step, first: false) - tap) * 0.45 }
@@ -93,6 +107,16 @@ final class TourModel {
     @ObservationIgnored private weak var app: AppController?
     @ObservationIgnored private weak var home: HomeState?
     @ObservationIgnored private var watcher: Timer?
+    /// What's ready on this Mac, looked at once a second while the tour is on (downloads finish, Murmur Cloud is
+    /// signed in to).
+    private(set) var speech = TourPlan.Speech.ready
+    private(set) var commands = TourPlan.Commands.unknown
+    private(set) var cloud = Cloud.signedOut
+    enum Cloud { case signedOut, signedIn, inUse }
+    /// Whether the model chosen for commands is in Ollama (asked every few seconds; nil until it answers).
+    @ObservationIgnored private var inOllama: Bool?
+    @ObservationIgnored private var askedOllama = Date.distantPast
+    @ObservationIgnored private var looker: Timer?
     @ObservationIgnored private var generation = 0
 
     static let seenKey = "tourSeen"
@@ -104,6 +128,38 @@ final class TourModel {
 
     private(set) var steps: [Step] = []
 
+    // MARK: The voice
+
+    private static let mutedKey = "tourMuted"
+    /// Muted: the tour goes on, and the bird says nothing. As you last left it; to begin with, quiet only for someone
+    /// who doesn't want answers read out either.
+    private(set) var muted = AppSettings.defaults.object(forKey: TourModel.mutedKey) as? Bool ?? (SpokenAnswers.when == .never)
+
+    /// The speaker on the card. Turned on again, this stop is said from its start.
+    func toggleMute() {
+        muted.toggle()
+        AppSettings.defaults.set(muted, forKey: Self.mutedKey)
+        log("tour: \(muted ? "muted" : "speaking")")
+        if muted { SpokenAnswers.shared.stop() } else if let step { say(words(step)) }
+    }
+
+    /// The words for a stop: what's still missing while it can't be tried.
+    private func words(_ step: Step) -> String {
+        if stepDone, let done = step.done { return done }
+        guard step.byVoice, speech != .ready else { return step.script }
+        return switch speech {
+        case .permission: "To try this, I need the microphone, and permission to type for you."
+        case .choose: "To try this, pick the language you'll speak."
+        case .failed: "The part of me that hears you didn't load. You can try again here."
+        default: "I'm still getting ready to hear you. Wait here a moment, or skip this one."
+        }
+    }
+
+    private func say(_ words: String) {
+        guard isOn, !muted, !AppController.offscreen, !SpokenAnswers.onACall else { return }
+        SpokenAnswers.shared.say(words, staysHere: true)
+    }
+
     var step: Step? { isOn && steps.indices.contains(index) ? steps[index] : nil }
     /// The stops between hello and goodbye, for "3 of 7".
     var count: Int { max(0, steps.count - 2) }
@@ -111,6 +167,9 @@ final class TourModel {
     func start(app: AppController, home: HomeState) {
         self.app = app
         self.home = home
+        inOllama = nil
+        askedOllama = .distantPast
+        look()
         steps = Self.steps(app: app)
         meeting = meeting ?? MeetingDemo(mode: app.dictation.meeting)
         perches = [:]
@@ -120,12 +179,17 @@ final class TourModel {
         // Seen from the moment it starts: it never starts by itself again, even if Murmur quits halfway.
         Self.seen = true
         go(to: 0)
-        log("tour: started (\(steps.count) stops)")
+        looker?.invalidate()
+        looker = Timer.scheduledTimer(withTimeInterval: Timing.look, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.look() }
+        }
+        log("tour: started (\(steps.count) stops; speech \(speech), commands \(commands), Murmur Cloud \(cloud))")
     }
 
     /// Next: the card folds into the bird, then it flies to the next stop (or, after the last, off to the menu bar).
     func next() {
         guard isOn, folding == nil, leaving == nil else { return }
+        SpokenAnswers.shared.stop()
         if frozen { return advance() }
         folding = Date()
         let generation = generation
@@ -136,6 +200,7 @@ final class TourModel {
     }
 
     private func advance() {
+        plan()
         if index + 1 < steps.count { return go(to: index + 1) }
         // The end: up to the menu bar, then gone.
         leaving = Date()
@@ -153,6 +218,8 @@ final class TourModel {
         leaveStep()
         generation += 1
         isOn = false
+        looker?.invalidate()
+        looker = nil
         folding = nil
         leaving = nil
         Self.seen = true
@@ -168,6 +235,7 @@ final class TourModel {
         stepDone = false
         folding = nil
         started = Date()
+        adapt()
         guard let step else { return }
         practice = step.practice ?? ""
         // The page: now, or when the bird taps its name in the sidebar.
@@ -178,6 +246,11 @@ final class TourModel {
             self.home?.section = step.section
             self.scrollToken += 1
             if let scene = step.meeting { self.meeting?.show(scene, animated: !self.frozen) } else { self.meeting?.stop() }
+        }
+        // Said as the card opens.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (frozen ? 0.2 : Timing.flight(step, first: index == 0) + Timing.unfold * 0.5)) { [weak self] in
+            guard let self, self.generation == generation, self.folding == nil, !self.stepDone else { return }
+            self.say(self.step.map(self.words) ?? "")
         }
         if step.wait == .searchKey, let app {
             app.hotkeyTester = { [weak self, weak app] in
@@ -191,6 +264,124 @@ final class TourModel {
                 MainActor.assumeIsolated { self?.check() }
             }
         }
+    }
+
+    // MARK: What's ready
+
+    /// How things are now; the stop that's open follows (its card, and what the bird says).
+    private func look() {
+        guard let app else { return }
+        let dictation = app.dictation
+        let before = (self.speech, self.commands, self.cloud)
+        let speech: TourPlan.Speech
+        if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized || !dictation.canPaste || !dictation.isListeningForKey {
+            speech = .permission
+        } else {
+            speech = switch dictation.speechModelState {
+            case .ready: .ready
+            case .waiting: dictation.speechModelChosen ? .coming(nil) : .choose
+            case .downloading(let part): .coming(part)
+            case .preparing: .coming(nil)
+            case .failed: .failed
+            }
+        }
+        let commands = commandsNow(dictation)
+        let cloud: Cloud = !MurmurCloud.isSignedIn ? .signedOut
+            : dictation.usesMurmurCloud || RouterChoice.current == .cloud ? .inUse : .signedIn
+        // Only what changed: each of these redraws the card.
+        if speech != before.0 { self.speech = speech }
+        if commands != before.1 { self.commands = commands }
+        if cloud != before.2 { self.cloud = cloud }
+        guard isOn, folding == nil, leaving == nil, let step else { return }
+        if step.byVoice, !stepDone, speech == .ready, before.0 != .ready {
+            log("tour: can hear now, at \(step.id)")
+            adapt()
+            say(self.step?.script ?? "")
+        } else if step.id == TourPlan.murmurCloud, cloud != before.2 {
+            adapt()
+            say(self.step?.script ?? "")
+        } else if step.id == steps.last?.id, speech != before.0 {
+            adapt()
+        }
+    }
+
+    private func commandsNow(_ dictation: DictationController) -> TourPlan.Commands {
+        let choice = RouterChoice.current
+        if choice == .cloud { return MurmurCloud.isSignedIn ? .ready : .missing }
+        guard choice == .local else { return choice.hasKey ? .ready : .missing }
+        if BuiltInAgent.installed { return .ready }
+        switch AgentDownload.shared.state {
+        case .downloading(let done, let total): return .coming(total > 0 ? Double(done) / Double(total) : nil)
+        case .verifying, .waiting: return .coming(nil)
+        case .failed: return .failed
+        case .idle, .done: break
+        }
+        // Murmur's own model runs in Murmur itself; any other is Ollama's to say.
+        let model = dictation.localRouterModel
+        if BuiltInAgent.serves(model) { return .missing }
+        if Date().timeIntervalSince(askedOllama) > 4 {
+            askedOllama = Date()
+            Task { [weak self] in
+                let state = await OllamaProbe.check(model: model)
+                guard let self else { return }
+                if case .ready = state { self.inOllama = true } else { self.inOllama = false }
+            }
+        }
+        return inOllama.map { $0 ? .ready : .missing } ?? .unknown
+    }
+
+    /// The stops still ahead, put in the order that works with what's ready.
+    private func plan() {
+        look()
+        var order = steps.map(\.id)
+        if index == 0 { order = TourPlan.setOff(order, speech: speech, commands: commands, cloudInUse: cloud == .inUse) }
+        order = TourPlan.onward(order, from: index, speech: speech)
+        guard order != steps.map(\.id) else { return }
+        steps = order.compactMap { id in steps.first { $0.id == id } }
+        log("tour: speech \(speech), commands \(commands): the stops are now \(order.joined(separator: " "))")
+    }
+
+    /// The stop that's open, in the words that are true now.
+    private func adapt() {
+        guard let app, let step else { return }
+        switch step.id {
+        case TourPlan.needs:
+            let next = steps.indices.contains(index + 1) && steps[index + 1].id == TourPlan.murmurCloud
+            steps[index] = Self.needsStep(speech: speech, commands: commands, cloudNext: next)
+        case TourPlan.murmurCloud:
+            // Early in the tour the bird flies there from Home; later it's on the page already.
+            let there = index > 0 && steps[index - 1].section == .commands
+            steps[index] = Self.cloudStep(cloud, via: there ? nil : .sidebarCommands)
+        case "ask":
+            steps[index] = Self.askStep(app.dictation, model: commands == .ready || commands == .unknown)
+            if !stepDone { practice = steps[index].practice ?? "" }
+        case "bye":
+            steps[index] = Self.byeStep(app.dictation, speech: speech)
+        default: break
+        }
+    }
+
+    // What the card's buttons do.
+
+    func choose(_ model: SpeechModel) { app?.dictation.setModel(model); look() }
+    func retrySpeech() { app?.dictation.retryModel(); look() }
+    func allow() {
+        guard let dictation = app?.dictation else { return }
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { dictation.openAccessibilitySettings() }
+        else { dictation.openMicrophoneSettings() }
+    }
+    /// Murmur's own model for commands (it goes on downloading after the tour).
+    func downloadCommands() { AgentDownload.shared.ensure(); look() }
+    /// Whether the model for commands is Murmur's own, which it can download by itself.
+    var ownCommandModel: Bool {
+        RouterChoice.current == .local && BuiltInAgent.serves(app?.dictation.localRouterModel ?? "")
+    }
+    var speechLanguage: String { app?.dictation.speechModel.language ?? "" }
+    /// Signed in: dictation and commands both use Murmur Cloud (either can be turned off beside the card).
+    func useCloud() {
+        app?.dictation.useMurmurCloud()
+        home?.revision += 1
+        look()
     }
 
     /// Skips the try-it of this stop, as if it had been done.
@@ -246,10 +437,11 @@ final class TourModel {
         watcher?.invalidate()
         watcher = nil
         if step?.wait == .searchKey { app?.hotkeyTester = nil }
+        SpokenAnswers.shared.stop()
     }
 
     private func check() {
-        guard let step, !stepDone else { return }
+        guard let step, !stepDone, !step.byVoice || speech == .ready else { return }
         switch step.wait {
         case .next, .searchKey, .offer:
             return
@@ -267,6 +459,7 @@ final class TourModel {
     private func markDone() {
         guard !stepDone else { return }
         withAnimation(.spring(duration: 0.35)) { stepDone = true }
+        if let done = step?.done { say(done) }
         log("tour: did \(step?.id ?? "?")")
     }
 
@@ -280,34 +473,41 @@ final class TourModel {
         let key = dictation.key.short
         let command = dictation.commandModifier.symbol
         let search = app.model.hotkey?.display ?? "⇧⌘Space"
+        // As they're said ("⇧⌘Space" is read by its keys' names: SpokenText).
+        let (keySaid, commandSaid) = spokenKeys(dictation)
         return [
             Step(id: "hello", section: .home, target: nil,
                  title: "Hi, I'm Murmur",
-                 body: "I live in your menu bar and work in every app. Let me show you around. It takes two minutes.",
+                 body: "I live in your menu bar and work in every app. Let me show you around. It takes a few minutes.",
+                 script: "Hi, I'm Murmur. I live in your menu bar and work in every app. Let me show you around. It takes a few minutes. "
+                     + "If you'd rather read, press the speaker on this card and I'll stay quiet.",
                  button: "Show me around"),
+            needsStep(speech: .ready, commands: .unknown, cloudNext: false),
             Step(id: "talk", section: .home, target: .talk,
                  title: "Hold \(key) and talk",
                  body: "Let go, and I type it where your cursor is, in any app.",
+                 script: "Hold \(keySaid) and talk. Let go, and I type it where your cursor is, in any app. "
+                     + "Try it now: click the box, hold the key, and say something.",
                  art: .talk, wait: .dictate,
                  tryIt: "Click the box, hold \(key) and say something.",
                  done: "That's it. It works the same in Mail, Slack, anywhere."),
-            Step(id: "ask", section: .home, target: .selection,
-                 title: "Or tell me what to do",
-                 body: "“Open Slack”, “summarise this”. Select some text first and I rewrite it right where it is.",
-                 art: .rewrite, wait: .command,
-                 tryIt: "Select the text, hold \(key) \(command) and say “make it polite”.",
-                 done: "Rewritten in place.",
-                 practice: "hey can u send me the slides from yesterdays meeting when ur free"),
+            askStep(dictation, model: true),
             Step(id: "liveMode", section: .home, target: .liveMode,
                  title: "Live: talk while I work",
                  body: "Press \(key) \(command) once and keep talking. I open apps, click and type as you ask, and you "
-                     + "can add to it while I work. Ask about your screen and the answer types itself next to what it's "
-                     + "about. Esc twice, or a click on the orb, stops it."
+                     + "can add to it while I work. Ask about your screen: I say the answer, and write it next to what "
+                     + "it's about. Esc twice, or a click on the orb, stops it."
                      + (dictation.commandEngine == .live ? "" : " It's off for now: Turn on is right here."),
+                 script: "This is Live. Press \(commandSaid) once, and keep talking. I open apps, click and type as you ask, and you can "
+                     + "add to it while I work. Ask me about your screen, and I tell you the answer out loud. To stop, press Escape "
+                     + "twice, or click the orb."
+                     + (dictation.commandEngine == .live ? "" : " It's off for now. You can turn it on right here."),
                  art: .live, artHeight: 112),
             Step(id: "find", section: .home, target: .sidebarSearch,
                  title: "Find any file by describing it",
                  body: "Press \(search) anywhere: “the rent agreement from last year”. Return opens it.",
+                 script: "Find any file by describing it. Press \(search) in any app, and say what you remember, like, the rent agreement "
+                     + "from last year. Try it: press \(search).",
                  art: .search, wait: .searchKey,
                  tryIt: "Press \(search).",
                  done: "That's the search panel. Esc closes it."),
@@ -316,6 +516,8 @@ final class TourModel {
                  body: "Once Zoom, Teams, Slack, FaceTime or a call in your browser has had your microphone on for a "
                      + "few seconds, this card appears at the top right of your screen. Ignore it and it goes after "
                      + "half a minute.",
+                 script: "When a call starts, I offer to take notes. This card appears at the top right of your screen, a few seconds "
+                     + "after the call turns on your microphone. If you ignore it, it goes away. Click Take notes to see what happens.",
                  meeting: .offer, wait: .offer,
                  tryIt: "Click Take notes on the card.",
                  done: "Taking notes."),
@@ -324,58 +526,180 @@ final class TourModel {
                  body: "I hear both sides of the call. When they finish a question, the answer appears here in large "
                      + "type, ready to read out. ⌥⌘↩ answers at once. Nobody on the call sees this panel: it's left "
                      + "out of screen sharing.",
+                 script: "I hear both sides of the call. When someone finishes a question, the answer appears here in large type, ready "
+                     + "for you to read out. Nobody on the call sees this panel. It's left out of screen sharing. And I never talk "
+                     + "during a call.",
                  meeting: .live),
             Step(id: "notes", section: .meetings, via: .meetingTabNotes, target: .meetingPanel,
                  title: "Notes, kept up as you talk",
                  body: "A summary, the decisions and who does what, updated every minute or so. When the call ends, a "
                      + "follow-up email is drafted here too.",
+                 script: "Here are the notes: a summary, the decisions, and who does what. They're updated every minute or so. When the "
+                     + "call ends, I draft a follow-up email here too.",
                  meeting: .notes),
             Step(id: "transcript", section: .meetings, via: .meetingTabTranscript, target: .meetingPanel,
                  title: "Every line, both sides",
                  body: "What they said and what you said, in order, as it's said.",
+                 script: "And here's every line, from both sides, in order, as it's said.",
                  meeting: .transcript),
             Step(id: "context", section: .meetings, via: .meetingTabContext, target: .meetingPanel,
                  title: "Tell me what it's about",
                  body: "What the meeting is for, how you want answers, and documents like a pricing sheet: answers "
                      + "and notes use them. The AI that writes them is chosen here too.",
+                 script: "Tell me what the meeting is about. What it's for, how you want answers, and documents like a pricing sheet. My "
+                     + "answers and notes use them.",
                  meeting: .context),
             Step(id: "ended", section: .meetings, target: .meetingsList,
                  title: "Afterwards, it's all here",
                  body: "When the call ends, its notes and transcript are saved on this page and in Documents › "
                      + "Murmur Meetings. Search them by a name, a decision or a number.",
+                 script: "Afterwards, it's all here. When the call ends, its notes and transcript are saved on this page. Search them by "
+                     + "a name, a decision, or a number.",
                  meeting: .ended),
             Step(id: "memory", section: .memory, via: .sidebarMemory, target: .remember,
                  title: "I remember your work",
                  body: "Turn this on and I keep what matters from the windows you work in, on this Mac: a page for "
                      + "each person and project, and a brief of your day each morning.",
+                 script: "I can remember your work. Turn this on, and I keep what matters from the windows you work in, on this Mac. You "
+                     + "get a page for each person and project, and a brief of your day each morning.",
                  art: .memory),
             Step(id: "ai", section: .memory, target: .aiApps,
                  title: "Your memory in your AI apps",
                  body: "Claude, Cursor and Codex can ask me what you know: “what did I promise Priya?”",
+                 script: "Your other AI apps can use that memory too. Claude, Cursor and Codex can ask me things like, what did I promise "
+                     + "Priya?",
                  art: .aiApps),
             Step(id: "models", section: .commands, via: .sidebarCommands, target: .modelCards,
                  title: "On your Mac, or in the cloud",
-                 body: "Pick the AI that does commands, writes meeting notes and drafts replies. On this Mac runs a "
-                     + "model through Ollama: free and private, a little slower. Claude, OpenAI and Sarvam are faster "
-                     + "and use your own key. Click a card to switch."),
+                 body: "Pick the AI that does commands, writes meeting notes and drafts replies. On this Mac is free and "
+                     + "private, a little slower. Murmur Cloud is faster, free each month, and needs only your email. "
+                     + "Claude, OpenAI and Sarvam use your own key. Click a card to switch.",
+                 script: "Choose where I think. On this Mac is free and private, and a little slower. Murmur Cloud is faster, free "
+                     + "each month, and needs only your email. Claude, OpenAI and Sarvam use your own key. Click a card to switch."),
+            cloudStep(.signedOut, via: nil),
             Step(id: "cloud", section: .commands, target: .cloudPrivacy,
                  title: "What a cloud model sees",
                  body: "Only what the task needs: a command's words, the app in front and text you select; the text "
                      + "around a box when you tap to write; a meeting's transcript for its notes. With On this Mac, "
-                     + "nothing leaves. Your keys stay in your Keychain."),
+                     + "nothing leaves. Your keys stay in your Keychain.",
+                 script: "A cloud model sees only what the task needs: your words, the app in front, and the text around it. With On this "
+                     + "Mac, nothing leaves. Your keys stay in your Keychain."),
             Step(id: "speech", section: .dictation, via: .sidebarSettings, target: .speechModel,
                  title: "Your voice, turned to text here",
                  body: "Speech to text runs on this Mac, offline: English, Hindi with English, or 25 European languages. "
-                     + "Sarvam adds 20 more Indian languages from the cloud: then your recordings go to Sarvam."),
+                     + "Sarvam adds 20 more Indian languages from the cloud, with your key or Murmur Cloud: then your "
+                     + "recordings go to Sarvam.",
+                 script: "Your voice is turned into text on this Mac, offline. Choose English, Hindi with English, or one of twenty five "
+                     + "European languages. Sarvam adds twenty more Indian languages. For those, your recordings go to Sarvam."),
+            Step(id: "talksBack", section: .dictation, target: .speakAnswers,
+                 title: "And I can talk back",
+                 body: "Choose when I read my answers to you, in this voice: in Live, for every command too, or never. "
+                     + "Set how fast I talk, and press Try it. English is spoken on this Mac. Hindi and Hinglish use Sarvam "
+                     + "with your key, or this Mac's voice without one. Or just tell me: “don't speak from now on”, “start speaking”, "
+                     + "“talk slower”. Say “stop” or press Esc to quiet me.",
+                 script: "And this is my voice. Here you choose when I read my answers to you: in Live, for every command too, or never. "
+                     + "You can also set how fast I talk. Or just tell me. Say, don't speak from now on. Or, start speaking. Or, talk "
+                     + "slower. And if I go on too long, say stop."),
             Step(id: "yours", section: .dictation, target: .grammar,
                  title: "Make me yours",
-                 body: "Change the talk key, teach me names I get wrong, and turn on Fix grammar.",
+                 body: "Change the talk key, teach me names I get wrong, and turn on Fix grammar. Nearly every switch here works by "
+                     + "asking, too: “turn on grammar fixing”, “turn off the morning brief”.",
+                 script: "Make me yours. Change the talk key, teach me names I get wrong, or turn on Fix grammar. You can ask for nearly "
+                     + "every switch here, too. Just say, turn on grammar fixing.",
                  art: .grammar),
-            Step(id: "bye", section: .home, target: nil,
-                 title: "That's everything",
-                 body: "Hold \(key) in any app to start. I'm up in the menu bar if you need me.",
-                 button: "Done"),
+            byeStep(dictation, speech: .ready),
         ]
+    }
+
+    /// The talk key, and with the command key, as they're said.
+    private static func spokenKeys(_ dictation: DictationController) -> (key: String, command: String) {
+        let key: String = switch dictation.key {
+        case .fn: "the function key"
+        case .rightOption: "the right Option key"
+        case .rightCommand: "the right Command key"
+        }
+        return (key, "\(key) with \(dictation.commandModifier.name)")
+    }
+
+    /// Only when something is missing: what it is, how far along, and what to press (the card draws it, `TourNeeds`).
+    private static func needsStep(speech: TourPlan.Speech, commands: TourPlan.Commands, cloudNext: Bool) -> Step {
+        Step(id: TourPlan.needs, section: .home, target: nil,
+             title: speech == .ready ? "One thing I could use" : "First, what I need",
+             body: "The tour goes on while things download. We'll try them once they're here."
+                 + (cloudNext ? " Or skip the downloads with Murmur Cloud, next." : ""),
+             script: TourPlan.needsScript(speech: speech, commands: commands, cloudNext: cloudNext),
+             button: "Carry on")
+    }
+
+    /// Rewriting needs a model; opening an app doesn't, so without one that's what there is to try.
+    private static func askStep(_ dictation: DictationController, model: Bool) -> Step {
+        let key = dictation.key.short, command = dictation.commandModifier.symbol, said = spokenKeys(dictation).command
+        guard model else {
+            return Step(id: "ask", section: .home, target: .selection,
+                        title: "Or tell me what to do",
+                        body: "“Open Slack”, “volume 30”: simple ones work now. “Summarise this” and rewriting your text need "
+                            + "a model: Murmur Cloud, or one on this Mac.",
+                        script: "Or tell me what to do. Simple things, like opening an app, work right now. Longer ones, like, summarise "
+                            + "this, need a model. Try a simple one: hold \(said), and say, open Notes.",
+                        art: .rewrite, wait: .command,
+                        tryIt: "Hold \(key) \(command) and say “open Notes”.",
+                        done: "That's it. Come back to Murmur to go on.")
+        }
+        return Step(id: "ask", section: .home, target: .selection,
+                    title: "Or tell me what to do",
+                    body: "“Open Slack”, “summarise this”. Select some text first and I rewrite it right where it is.",
+                    script: "Or tell me what to do. Say, open Slack, or, summarise this. If you select some text first, I rewrite it "
+                        + "right where it is. Try it: select the text in the box, hold \(said), and say, make it polite.",
+                    art: .rewrite, wait: .command,
+                    tryIt: "Select the text, hold \(key) \(command) and say “make it polite”.",
+                    done: "Rewritten in place.",
+                    practice: "hey can u send me the slides from yesterdays meeting when ur free")
+    }
+
+    /// Murmur Cloud, on its own part of the page: signing in there works while the card is open.
+    private static func cloudStep(_ cloud: Cloud, via: TourTarget?) -> Step {
+        let title: String, body: String, script: String
+        switch cloud {
+        case .signedOut:
+            title = "Murmur Cloud: nothing to download"
+            body = "Optional, and free each month. Sign in here with your email, no password or key, and dictation and commands "
+                + "work at once. What you say goes to Sarvam in India; your files and memory stay on this Mac."
+            script = "This is Murmur Cloud. It's optional, and free each month. Sign in here with your email, and dictation and "
+                + "commands work right away, with nothing to download. What you say goes to Sarvam, in India. Your files and memory "
+                + "stay on this Mac. If you'd rather keep everything here, just press Next."
+        case .signedIn:
+            title = "You're signed in"
+            body = "Nothing uses Murmur Cloud until you turn it on. Use it for both, or pick one of them beside this card."
+            script = "You're signed in. Nothing uses Murmur Cloud until you turn it on. Use it for both, or pick just dictation, or "
+                + "just commands."
+        case .inUse:
+            title = "Murmur Cloud is on"
+            body = "What's left of this month is shown here. When it runs out, I use the models on this Mac and tell you, so "
+                + "it's worth having them too. Turn it off here any time."
+            script = "Murmur Cloud is on. You can see what's left of this month here. If it runs out, I use the models on this Mac, and "
+                + "tell you. You can turn it off here, any time."
+        }
+        return Step(id: TourPlan.murmurCloud, section: .commands, via: via, target: .murmurCloud,
+                    title: title, body: body, script: script)
+    }
+
+    private static func byeStep(_ dictation: DictationController, speech: TourPlan.Speech) -> Step {
+        let key = dictation.key.short, said = spokenKeys(dictation).key
+        let body: String, script: String
+        switch speech {
+        case .ready:
+            body = "Hold \(key) in any app to start. I'm up in the menu bar if you need me."
+            script = "That's everything. Hold \(said) in any app to start. I'm up in the menu bar if you need me."
+        case .coming:
+            body = "Your language is still on its way: Home shows how far it is. Once it's here, hold \(key) in any app and talk."
+            script = "That's everything. Your language is still on its way, and Home shows how far it is. Once it's here, hold \(said) "
+                + "in any app, and talk."
+        case .permission, .choose, .failed:
+            body = "Before you can talk to me, finish setting up speech in Settings, or with Murmur Cloud. Then hold \(key) in any app."
+            script = "That's everything. Before you can talk to me, finish setting up speech, in Settings, or with Murmur Cloud. Then "
+                + "hold \(said) in any app."
+        }
+        return Step(id: "bye", section: .home, target: nil, title: "That's everything", body: body, script: script, button: "Done")
     }
 }
 
@@ -383,8 +707,8 @@ final class TourModel {
 nonisolated enum TourTarget: String, Hashable, Sendable {
     case talk, ask, selection, writeTap, sidebarSearch, sidebarMeetings, meetingsPage, meetingsSearch, meetingsList
     case meetingOffer, meetingPanel, meetingTabLive, meetingTabNotes, meetingTabTranscript, meetingTabContext
-    case sidebarMemory, remember, day, aiApps, modelCards, cloudPrivacy, speechModel
-    case sidebarCommands, commandsPage, sidebarSettings, grammar, liveMode
+    case sidebarMemory, remember, day, aiApps, modelCards, cloudPrivacy, speechModel, murmurCloud
+    case sidebarCommands, commandsPage, sidebarSettings, grammar, liveMode, speakAnswers
 }
 
 /// The page's coordinate space (kept for the page; the tour itself measures in window coordinates: a named space on
@@ -781,11 +1105,36 @@ private struct TourCard: View {
                 .lineSpacing(2.5)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
-            if let tryIt = step.tryIt { tryBox(tryIt).padding(.top, 14) }
+            if step.id == TourPlan.needs {
+                VStack(alignment: .leading, spacing: 14) {
+                    TourSpeechNeed(tour: tour)
+                    TourCommandsNeed(tour: tour)
+                }
+                .padding(.top, 14)
+            } else if step.byVoice, tour.speech != .ready, !tour.stepDone {
+                TourSpeechNeed(tour: tour).padding(.top, 14)
+            } else if let tryIt = step.tryIt {
+                tryBox(tryIt).padding(.top, 14)
+            }
+            if step.id == TourPlan.murmurCloud, tour.cloud == .signedIn, !RouterChoice.sarvam.hasKey {
+                Button("Use it for dictation and commands") { tour.useCloud() }
+                    .buttonStyle(.murmurPrimaryCompact)
+                    .padding(.top, 14)
+            }
             HStack(spacing: 12) {
                 if tour.index > 0, !last {
                     Text("\(tour.index) of \(tour.count)").font(.system(size: 11.5)).foregroundStyle(Theme.ink3)
                 }
+                Button { tour.toggleMute() } label: {
+                    Image(systemName: tour.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(tour.muted ? Theme.ink3 : Theme.accentText)
+                        .frame(width: 26, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(tour.muted ? "Hear the tour" : "Mute the tour's voice; the tour goes on")
+                .accessibilityLabel(tour.muted ? "Unmute the tour" : "Mute the tour")
                 Spacer(minLength: 0)
                 if !last {
                     Button(tour.index == 0 ? "Later" : "Skip tour") { tour.finish() }
@@ -796,7 +1145,8 @@ private struct TourCard: View {
                 if !waiting {
                     Button(step.button) { tour.next() }
                         .buttonStyle(.murmurPrimaryCompact)
-                        .keyboardShortcut(.defaultAction)
+                        // Return belongs to the email and its code while Murmur Cloud's sign-in is open.
+                        .keyboardShortcut(step.id == TourPlan.murmurCloud && tour.cloud == .signedOut ? nil : .defaultAction)
                 } else {
                     Button("Skip this one") { tour.skip() }
                         .buttonStyle(.murmurSecondaryCompact)
@@ -842,6 +1192,111 @@ private struct TourCard: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
             .fill(tour.stepDone ? Theme.good.opacity(0.08) : Theme.accentTint.opacity(0.6)))
+    }
+}
+
+/// Hearing you: what it needs (the permissions, a language), how far its download is, or that it's ready.
+private struct TourSpeechNeed: View {
+    let tour: TourModel
+
+    var body: some View {
+        TourNeed(done: tour.speech == .ready, title: title, detail: detail, fraction: fraction, busy: busy) {
+            switch tour.speech {
+            case .permission:
+                Button("Allow in System Settings…") { tour.allow() }.buttonStyle(.murmurSecondaryCompact)
+            case .choose:
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(SpeechModel.onThisMac, id: \.self) { model in
+                        Button("\(model.language) · \(model.downloadSize)") { tour.choose(model) }
+                            .buttonStyle(.murmurSecondaryCompact)
+                            .help(model.languageDetail)
+                    }
+                }
+            case .failed:
+                Button("Try Again") { tour.retrySpeech() }.buttonStyle(.murmurSecondaryCompact)
+            case .ready, .coming:
+                EmptyView()
+            }
+        }
+    }
+
+    private var title: String {
+        switch tour.speech {
+        case .ready: "I can hear you"
+        case .permission: "To hear you, and to type"
+        case .choose: "Which language will you speak?"
+        case .coming(let part): part == nil ? "Getting ready to hear you…" : "Downloading \(tour.speechLanguage)"
+        case .failed: "The speech model didn't load"
+        }
+    }
+
+    private var detail: String? {
+        switch tour.speech {
+        case .ready, .failed: nil
+        case .permission: "I need the microphone and Accessibility."
+        case .choose: "It downloads once, then works offline."
+        case .coming(let part): part.map { "\(Int($0 * 100))% · " + (tour.step?.byVoice == true ? "you can try this the moment it's here"
+                                                                    : "it goes on while we look around") }
+        }
+    }
+
+    private var fraction: Double? { if case .coming(let part) = tour.speech { part } else { nil } }
+    private var busy: Bool { if case .coming = tour.speech { true } else { false } }
+}
+
+/// The model for longer commands.
+private struct TourCommandsNeed: View {
+    let tour: TourModel
+
+    var body: some View {
+        switch tour.commands {
+        case .unknown:
+            EmptyView()
+        case .ready:
+            TourNeed(done: true, title: "I can do longer commands", detail: nil, fraction: nil, busy: false) { EmptyView() }
+        case .missing, .failed:
+            TourNeed(done: false, title: tour.commands == .failed ? "The command model didn't download" : "For longer commands",
+                     detail: "“Open Notes” works without a model. “Summarise this” needs one.", fraction: nil, busy: false) {
+                if tour.ownCommandModel {
+                    Button(tour.commands == .failed ? "Try Again" : "Download mine · \(BuiltInAgent.sizeText)") { tour.downloadCommands() }
+                        .buttonStyle(.murmurSecondaryCompact)
+                }
+            }
+        case .coming(let part):
+            TourNeed(done: false, title: "Downloading the command model", detail: part.map { "\(Int($0 * 100))%" }, fraction: part,
+                     busy: true) { EmptyView() }
+        }
+    }
+}
+
+/// One thing Murmur needs: a tick once it's here, else what to do about it.
+private struct TourNeed<Action: View>: View {
+    let done: Bool
+    let title: String
+    let detail: String?
+    let fraction: Double?
+    let busy: Bool
+    @ViewBuilder let action: () -> Action
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: done ? "checkmark.circle.fill" : busy ? "arrow.down.circle" : "circle.dashed")
+                .font(.system(size: 13))
+                .foregroundStyle(done ? Theme.good : Theme.accentText)
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(done ? Theme.good : Theme.ink)
+                if let fraction { ProgressView(value: min(max(fraction, 0), 1)).tint(Theme.accent) }
+                if let detail {
+                    Text(detail).font(.system(size: 12)).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+                }
+                action()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(done ? Theme.good.opacity(0.08) : Theme.accentTint.opacity(0.6)))
     }
 }
 

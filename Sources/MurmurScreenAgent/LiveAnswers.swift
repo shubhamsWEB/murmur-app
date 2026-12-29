@@ -63,9 +63,18 @@ public final class LiveAnswers {
     }
 
     private var lastDrawnAnswer: Date?
+    private var drawnAnswers: [String] = []
+
+    /// What the model wrote on screen as its answer to this request, when that was in the last `seconds`.
+    public func writtenAnswer(within seconds: Double) -> String {
+        answeredOnScreen(within: seconds) ? drawnAnswers.joined(separator: "\n") : ""
+    }
 
     /// A new request starts: what the model wrote on screen before belongs to the one before.
-    public func newRequest() { lastDrawnAnswer = nil }
+    public func newRequest() {
+        lastDrawnAnswer = nil
+        drawnAnswers = []
+    }
 
     /// The same answer was shown in the last 30 s (the model drew it and then said it again).
     public func shownRecently(_ text: String) -> Bool {
@@ -261,7 +270,10 @@ public final class LiveAnswers {
         }
         for item in cards where mirrored[item.id] == nil {
             mirrored[item.id] = item.until
-            if item.spec.shape == .answer { lastDrawnAnswer = Date() }
+            if item.spec.shape == .answer {
+                lastDrawnAnswer = Date()
+                if let text = item.spec.text, !drawnAnswers.contains(text) { drawnAnswers.append(text) }
+            }
             let free = item.spec.shape == .answer && item.spec.nums.isEmpty && item.spec.element == nil
             let target: CGRect? = free ? nil
                 : (item.onElement ? item.place.rect : CGRect(origin: item.place.anchor, size: .zero))

@@ -885,6 +885,11 @@ async function start() {
   // How Murmur runs: asked on Windows' first launch (dictation is Windows' for now), this PC chosen to start with.
   if (firstTime && isWindows && !codeMode) {
     PAGES.splice(1, 0, "runs");
+    $("speaks").hidden = false;
+    $("speaks-on").addEventListener("change", () => {
+      invoke("set_assistant", { choice: "speaks", value: $("speaks-on").checked })
+        .catch(() => { $("speaks-on").checked = false; });
+    });
     const status = await invoke("cloud_status").catch(() => null);
     cloudSignedIn = Boolean(status && status.signedIn);
     if (status) {

@@ -110,6 +110,10 @@ h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: 
 .signin-links { display: flex; gap: 14px; margin-top: 4px; }
 .signin-links .link { display: inline; }
 .signin .link:disabled { opacity: 0.5; cursor: default; }
+.speaks { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; max-width: 470px; margin: 18px auto 0; box-sizing: border-box;
+  padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.speaks[hidden] { display: none; }
+.speaks span { grid-column: 2; font-size: 12px; color: var(--secondary); line-height: 1.45; }
 .signin-uses { display: grid; gap: 8px; margin: 4px 0 6px; }
 .signin-uses label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; font-size: 12.5px; align-items: start; }
 .signin-uses label span { grid-column: 2; font-size: 11.5px; color: var(--secondary); line-height: 1.45; }

@@ -43,6 +43,7 @@ fn make(app: &AppHandle) {
 /// Shows an answer (from a command's thread). The first time, the window is made; its page then asks for the text.
 pub fn show(app: &AppHandle, text: &str) {
     *LATEST.lock().unwrap() = text.trim().to_string();
+    crate::voice::say(text);
     match app.get_webview_window(LABEL) {
         Some(window) => {
             let _ = app.emit_to(LABEL, "answer", text.trim());
@@ -75,6 +76,7 @@ pub fn fit(app: &AppHandle, height: f64) {
 }
 
 pub fn close(app: &AppHandle) {
+    crate::voice::stop();
     if let Some(window) = app.get_webview_window(LABEL) {
         let _ = window.hide();
     }

@@ -1,0 +1,110 @@
+SVARANVA-1
+Licensed under the Apache License, Version 2.0.
+
+This project contains or builds on the following works.
+
+Kokoro-82M, hexgrad, Apache-2.0. https://huggingface.co/hexgrad/Kokoro-82M
+  Teacher model. src/svaranva/acoustic/{layers,text,teacher}.py follow the architecture and parameter names of its code
+  (https://github.com/hexgrad/kokoro), which is based on StyleTTS 2, Aaron (Yinghao) Li, MIT. https://github.com/yl4579/StyleTTS2
+
+Paradee, Sahil Mahendrakar, Apache-2.0. https://github.com/sahilmahendrakar/paradee
+  Base weights (v1.3) of the voice, the design of the source-filter head, and the training recipe of the decoder.
+
+MESM-TTS, mesmertech, Apache-2.0. https://huggingface.co/mesmertech/mesm-tts
+  Published models used for comparison. No weights are included in SVARANVA exports.
+
+misaki, hexgrad, Apache-2.0. https://github.com/hexgrad/misaki
+  Its American dictionary is stored in the exported voice folder as english.tsv.gz, and rust/src/text.rs follows its reading rules.
+  The network in guess.onnx, which guesses how other words sound, has learned from this dictionary.
+  Phoneme notation. Notebooks also install it to turn text into phonemes, together with spaCy (MIT), addict (MIT), docopt (MIT)
+  and num2words (LGPL-2.1). None of these programs is included in SVARANVA exports.
+
+dizione, Muhammed Nazeem, Apache-2.0. https://github.com/n4ze3m/dizione
+  src/svaranva/dizione holds its rules and tables for reading numbers, with small changes named there.
+
+CMU Pronouncing Dictionary, Carnegie Mellon University, BSD-2-Clause. https://github.com/cmusphinx/cmudict
+  Names and other words that the dictionary above lacks, converted to its notation, are in more_words.tsv.gz.
+  Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+     The contents of this file are deemed to be source code.
+
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in
+     the documentation and/or other materials provided with the
+     distribution.
+
+  This work was supported in part by funding from the Defense Advanced
+  Research Projects Agency, the Office of Naval Research and the National
+  Science Foundation of the United States of America, and by member
+  companies of the Carnegie Mellon Sphinx Speech Consortium. We acknowledge
+  the contributions of many volunteers to the expansion and improvement of
+  this dictionary.
+
+  THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND
+  ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+  THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+  PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY
+  NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+  SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+ONNX Runtime, Microsoft, MIT. https://github.com/microsoft/onnxruntime
+  Runs the networks. The package for Windows contains it, together with its licence and the notices of third parties.
+
+Libraries of the Rust program: their names and licences are in the package for Windows, in licences/Rust libraries.txt.
+
+WikiText-103, Merity et al., CC BY-SA 3.0.
+  Sentences in data/corpus, converted to phonemes.
+
+AMI Meeting Corpus, University of Edinburgh and partners, CC BY 4.0. https://groups.inf.ed.ac.uk/ami/corpus/
+  Word timings used to train Pulse and Flow. No audio and no transcripts are included.
+
+NVIDIA FastConformer Hybrid Large Streaming (English), NVIDIA, CC BY 4.0. https://huggingface.co/nvidia/stt_en_fastconformer_hybrid_large_streaming_multi
+  Streaming speech recogniser in Sense. Changes: exported from NeMo to ONNX with 160 ms look-ahead and int8 quantization (tools/convert_recognizer.py).
+
+sherpa-onnx, Next-gen Kaldi contributors, Apache-2.0. https://github.com/k2-fsa/sherpa-onnx
+  Runs the streaming speech recogniser in Sense.
+
+Silero VAD, Silero Team, MIT. https://github.com/snakers4/silero-vad
+  Voice activity detector in Sense.
+
+Smart Turn v3, Pipecat AI, BSD-2-Clause. https://huggingface.co/pipecat-ai/smart-turn-v3
+  Audio end-of-turn model in Sense.
+
+IBM Granite 4.0 (1B and 350M, GGUF), IBM, Apache-2.0. https://huggingface.co/ibm-granite
+  Optional local language models in Core.
+
+Qwen3 (4B, 1.7B, and 0.6B, GGUF), Qwen / Alibaba Cloud, Apache-2.0. https://huggingface.co/Qwen
+  Base weights for SVARANVA Core fine-tunes (svaranva-core-1.7b, svaranva-core-4b) and speculative draft (qwen3-0.6b).
+
+Whisper (small and large-v3-turbo, ONNX int8), OpenAI, MIT. https://huggingface.co/openai/whisper-large-v3-turbo
+  Optional Pass-2 full-context multilingual speech recogniser (EN/HI/ES) in Sense via sherpa-onnx.
+
+First-party SVARANVA-1 components (Apache-2.0):
+  LowBandRefiner (src/svaranva/acoustic/decoder.py): sub-1 kHz harmonic refiner for svaranva-voice.
+  TinyEchoNet (src/svaranva/echo.py, tools/train_tiny_echonet.py): <100 KB causal ERB-band nonlinear echo post-filter.
+  Multilingual TextNorm & Non-GPL G2P (src/svaranva/normalize.py, src/svaranva/g2p_multi.py): EN/HI/ES normalization and rule G2P.
+
+llama.cpp, Georgi Gerganov and contributors, MIT. https://github.com/ggml-org/llama.cpp
+  Runs the local language model in Core (localhost only).
+
+Used as a listener in training only, never distributed with SVARANVA:
+  HuBERT base, Meta AI, Apache-2.0. https://huggingface.co/facebook/hubert-base-ls960
+
+Used for evaluation only, never distributed with SVARANVA:
+  Whisper base, OpenAI, Apache-2.0. https://huggingface.co/openai/whisper-base
+  LibriSpeech test-clean, Panayotov et al., CC BY 4.0. https://www.openslr.org/12
+  FLEURS (en_us, hi_in, es_419), Google, CC BY 4.0. https://huggingface.co/datasets/google/fleurs
+  TTS Hard Sentences (202610), Gradium, CC BY 4.0. https://huggingface.co/datasets/gradium/tts-hard-sentences-202610
+  UTMOS22, Saeki et al., MIT, through SpeechMOS, tarepan, MIT. https://github.com/tarepan/SpeechMOS
+  DNSMOS P.835, Microsoft, code MIT, other content CC BY 4.0. https://github.com/microsoft/DNS-Challenge

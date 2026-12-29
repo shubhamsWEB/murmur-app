@@ -188,7 +188,7 @@ impl SearchService {
     }
 
     /// A line for the running helper that gets no reply (nothing when it isn't running).
-    fn tell(&self, message: &Value) {
+    pub fn tell(&self, message: &Value) {
         if let Some(searching) = self.running.lock().unwrap().as_mut() {
             let _ = writeln!(searching.stdin, "{message}").and_then(|_| searching.stdin.flush());
         }

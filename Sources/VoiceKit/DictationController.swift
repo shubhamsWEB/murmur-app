@@ -169,6 +169,13 @@ public final class DictationController: ObservableObject {
     public var logFile: URL?
     /// Opens Murmur's file search with a query (set by the app).
     public var onSearchFiles: ((String) -> Void)?
+    /// Reads and changes Murmur's settings when you ask for it (AppController knows them all).
+    public var ownSettings: OwnSettings.Host?
+    /// The setting Live changed last, for "turn it back on".
+    private var lastOwnSetting: String?
+    /// "… and speak the answer": the next one is said, whatever the setting. "Read that out": the last one.
+    private var speaksNextAnswer = false
+    private var lastSpokenAnswer: (text: String, staysHere: Bool)?
     /// Opens the file that best matches a description, or shows the matches (set by the app). Returns what it did.
     public var onOpenFile: ((String) async -> String)?
     /// Opens the settings for the commands' model (set by the app).
@@ -1048,6 +1055,8 @@ public final class DictationController: ObservableObject {
         case .listening(handsFree: false):
             cancel()                       // Fn was part of a shortcut (Fn+Delete, Fn+arrow…), not dictation
         default:
+            // Esc quiets an answer being said aloud.
+            if code == Int64(kVK_Escape) { SpokenAnswers.shared.stop() }
             // Esc while a command runs stops it. (Keys Murmur presses itself never reach here.)
             if code == Int64(kVK_Escape), let writing = writeTask {
                 log("write: Esc pressed; stopping")
@@ -1403,6 +1412,7 @@ public final class DictationController: ObservableObject {
         // microphones are on in a quarter of a second, and changing the words twice while the pill was still
         // opening made it stutter.
         phase = .listening(handsFree: handsFree)
+        SpokenAnswers.shared.stop()  // Murmur doesn't talk while you do, nor into the recording
         micLive = false
         // Murmur's cleanup model loads while you speak: unloaded (Ollama lets it go after 30 idle minutes, or for
         // the command model), loading it took most of cleanup's 4 seconds and the words went in untidied.
@@ -2166,6 +2176,7 @@ extension DictationController {
 
     /// The command running now ends at once (Live's stop, or a new request said over it).
     private func stopRunningCommand() {
+        SpokenAnswers.shared.stop()
         answerUser(nil)  // a task waiting for the user ends with the stop
         stopHearingMac()  // and so does listening to the Mac's sound
         guard let running = commandTask else { return }
@@ -2305,6 +2316,8 @@ extension DictationController {
             log: { [weak self] line in self?.log(line) },
             quick: { [weak self] text in
                 guard let self else { return false }
+                // The sentence may go on ("don't speak … to him"), and a setting is changed once: when it's finished.
+                if OwnSettings.asked(text) != nil { return false }
                 self.agent.fastPathsOnly = true
                 await self.agent.run(text, frontApp: NSWorkspace.shared.frontmostApplication?.localizedName,
                                      selection: nil, explicit: true, editable: false)
@@ -2340,6 +2353,7 @@ extension DictationController {
             ended: { [weak self] message in
                 guard let self else { return }
                 CommandAgent.liveRouterChoice = nil
+                SpokenAnswers.shared.stop()
                 self.setLiveNoPrompts(false)
                 self.hideLiveBar()
                 if let message {
@@ -2349,12 +2363,22 @@ extension DictationController {
             })
         hooks.phase = { [weak self] phase, line in self?.liveBar.set(phase, line) }
         hooks.okay = { [weak self] in
+            SpokenAnswers.shared.stop()
             if self?.liveBar.dismissAnswer() == true { return true }
             guard LiveAnswers.shared.isShowing else { return false }
             LiveAnswers.shared.dismissAll()
             return true
         }
         hooks.cancel = { [weak self] in self?.stopRunningCommand() }
+        hooks.setting = { [weak self] text, over in self?.changeOwnSetting(text, over: over) ?? false }
+        // Murmur's own voice: Live is told what it says and when, since its microphone may hear it.
+        hooks.hush = { SpokenAnswers.shared.stop() }
+        SpokenAnswers.shared.log = { [weak self] line in self?.log(line) }
+        SpokenAnswers.shared.began = { [weak self] words in
+            self?.sarvamLive.voiceBegan(words, aloud: MacSound.throughSpeakers)
+        }
+        SpokenAnswers.shared.ended = { [weak self] in self?.sarvamLive.voiceEnded() }
+        SpokenAnswers.shared.prepare()
         // A task waiting for the user: what they say next is their answer ("done", "the second one"), and it goes on.
         hooks.reply = { [weak self] text in self?.answerUser(text) ?? false }
         // Murmur's own agent takes it in before its next step; else the brain, when that's what drives the task.
@@ -2369,7 +2393,7 @@ extension DictationController {
         let selective = liveListensSelectively
         hooks.selective = { [weak self] in self?.liveListensSelectively ?? false }
         // Murmur's quick commands ("volume 30", "next track") are requests whatever words they're made of.
-        hooks.looksLikeCommand = { QuickCommands.parseAll($0) != nil }
+        hooks.looksLikeCommand = { QuickCommands.parseAll($0) != nil || OwnSettings.asked($0) != nil }
         hooks.scene = { [weak self] in
             var scene = ListenScene()
             guard let self else { return scene }
@@ -2695,6 +2719,7 @@ extension DictationController {
         guard !Task.isCancelled else { return }  // stopped (Esc) before it began
         LiveAnswers.shared.newRequest()  // an answer written on screen for the request before isn't this one's
         LiveAnswers.shared.dismissAnswer()
+        SpokenAnswers.shared.stop()
         ScreenMarks.shared.clear()
         findingAnswer = nil
         answerAbout = ""
@@ -2865,6 +2890,7 @@ extension DictationController {
             case .answer, .summary:
                 showAnswer(answer, asked: text)
             case .done:
+                speak("")  // the answer may be what it wrote on screen
                 liveBar.flash("Done", problem: false)
             case .problem:
                 let line = LiveAnswerFilter.clean(answer).replacingOccurrences(of: "\n", with: " ")
@@ -3033,6 +3059,7 @@ extension DictationController {
         answerUser(nil)
         log("command: \(paused ? "paused" : "waiting for the user"): \(ask)")
         liveBar.waiting(ask, paused: paused)
+        speak(ask, ends: false)
         userWaitAsk = ask
         let said: String? = await withCheckedContinuation { continuation in
             userWait = continuation
@@ -3138,6 +3165,7 @@ extension DictationController {
     private func showAnswer(_ answer: String, asked: String?, trace: TaskTrace? = nil) {
         let text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        speak(text)
         if liveBar.isVisible {
             // Already typed on screen (the model wrote its answer there, then finished with a line): once is enough.
             if LiveAnswers.shared.shownRecently(text) || LiveAnswers.shared.answeredOnScreen(within: 30) { return }
@@ -3145,6 +3173,73 @@ extension DictationController {
             liveBar.set(.listening, "")
         }
         typeAnswer(text, asked: asked ?? "", insertable: !liveBar.isVisible)
+    }
+
+    // MARK: Murmur's own settings, by asking
+
+    /// Live heard a change to a setting and nothing else: made here at once, so a task that runs goes on. One that asks
+    /// first, or comes with more to do, goes the way of a command.
+    private func changeOwnSetting(_ text: String, over: Bool) -> Bool {
+        guard let own = ownSettings, let asked = OwnSettings.asked(text, last: lastOwnSetting), asked.rest == nil else { return false }
+        if over, asked.setting != "speak" || asked.value != "off" { return false }
+        if asked.setting == OwnSettings.once { return own.sayOnce(false) }
+        guard let setting = OwnSettings.all.first(where: { $0.id == asked.setting }), let now = own.read(setting.id),
+              now == asked.value || setting.asks[asked.value] == nil else { return false }
+        lastOwnSetting = setting.id
+        log("command: Murmur's own setting \(setting.id): \(now) → \(asked.value)")
+        Task { @MainActor [weak self] in
+            let problem = now == asked.value ? nil : await own.write(setting.id, asked.value)
+            let line = problem ?? OwnSettings.done(setting, asked.value, already: now == asked.value)
+            self?.speak(line, ends: false)
+            LiveAnswers.shared.showAnswer(line, target: nil)
+        }
+        return true
+    }
+
+    /// Whether answers are read out where you are now. Nil: only in Live, and you aren't in it.
+    public var speaksAnswersHere: Bool? {
+        switch SpokenAnswers.when {
+        case .never: return false
+        case .always: return true
+        case .live: return liveBar.isVisible ? true : nil
+        }
+    }
+
+    /// Answers read out from now on, or not. In Live, for Live; asked for outside it, for commands as well.
+    public func setSpeaksAnswers(_ on: Bool) {
+        if !on { SpokenAnswers.shared.stop() }
+        SpokenAnswers.when = !on ? .never : liveBar.isVisible && SpokenAnswers.when != .always ? .live : .always
+        if liveModel.isRealtime { liveSpeaks = on }
+        if on { SpokenAnswers.shared.prepare() }
+        objectWillChange.send()
+    }
+
+    /// The last answer said aloud, whatever the setting; or, with more to do, the one that comes.
+    public func sayAnswerOnce(_ more: Bool) -> Bool {
+        if more { speaksNextAnswer = true; return true }
+        guard let answer = lastSpokenAnswer else { return false }
+        SpokenAnswers.shared.say(answer.text, staysHere: answer.staysHere)
+        return true
+    }
+
+    /// Says an answer aloud, as Settings has it: in Live, always, or never.
+    /// `ends`: the task ends with it; else it's a question on the way.
+    private func speak(_ text: String, ends: Bool = true) {
+        // The model may have written its answer on screen and ended with a line only: both are the answer. As on screen,
+        // without its thinking, and passwords and codes masked.
+        let whole = LiveAnswerFilter.clean(ends ? SpokenAnswers.together(LiveAnswers.shared.writtenAnswer(within: 30), text) : text)
+        let staysHere = agent.answerIsFromMemory
+        if ends, !whole.isEmpty { lastSpokenAnswer = (whole, staysHere) }  // "read that out"
+        let once = speaksNextAnswer
+        if ends { speaksNextAnswer = false }
+        switch SpokenAnswers.when {
+        case .never: guard once else { return }
+        case .live: guard once || liveBar.isVisible else { return }
+        case .always: break
+        }
+        // Not into a call, and not over a recording being made or listened to.
+        guard MicUsers.meeting() == nil, macEar == nil, !text.hasPrefix("Stopped") else { return }
+        SpokenAnswers.shared.say(whole, staysHere: staysHere)
     }
 
     private func typeAnswer(_ text: String, asked: String, insertable: Bool) {
@@ -3346,6 +3441,14 @@ extension DictationController {
         host.findFiles = { [weak self] query in await self?.onFindFiles?(query) ?? [] }
         host.waitForUser = { [weak self] ask, paused in await self?.waitForUser(ask, paused: paused) ?? nil }
         host.hearMac = { [weak self] step in await self?.hearMac(step) ?? "Murmur can't listen to the Mac's sound now." }
+        // (Looked up when it's used: the app may set it after this.)
+        host.ownSettings = OwnSettings.Host(
+            read: { [weak self] id in self?.ownSettings?.read(id) },
+            write: { [weak self] id, value in
+                guard let own = self?.ownSettings else { return "Murmur's settings can't be changed from here." }
+                return await own.write(id, value)
+            },
+            sayOnce: { [weak self] more in self?.ownSettings?.sayOnce(more) ?? false })
         host.runInBackground = { request in
             BackgroundRuns.shared.run(request)
             return "Started in the background."

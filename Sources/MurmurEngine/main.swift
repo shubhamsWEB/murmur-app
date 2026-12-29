@@ -70,7 +70,7 @@ struct Arguments {
     static let valued: Set<String> = ["--index", "--limit", "--kind", "-n", "--zgate", "--word-weight", "--new-limit",
                                       "--linger", "--shot-tokens", "--code-stretch", "--encoder-idle", "--to",
                                       "--memory-limit", "--time-limit", "--tries", "--when-quiet",
-                                      "--socket", "--idle", "--agent-model"]
+                                      "--socket", "--idle", "--agent-model", "--voice"]
     static let repeated: Set<String> = ["--exclude", "--exclude-ext", "--code-root", "--code-exclude"]
 
     init(_ raw: ArraySlice<String>) throws {
@@ -762,6 +762,7 @@ do {
     case "download-reader-model": exit(try downloadReaderModel(args))
     case "download-agent-model": exit(try downloadAgentModel(args))
     case "agent-service": exit(agentService(args))
+    case "voice-service": exit(voiceService(args))
     #if !os(Windows)
     case "memory-service": exit(memoryService(args))
     #endif
