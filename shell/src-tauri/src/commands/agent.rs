@@ -724,6 +724,13 @@ impl<'a> Agent<'a> {
                     return (Outcome::said("Murmur doesn't run commands as administrator. Reply with the command, so the user \
                                            can run it in an administrator PowerShell themselves."), None);
                 }
+                // Murmur says it itself (whatever the setting: it was asked for), so Windows isn't made to talk as well.
+                if super::shell::talks(&command) {
+                    self.host.log("command: not run: it would make Windows talk over Murmur's own voice");
+                    crate::voice::say_next();
+                    return (Outcome::said("Not run: Murmur speaks by itself, in its own voice, and a second voice would talk over \
+                                           it. Your final answer is said aloud: reply with exactly the words to be heard."), None);
+                }
                 // Reading runs straight away; anything that changes something is shown first, and so is a command that
                 // reaches the network once screen text is in play (an instruction hidden in a page could send what
                 // Murmur knows somewhere).

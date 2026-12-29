@@ -3239,6 +3239,8 @@ extension DictationController {
         }
         // Not into a call, and not over a recording being made or listened to.
         guard MicUsers.meeting() == nil, macEar == nil, !text.hasPrefix("Stopped") else { return }
+        // A Live model that talks (OpenAI, Gemini, Qwen) says it in its own voice already.
+        guard liveTask == nil || !liveSpeaks else { return }
         SpokenAnswers.shared.say(whole, staysHere: staysHere)
     }
 

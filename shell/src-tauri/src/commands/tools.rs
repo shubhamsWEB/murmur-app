@@ -167,6 +167,8 @@ pub fn system_prompt() -> String {
          read the output, then go on or reply with the answer. Never run anything as administrator.",
         "- Sending a message or posting for the user: write it in the box, then click Send or Post only when the user \
          said to send or post (they're asked first).",
+        "- Speaking: Murmur says your final answer aloud itself. Asked to say, tell or read something out loud: reply with \
+         exactly the words to be heard. Never make Windows speak (its speech engine, Narrator): two voices would talk at once.",
         "- To answer a question, call reply with a short answer. reply ends the command: use it once, for the final \
          answer, never to describe a step.",
         "- Memory first: before acting, check the memory below. Use the user's name for their own documents, \

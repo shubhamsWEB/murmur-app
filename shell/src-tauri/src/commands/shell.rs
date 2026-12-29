@@ -114,6 +114,15 @@ pub fn uses_admin(command: &str) -> bool {
         .any(|w| w == "runas" || w == "sudo" || w == "gsudo")
 }
 
+/// Whether the command makes Windows talk (its speech engine, Narrator). Murmur says its answers itself, and two voices
+/// would talk over each other. Speech written to a file only is fine.
+pub fn talks(command: &str) -> bool {
+    let lower = command.to_lowercase();
+    let speech = ["speechsynthesizer", "sapi.spvoice"].iter().any(|w| lower.contains(w)) && !lower.contains("setoutputtowavefile");
+    let narrator = lower.contains("narrator") && !["stop-process", "taskkill", "get-process"].iter().any(|w| lower.contains(w));
+    speech || narrator
+}
+
 #[cfg_attr(not(windows), allow(dead_code))]
 pub struct Ran {
     pub status: Option<i32>,
@@ -222,6 +231,16 @@ mod tests {
                         "& 'C:\\x.exe'", "route add 10.0.0.0 mask 255.0.0.0 10.0.0.1", "Get-Credential", "", "netsh wlan disconnect"] {
             assert!(!is_read_only(command), "{command}");
         }
+    }
+
+    #[test]
+    fn a_second_voice_is_found() {
+        assert!(talks("Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('hi')"));
+        assert!(talks("(New-Object -ComObject SAPI.SpVoice).Speak('hi')"));
+        assert!(talks("Start-Process narrator"));
+        assert!(!talks("Stop-Process -Name Narrator"));
+        assert!(!talks("$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.SetOutputToWaveFile('a.wav'); $s.Speak('hi')"));
+        assert!(!talks("Write-Output 'speak'"));
     }
 
     #[test]
