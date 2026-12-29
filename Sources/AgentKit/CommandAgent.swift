@@ -2444,6 +2444,7 @@ public final class CommandAgent {
         func text(_ key: String) -> String { args[key]?.description.trimmingCharacters(in: .whitespaces) ?? "" }
         switch tool {
         case "open_app":
+            if OneVoice.startsVoiceOver(text("name")), let refusal = await voiceOverRefusal() { return refusal }
             let (result, app) = await MacActions.openAppReturningApp(text("name"))
             if MacActions.isBrowser(app) { lastBrowser = app }
             return Outcome(result: result)
@@ -2860,6 +2861,8 @@ public final class CommandAgent {
             guard !script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return Outcome(result: "No script given.")
             }
+            if OneVoice.talks(script: script), let refusal = saysItItself("script") { return refusal }
+            if OneVoice.startsVoiceOver(script), let refusal = await voiceOverRefusal() { return refusal }
             // Tabs are closed one at a time, by name: a script that closed "the tabs you opened" closed every tab but
             // one, the user's own among them (27 Dec).
             if ScriptWindows.closesTabs(script), !ScriptWindows.asksForAllTabs(utterance) {
@@ -3298,6 +3301,7 @@ public final class CommandAgent {
             // "5 tab 7 tab 2": a sequence, pressed in order, so many entries go in one step.
             let keys = FinishCheck.keySequence(text("keys"))
             guard !keys.isEmpty else { return Outcome(result: "No keys given.") }
+            if keys.contains(where: OneVoice.isVoiceOverKey), let refusal = await voiceOverRefusal() { return refusal }
             if let own = keys.first(where: { FinishCheck.isOwnShortcut($0, shortcuts: Self.ownShortcuts) }) {
                 host.log("command: not pressing \(own): it's Murmur's own shortcut")
                 return Outcome(result: "Couldn't press \(own): that's Murmur's own shortcut, so it would start Murmur, not do "
@@ -4461,8 +4465,28 @@ public final class CommandAgent {
     }
 
     /// A shell command the model asked for: it runs, unless there's something risky in it (`ActionRisk`).
+    /// The Mac isn't made to talk while Murmur does: the answer is said aloud instead, whatever the setting. Nil: the
+    /// user asked for the Mac's own voice.
+    private func saysItItself(_ what: String) -> Outcome? {
+        guard !OneVoice.asksForMacsVoice(delegated ? usersRequest : utterance) else { return nil }
+        _ = host.ownSettings?.sayOnce(true)
+        host.log("command: \(what) not run: it would make the Mac talk over Murmur's own voice")
+        return Outcome(result: OneVoice.instead)
+    }
+
+    /// VoiceOver reads the whole screen aloud from then on: never turned on without asking. Nil: the user said yes.
+    private func voiceOverRefusal() async -> Outcome? {
+        if await host.confirm("Turn on VoiceOver?", "It's the Mac's screen reader: it reads everything on the screen aloud. "
+            + "Murmur can say its answers without it.") { return nil }
+        host.log("command: VoiceOver not turned on")
+        _ = host.ownSettings?.sayOnce(true)
+        return Outcome(result: "VoiceOver stays off. " + OneVoice.instead)
+    }
+
     private func runCommand(_ command: String, purpose: String) async -> Outcome {
         guard !command.isEmpty else { return Outcome(result: "No command given.") }
+        if OneVoice.talks(command: command), let refusal = saysItItself("command") { return refusal }
+        if OneVoice.startsVoiceOver(command), let refusal = await voiceOverRefusal() { return refusal }
         // AppleScript for an app that has none (WhatsApp, Slack, most chat apps) only fails, and a small model keeps
         // rewording it: say why once, and what works instead.
         if let app = AppData.scriptedApp(in: command), await AppData.isScriptable(app) == false {
@@ -4517,6 +4541,9 @@ public final class CommandAgent {
                 + "send; dhundo / search karo = find; dikhao = show; batao = tell; badhao / kam karo = turn up / down; "
                 + "mujhe = for me. \"Mujhe PDF kholkar do\" → open_file \"PDF\". Messages keep the user's own words "
                 + "and language."),
+            (nil, "- Speaking: Murmur says your final answer aloud itself, in its own voice. Asked to say, tell or read something "
+                + "out loud (\"bolke batao\", \"read it to me\"): reply with exactly the words to be heard. Never use the say "
+                + "command, AppleScript's say or VoiceOver to speak: two voices would talk at once."),
             (nil, "- Files: \"search\", \"find\" or \"look for\" means the user's own files on this Mac: search_files. "
                 + "open_folder for standard folders."),
             (nil, "- Web: web_search only when the user says web, online, internet or Google, or after opening a browser; "
