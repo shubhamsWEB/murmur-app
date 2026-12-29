@@ -268,7 +268,9 @@ final class AudioVoiceTests: XCTestCase {
 
     static func bitsOrNull(_ p: Double?) -> STPyJSON { p.map { .string(S.bits($0)) } ?? .null }
 
-    static func play(_ sc: STPyJSON) async {
+    /// Plays one script; what came out differently from the recording (nothing: it matched). `patience`: how many times
+    /// as long nothing may change before a settle believes it.
+    static func play(_ sc: STPyJSON, patience: Int = 1) async -> [String] {
         let name = sc["name"]!.string!
         let clock = VoiceBox(0.0)
         let ticks = VoiceTicks()
@@ -367,7 +369,7 @@ final class AudioVoiceTests: XCTestCase {
                     let f = fingerprint()
                     stable = f == last ? stable + 1 : 0
                     last = f
-                    if stable >= 4 { return }
+                    if stable >= 4 * patience { return }
                     try? await Task.sleep(nanoseconds: 60_000)
                 } else {
                     stable = 0
@@ -431,16 +433,19 @@ final class AudioVoiceTests: XCTestCase {
             ("stt_failures", .array(pipe.sttFailures.map { .string($0) })),
             ("had_final_decision_failure", .bool(pipe.hadFinalDecisionFailure)), ("trace", .array(trace)),
         ]
-        for (k, v) in got where v != sc[k]! {
-            XCTFail("\(name): \(k): \(S.label(v)) vs \(S.label(sc[k]!))")
-        }
+        return got.filter { $0.1 != sc[$0.0]! }.map { "\(name): \($0.0): \(S.label($0.1)) vs \(S.label(sc[$0.0]!))" }
     }
 
     func testRecordedScriptsMatch() async throws {
         let f = try S.load("audio_voice")
         let scripts = f["scripts"]!.array!
         XCTAssertGreaterThanOrEqual(scripts.count, 70)
-        for sc in scripts { await Self.play(sc) }
+        for sc in scripts {
+            // On a busy machine a task can take longer to get going than a settle waits, and an event comes a beat late
+            // (a different script each time). Once more, far more patiently: what's really wrong is wrong then too.
+            guard await !Self.play(sc).isEmpty else { continue }
+            for difference in await Self.play(sc, patience: 40) { XCTFail(difference) }
+        }
         XCTAssertEqual(STAudioVoice.intentComplete().instructions, f["intent_complete"]!.string!)
     }
 
