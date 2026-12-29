@@ -6,15 +6,15 @@
     <description>Murmur's updates</description>
     <language>en</language>
     <item>
-      <title>Murmur 1.13.3</title>
-      <pubDate>Tue, 29 Dec 2026 14:38:59 +0000</pubDate>
-      <sparkle:version>48</sparkle:version>
-      <sparkle:shortVersionString>1.13.3</sparkle:shortVersionString>
+      <title>Murmur 1.14.0</title>
+      <pubDate>Tue, 29 Dec 2026 21:15:34 +0000</pubDate>
+      <sparkle:version>49</sparkle:version>
+      <sparkle:shortVersionString>1.14.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<h3>Tasks finish on your own keys</h3>
-<ul><li><b>Murmur Cloud used up? Your own key takes over.</b> On the Mac, Live kept saying the allowance was full even after you had added your own key and chosen another model. Now Live follows the AI you chose for commands. If Murmur Cloud runs out in the middle of a task, a Claude, OpenAI or Sarvam key you've added carries it on, and Murmur tells you.</li><li><b>Every model gets the same agent.</b> On the Mac, tasks on Claude, OpenAI and local models ran on a different engine that forgot what it had read. It could read the same page again and again and never answer. All of them now run on the agent that Murmur Cloud and Sarvam already used, so long reading and reports work with any of them.</li><li><b>Claude Sonnet 5.5 and newer work properly</b>, on the Mac and Windows. Murmur was sending them a setting they refuse. The Claude model you pick is also the one that's used; only Haiku still hands big tasks to Sonnet.</li><li><b>No more silent waiting.</b> On the Mac, Murmur shows when a model is taking its time, and stops with what it found instead of reading the same thing over and over.</li></ul>
-<p>On the Mac, with your own Claude or OpenAI key, screenshots now stay on your Mac unless you choose "The cloud model" under "Screenshots go to" in Settings.</p>]]></description>
-      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.13.3/Murmur-1.13.3.dmg" type="application/octet-stream" sparkle:edSignature="+ut/owIyS0tYVEPVUI0F1c/A5AlmvOdznzuIDAq7+fNgF2EPng62YzQCPBZE44m/BMz01KdU0UCL//ORd4DHBQ==" length="32032850"/>
+      <description><![CDATA[<h3>Murmur talks back</h3>
+<ul><li><b>Answers you can hear.</b> Ask Murmur something and it reads the answer to you from start to finish, tables included (code stays on screen). English is spoken on your computer, in a voice that comes with the app: nothing to download, nothing sent anywhere, and it works offline. On the Mac, Live reads its answers out; you can have every command do it, or none. On Windows, turn on Speak answers in Settings. Press Esc and it goes quiet.</li><li><b>Hindi and Hinglish too.</b> With your own Sarvam key, Sarvam's voice reads them; the answer's text goes to Sarvam for that. Without a key, the Mac uses its own voice, and Windows shows the answer without reading it.</li><li><b>Change settings by asking.</b> "Don't speak from now on", "talk slower", "turn on grammar fixing": Murmur finds the switch and turns it, in English, Hindi or Hinglish. It asks first before a change that matters more, and does this only when you ask, never because of something it read.</li><li><b>A tour that speaks.</b> Murmur shows you around out loud, with a mute button on every card. On a new computer it first shows what's still downloading, lets you sign in to Murmur Cloud if you'd rather not wait, and keeps the parts you try by voice until it can hear you. Take it again from About &amp; Help.</li></ul>
+<p>On the Mac, Live ignores Murmur's own voice, so it doesn't answer itself, and the tour stays silent while you're on a call.</p>]]></description>
+      <enclosure url="https://github.com/shubhamsWEB/murmur-app/releases/download/v1.14.0/Murmur-1.14.0.dmg" type="application/octet-stream" sparkle:edSignature="emSnrxy3kS0AqPqUgUyNc1VlQ2TapOW5AdJKnKMVWG5vTXVY7p9mLaRZlZuaoxg627GnaZXcK+DzYa8Gy3DfBQ==" length="37190226"/>
     </item>
   </channel>
 </rss>
