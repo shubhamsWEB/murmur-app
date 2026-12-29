@@ -24,6 +24,7 @@ mod settings;
 mod status;
 mod tray_icon;
 mod updates;
+mod voice;
 mod watcher;
 mod wayland;
 
@@ -686,7 +687,7 @@ fn main() {
         .setup(move |app| setup(app, options))
         .invoke_handler(tauri::generate_handler![
             ask, estimate, setup_info, pick_folders, apply_setup_folders, finish_setup, open_path, open_code, reveal, hide_panel, panel_height,
-            panel_area, settings_info, set_open_at_login, set_center_panel, set_processor_only, debug_query, debug_report, window_info,
+            tour_say, panel_area, settings_info, set_open_at_login, set_center_panel, set_processor_only, debug_query, debug_report, window_info,
             app_state, open_window, open_settings, choose_folders, index_now, quit_app, close_window, pause_indexing,
             remove_folder, set_skipped, set_skip_types, set_index_hours, code_setup_info, set_code_folders, choose_code_folders,
             remove_code_folder, turn_off_code, set_code_editor, window_resized, copy_file, drag_out, set_hotkey, hold_hotkey,
@@ -842,6 +843,9 @@ fn setup(app: &mut tauri::App, options: Options) -> Result<(), Box<dyn std::erro
     if let Some(models) = models_folder() {
         ai::builtin::set_up(shell.launch(Vec::new(), "agent.log"), models);
     }
+    // Answers to commands are said aloud, once that's turned on.
+    let speaks = shell.settings.lock().unwrap().speak_answers;
+    voice::set_up(shell.launch(Vec::new(), "voice.log"), speaks);
     // Commands & AI: what's said as a command is carried out; dictation can be tidied by the model first.
     let assistant = {
         let choices = shell.settings.lock().unwrap().assistant();
@@ -1099,6 +1103,7 @@ fn stop_helpers(app: &AppHandle) {
     shell.index.stop();
     shell.search.stop();
     ai::builtin::stop();
+    voice::quit();
 }
 
 fn quit(app: &AppHandle) {
@@ -1781,6 +1786,16 @@ fn set_dictation(app: AppHandle, choice: String, value: Value) -> Result<(), Str
 
 // MARK: Commands & AI (commands/mod.rs)
 
+/// What the tour's bird says aloud, whatever the setting for answers ("": quiet). tour.js has the mute button.
+#[tauri::command(async)]
+fn tour_say(words: String) {
+    if words.trim().is_empty() {
+        voice::stop();
+    } else {
+        voice::say_now(&words);
+    }
+}
+
 /// Settings → Commands & AI: the model and keys, AI clean-up, command detection, and what Murmur remembers.
 #[tauri::command(async)]
 fn assistant_info(app: AppHandle) -> Value {
@@ -1789,12 +1804,13 @@ fn assistant_info(app: AppHandle) -> Value {
     let speech = app.state::<Arc<Shell>>().settings.lock().unwrap().speech_model.clone();
     info["cloud"]["dictation"] = json!(speech == dictation::speech::Model::Sarvam.name()
         && ai::keys::get("sarvam").is_none_or(|key| key.trim().is_empty()));
+    info["speaks"] = json!(app.state::<Arc<Shell>>().settings.lock().unwrap().speak_answers);
     info
 }
 
 /// One of its choices: "provider" ("local", "anthropic", "openai", "sarvam"), "localModel", "anthropicModel",
 /// "openaiModel", "sarvamModel",
-/// "workspace" (text), "cleanup", "grammar", "detect", "learn" and "newBrain" (true or false), "style" ({category,
+/// "workspace" (text), "cleanup", "grammar", "detect", "speaks", "learn" and "newBrain" (true or false), "style" ({category,
 /// style}).
 #[tauri::command(async)]
 fn set_assistant(app: AppHandle, choice: String, value: Value) -> Result<(), String> {
@@ -1813,6 +1829,10 @@ fn set_assistant(app: AppHandle, choice: String, value: Value) -> Result<(), Str
             "grammar" => settings.grammar_fix = value.as_bool().unwrap_or(false),
             "cleanupModel" => settings.cleanup_model = if text == "commands" { text } else { String::new() },
             "detect" => settings.detect_commands_off = !value.as_bool().unwrap_or(true),
+            "speaks" => {
+                settings.speak_answers = value.as_bool().unwrap_or(false);
+                voice::turn(settings.speak_answers);
+            }
             "learn" => settings.learn_off = !value.as_bool().unwrap_or(true),
             "newBrain" => settings.new_agent_brain_off = !value.as_bool().unwrap_or(true),
             "style" => {

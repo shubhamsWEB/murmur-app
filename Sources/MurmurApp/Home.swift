@@ -1163,6 +1163,56 @@ private struct Fix: View {
 
 // MARK: - Dictation
 
+/// Murmur says its answers aloud: when, and how fast.
+private struct SpokenAnswerRows: View {
+    @State private var when = SpokenAnswers.when
+    @State private var pace = SpokenAnswers.pace
+
+    var body: some View {
+        Group {
+            RowDivider()
+            SettingRow(title: "Speak answers",
+                       detail: "Murmur reads its answers out, tables too (not code). English is "
+                           + "spoken on this Mac. Hindi and Hinglish use Sarvam's voice with your Sarvam key (the answer is "
+                           + "sent to Sarvam), or this Mac's voice without one. Say “stop” or press Esc to quiet it, or “don't speak from now on”.") {
+                HStack(spacing: 8) {
+                    Button("Try it") { SpokenAnswers.shared.say("Hi, I'm Murmur. This is how I'll tell you what I found.") }
+                        .disabled(when == .never)
+                    Picker("Speak answers", selection: $when) {
+                        Text("In Live").tag(SpokenAnswers.When.live)
+                        Text("In Live and for commands").tag(SpokenAnswers.When.always)
+                        Text("Never").tag(SpokenAnswers.When.never)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .onChange(of: when) {
+                        SpokenAnswers.when = when
+                        if when == .never { SpokenAnswers.shared.stop() }
+                    }
+                }
+            }
+            if when != .never {
+                RowDivider()
+                SettingRow(title: "Speaking pace", detail: "How fast Murmur talks.") {
+                    Picker("Speaking pace", selection: $pace) {
+                        Text("Slower").tag(0.85)
+                        Text("Normal").tag(1.0)
+                        Text("Faster").tag(1.2)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .onChange(of: pace) { SpokenAnswers.pace = pace }
+                }
+            }
+        }
+        // Changed by asking for it, with this page open.
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in
+            if when != SpokenAnswers.when { when = SpokenAnswers.when }
+            if pace != SpokenAnswers.pace { pace = SpokenAnswers.pace }
+        }
+    }
+}
+
 /// Fitting text to the sentence, and the Ultra update for English or other languages. Its own view, so the download's progress
 /// refreshes.
 /// What Live acts on: only what's said to it, your voice and the people you add, the Mac's own sound out of its
@@ -1694,6 +1744,7 @@ private struct SettingsPage: View {
                     }
                     LiveListeningRows(dictation: dictation)
                 }
+                SpokenAnswerRows().tourTarget(.speakAnswers)
                 RowDivider()
                 SettingRow(title: "AI for commands", detail: RouterChoice.current.display) {
                     Button("Change…") { state.section = .commands }.buttonStyle(.murmurSecondary)
@@ -2996,6 +3047,7 @@ private struct CommandsPage: View {
                                 .font(.system(size: 12)).foregroundStyle(Theme.ink2)
                         }
                     }
+                    .tourTarget(.murmurCloud)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
@@ -3462,7 +3514,7 @@ private struct AboutPage: View {
                 updatesRow
             }
             SettingsSection("Help") {
-                SettingRow(title: "Take the tour", detail: "Two minutes around Murmur: what each part does, and where it is.") {
+                SettingRow(title: "Take the tour", detail: "A few minutes around Murmur, told aloud: what each part does, and where it is. You can mute it.") {
                     Button("Start") { app.home.startTour() }.buttonStyle(.murmurSecondary)
                 }
                 RowDivider()

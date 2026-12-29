@@ -114,6 +114,7 @@ final class AppController {
             }
         }
         dictation.onFindFiles = { [weak self] query in await self?.fileCandidates(query) ?? [] }
+        dictation.ownSettings = OwnSettingsAccess.host(self)  // "don't speak from now on", "turn on grammar fixing"
         statusMenu.dictationItems = { [weak self] in self?.dictation.compactMenuItems() ?? [] }
         statusMenu.dictation = dictation
         statusMenu.onCommands = { [weak self] in self?.showHome(.commands) }

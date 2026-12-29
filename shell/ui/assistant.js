@@ -46,6 +46,7 @@ const keyShape = { anthropic: "sk-ant-…", openai: "sk-…", sarvam: "Sarvam AP
 function render() {
   if (!info) return;
   $("ai-detect").checked = info.detect;
+  $("ai-speaks").checked = info.speaks === true;
   $("ai-cleanup").checked = info.cleanup;
   $("ai-grammar").checked = info.grammar;
 
@@ -575,6 +576,7 @@ async function loadModels() {
 }
 
 $("ai-detect").addEventListener("change", () => set("detect", $("ai-detect").checked));
+$("ai-speaks").addEventListener("change", () => set("speaks", $("ai-speaks").checked));
 $("ai-cleanup").addEventListener("change", () => set("cleanup", $("ai-cleanup").checked));
 $("ai-grammar").addEventListener("change", () => set("grammar", $("ai-grammar").checked));
 $("ai-learn").addEventListener("change", () => set("learn", $("ai-learn").checked));

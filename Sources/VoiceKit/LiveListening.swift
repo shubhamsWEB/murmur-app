@@ -132,6 +132,9 @@ enum MacSound {
         return EchoGuard.Sound(playing: true, audible: !out.headphones, cancellable: !out.bluetooth && !micIsBluetooth)
     }
 
+    /// Whether what Murmur itself plays reaches the microphone.
+    static var throughSpeakers: Bool { !output().headphones }
+
     /// The device the Mac's sound goes to: headphones (the microphone doesn't hear them), Bluetooth (taken for
     /// headphones, which it nearly always is; voice processing isn't used with it).
     private static func output() -> (headphones: Bool, bluetooth: Bool) {

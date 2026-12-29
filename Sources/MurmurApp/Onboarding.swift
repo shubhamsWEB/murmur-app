@@ -1156,6 +1156,7 @@ private struct ShortcutStep: View {
     let state: OnboardingState
     @ObservedObject private var history = DictationHistory.shared
     @State private var appeared = Date()
+    @State private var speaks = SpokenAnswers.when
 
     /// "Try it" only once the speech model is ready; until then, how far along it is.
     private func talkTest(_ dictation: DictationController, key: String) -> String {
@@ -1174,7 +1175,7 @@ private struct ShortcutStep: View {
         let ready = dictation.liveHasKey(dictation.liveModel)
         return ShortcutCard(number: "3", title: "Live mode",
                             detail: "Press \(talkKey) \(dictation.commandModifier.symbol) once and keep talking. Murmur "
-                                + "opens apps, clicks and types as you ask, and types answers on screen next to what "
+                                + "opens apps, clicks and types as you ask, and shows answers on screen next to what "
                                 + "they're about. Esc twice stops it.",
                             tested: on && ready,
                             test: !on ? "Off for now. Turn it on here, or later in Settings."
@@ -1187,9 +1188,39 @@ private struct ShortcutStep: View {
         }
     }
 
+    /// Answers read out: heard here before it's chosen, the same setting as Speak answers in Settings.
+    private func spokenCard(_ dictation: DictationController) -> some View {
+        let live = dictation.commandEngine == .live
+        return ShortcutCard(number: "4", title: "Murmur talks back",
+                            detail: "It reads its answers to you. English is spoken on this Mac. Hindi and Hinglish use "
+                                + "Sarvam's voice with your own Sarvam key, or this Mac's voice without one. Say “stop” "
+                                + "or press Esc to quiet it.",
+                            tested: speaks == .always || speaks == .live && live,
+                            test: speaks == .never ? "Off. You can turn it on later in Settings."
+                                : speaks == .always ? "On, in Live mode and for commands."
+                                : live ? "On, in Live mode." : "On once Live mode is on, just above.") {
+            HStack(spacing: 8) {
+                Button("Hear it") { SpokenAnswers.shared.say("Hi, I'm Murmur. This is how I'll tell you what I found.") }
+                    .buttonStyle(.murmurSecondaryCompact)
+                Picker("Murmur reads its answers", selection: $speaks) {
+                    Text("In Live").tag(SpokenAnswers.When.live)
+                    Text("In Live and for commands").tag(SpokenAnswers.When.always)
+                    Text("Never").tag(SpokenAnswers.When.never)
+                }
+                .labelsHidden()
+                .fixedSize()
+                .onChange(of: speaks) {
+                    SpokenAnswers.when = speaks
+                    if speaks == .never { SpokenAnswers.shared.stop() }
+                }
+            }
+        }
+    }
+
     var body: some View {
         // Redraws every second, so the speech model's progress shows.
         TimelineView(.periodic(from: .now, by: 1)) { _ in content }
+            .onDisappear { SpokenAnswers.shared.stop() }
     }
 
     @ViewBuilder
@@ -1223,6 +1254,7 @@ private struct ShortcutStep: View {
                                      listening: { state.app.hotkeyRecording($0) }, capSize: 13)
                 }
                 liveCard(dictation, talkKey: talkKey)
+                spokenCard(dictation)
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(.top, 24)

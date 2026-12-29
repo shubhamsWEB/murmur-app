@@ -343,6 +343,12 @@ public final class SarvamLive {
         public var ownKey: () -> String? = { nil }
         /// Murmur Cloud said its allowance is used up.
         public var cloudIsOut: () -> Void = {}
+        /// A change to one of Murmur's own settings and nothing else ("don't speak from now on"): made at once, beside
+        /// whatever runs. `over`: said while Murmur was talking, by who knows whom, so only to be quiet counts. False:
+        /// it isn't one.
+        public var setting: (_ text: String, _ over: Bool) -> Bool = { _, _ in false }
+        /// Stop talking: someone spoke over Murmur's voice.
+        public var hush: () -> Void = {}
 
         public init(status: @escaping (String) -> Void, log: @escaping (String) -> Void,
                     quick: @escaping (String) async -> Bool, command: @escaping (String) async -> Void,
@@ -396,8 +402,16 @@ public final class SarvamLive {
     /// Counts the stops: a sentence said before a stop isn't acted on after it.
     private var stops = 0
     private var budget = ListenBudget()
+    /// What Murmur says aloud itself, where this microphone hears it.
+    private var ownVoice = OwnVoice()
 
     public init() {}
+
+    /// Murmur starts to say `text`: `aloud`, through speakers the microphone hears, or into headphones.
+    public func voiceBegan(_ text: String, aloud: Bool = true) {
+        if isRunning { ownVoice.began(text, at: tape.seconds, aloud: aloud) }
+    }
+    public func voiceEnded() { ownVoice.ended(at: tape.seconds) }
 
     /// Start listening with `key` (Murmur's Sarvam key). `language`: Sarvam's language code.
     /// Through Murmur Cloud rather than to Sarvam with a key (its errors read differently).
@@ -454,6 +468,7 @@ public final class SarvamLive {
         finished = [:]
         deciding = nil
         budget = ListenBudget()
+        ownVoice = OwnVoice()
         do {
             try mic.start()
             self.mic = mic
@@ -544,6 +559,7 @@ public final class SarvamLive {
         self.session = session
         self.socket = socket
         // Sarvam counts a sentence's times from the first sound of this connection: so does the tape.
+        ownVoice.clockRestarted(after: tape.seconds)
         tape.restart()
         began = [:]
         finished = [:]
@@ -712,6 +728,14 @@ public final class SarvamLive {
         case .partial(let idx, let text):
             guard !text.isEmpty else { return }
             partials[idx] = text
+            // Murmur is talking and hears itself: nothing to show or do, unless someone asks it to be quiet.
+            if ownVoice.speaking {
+                if ownVoice.asksForQuiet(text) {
+                    hooks.log("live: quiet, asked for over Murmur's own voice")
+                    hooks.hush()
+                }
+                return
+            }
             // Listening selectively, words aren't shown until they're known to be for Murmur: a film's lines and other
             // people's talk used to scroll through the bar as "You: …". The orb still shows that it hears.
             let shown = !hooks.selective()
@@ -749,11 +773,37 @@ public final class SarvamLive {
                     return
                 }
             }
+            // Said while Murmur was talking: its own voice, unless it's a stop, its name, or your voice by its print.
+            var over = false
+            if ownVoice.leaked(text, from: start, to: end) {
+                hooks.log("live: that was Murmur's own voice, from what was taken for headphones")
+                if !working { hooks.phase(.listening, "") }
+                return
+            }
+            if ownVoice.covers(from: start, to: end) {
+                let quiet = ownVoice.asksForQuiet(text)
+                if quiet { hooks.hush() }
+                if SarvamRealtime.isStop(LiveName.without(text)), quiet || !ownVoice.isEcho(text) {
+                    if working { act(on: "stop", partial: nil) } else { hooks.phase(.listening, "") }
+                    return
+                }
+                if !ownVoice.isEcho(text), hooks.setting(text, true) {
+                    hooks.log("live: quiet from now on, asked for over Murmur's own voice")
+                    return
+                }
+                let named = LiveName.addressed(text)
+                guard !ownVoice.isEcho(text), named || (hooks.selective() && hooks.voice != nil) else {
+                    hooks.log("live: that was Murmur's own voice")
+                    if !working { hooks.phase(.listening, "") }
+                    return
+                }
+                over = !named
+            }
             guard hooks.selective() else {
                 act(on: text, partial: partial)
                 return
             }
-            decide(text, partial: partial, sound: start.flatMap { tape.cut(from: $0, to: end) } ?? soundForTest)
+            decide(text, over: over, partial: partial, sound: start.flatMap { tape.cut(from: $0, to: end) } ?? soundForTest)
         case .error(let code, let message, let fatal):
             hooks.log("live: Sarvam error \(code): \(message)")
             if fatal {
@@ -767,7 +817,7 @@ public final class SarvamLive {
             if isRunning { stop("Sarvam ended the session.") }
         case .speechStart(let idx):
             began[idx] = tape.seconds
-            if !working { hooks.phase(.hearing, "") }
+            if !working, !ownVoice.speaking { hooks.phase(.hearing, "") }
         case .speechEnd(let idx):
             finished[idx] = tape.seconds
         case .begun:
@@ -789,7 +839,8 @@ public final class SarvamLive {
     /// Listening selectively: a sentence goes through `ListenGate` with its voice and what's around it, and is acted
     /// on only when it was said to Murmur. A request in a voice Murmur knows, or by name, costs no time; a doubtful
     /// one waits about a second for a small model's word. Sentences keep the order they were said in.
-    private func decide(_ text: String, partial: String?, sound: [Float]?) {
+    /// `over`: said while Murmur was talking, so only a voice it knows counts.
+    private func decide(_ text: String, over: Bool = false, partial: String?, sound: [Float]?) {
         guard let hooks else { return }
         let request = SarvamRealtime.request(final: text, partial: partial)
         let named = LiveName.addressed(text)
@@ -824,6 +875,11 @@ public final class SarvamLive {
             let whose = await voice?.value ?? (who: VoiceMatch.unsure, alike: nil)
             await before?.value
             guard let self, self.isRunning, !Task.isCancelled, let hooks = self.hooks else { return }
+            if over, !whose.who.isTrusted {
+                hooks.log("live: heard over Murmur's own voice, and not in a voice it knows; left")
+                if !self.working { hooks.phase(.listening, "") }
+                return
+            }
             if !stop, self.stops != stopsBefore {
                 hooks.log("live: \"\(text)\" was said before the stop; left")
                 return
@@ -892,9 +948,16 @@ public final class SarvamLive {
         // "Ruk ja", "wait", "bas": stop now, and drop anything waiting. (`media`: a "pause" for what's playing.)
         if !media, SarvamRealtime.isStop(text) {
             queue = []
+            hooks.hush()
             if working { hooks.cancel() }
             hooks.log("live: stopped by voice (\(text))")
             hooks.phase(.listening, "Stopped")
+            return
+        }
+        // One of Murmur's own settings: it doesn't stop, or wait for, the task that runs.
+        if hooks.setting(text, false) {
+            hooks.log("live: \"\(text)\" is about Murmur's own settings")
+            if !working { hooks.phase(.listening, "") }
             return
         }
         // The task is waiting for the user: this is their answer ("done", "the second account"), and it goes on.
@@ -995,12 +1058,16 @@ public final class SarvamLive {
         deciding = nil
         stops = 0
         budget = ListenBudget()
+        ownVoice = OwnVoice()
+        tape.restart()
     }
 
     func hear(_ event: SarvamRealtimeEvent) { handle(event) }
 
     /// Tests: the sound every sentence is taken to have been said in (there's no tape without a microphone).
     var soundForTest: [Float]?
+    /// Tests: this many seconds of silence went by.
+    func passForTest(_ seconds: Double) { tape.append(Data(count: Int(seconds * Double(HeardAudio.rate)) * 2)) }
 
     /// The task put aside for the request running now, as it was asked; nil when there's none.
     public var putAside: String? {

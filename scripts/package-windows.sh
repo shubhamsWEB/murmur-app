@@ -31,6 +31,7 @@ cp "$crt"/*.dll "$helper/"   # over the Swift runtime's copies of the same: the 
 # ("VCOMP140.DLL was not found"), and the speech and search models never download.
 openmp=$(ls -d "$(cygpath "$VCToolsRedistDir")"x64/Microsoft.VC*.OpenMP | tail -1)
 cp "$openmp"/*.dll "$helper/"
+mkdir -p "$helper/Voice" && cp Resources/Voice/*.onnx Resources/Voice/*.json Resources/Voice/*.gz "$helper/Voice/"   # Murmur's voice
 cp Vendor/ffmpeg/bin/ffmpeg.exe Vendor/ffmpeg/bin/ffprobe.exe "$helper/"   # the small static build, no DLLs
 
 # Every DLL the helper's programs and libraries load is in helper\ or comes with Windows itself. The build machine has

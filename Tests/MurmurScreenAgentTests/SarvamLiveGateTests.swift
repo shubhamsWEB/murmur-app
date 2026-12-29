@@ -10,6 +10,8 @@ final class SarvamLiveGateTests: XCTestCase {
         var commands: [String] = []
         var judged: [String] = []
         var cancels = 0
+        var hushed = 0
+        var settings: [String] = []
         var replies: [String] = []
         var log: [String] = []
     }
@@ -30,6 +32,12 @@ final class SarvamLiveGateTests: XCTestCase {
         hooks.looksLikeCommand = { quickCommands.contains($0) }
         hooks.scene = scene
         hooks.cancel = { seen.cancels += 1 }
+        hooks.hush = { seen.hushed += 1 }
+        hooks.setting = { text, over in
+            guard text.lowercased().contains("don't speak") || (!over && text.lowercased().contains("grammar")) else { return false }
+            seen.settings.append(text)
+            return true
+        }
         hooks.reply = { text in
             guard waiting() else { return false }
             seen.replies.append(text)
@@ -47,6 +55,60 @@ final class SarvamLiveGateTests: XCTestCase {
 
     private func settle(_ seconds: Double = 0.15) async {
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    }
+
+    /// Murmur says an answer through the speakers and its own microphone hears it.
+    func testItsOwnVoiceIsNeverACommand() async {
+        for selective in [false, true] {
+            let (live, seen) = session(selective: selective, judge: { _ in true })
+            live.passForTest(5)
+            live.voiceBegan("I found three files. Should I open the first one?")
+            live.passForTest(3)
+            live.hear(.final(0, "Should I open the first one"))
+            live.hear(.final(1, "open the folder"))  // not its words, but heard under its voice, and by nobody it knows
+            live.voiceEnded()
+            await settle()
+            XCTAssertEqual(seen.commands, [])
+            live.passForTest(4)
+            live.hear(.final(2, "Yes, open the first one"))
+            await settle()
+            XCTAssertEqual(seen.commands.count, 1, "said after it ended: \(seen.log)")
+            live.stop(nil)
+        }
+    }
+
+    /// "Don't speak from now on": made at once, also said over its voice, and never a task.
+    func testItsOwnSettingsArentATask() async {
+        let (live, seen) = session(selective: false)
+        live.passForTest(5)
+        live.voiceBegan("Here are the three files about the budget.")
+        live.passForTest(2)
+        live.hear(.final(0, "Don't speak going forward."))
+        live.hear(.final(1, "Turn on grammar fixing"))  // not that one: who said it isn't known
+        live.voiceEnded()
+        live.passForTest(3)
+        live.hear(.final(2, "Turn on grammar fixing"))
+        await settle()
+        XCTAssertEqual(seen.settings, ["Don't speak going forward.", "Turn on grammar fixing"])
+        XCTAssertEqual(seen.commands, [])
+        XCTAssertEqual(seen.cancels, 0)
+        live.stop(nil)
+    }
+
+    func testTalkingOverItsVoice() async {
+        let (live, seen) = session(voice: .owner)
+        live.passForTest(5)
+        live.voiceBegan("I found three files about the budget.")
+        live.passForTest(2)
+        live.hear(.partial(0, "ruko"))
+        XCTAssertEqual(seen.hushed, 1)
+        live.hear(.final(0, "Ruko."))
+        await settle()
+        XCTAssertEqual(seen.commands, [], "quiet was all that was asked")
+        live.hear(.final(1, "Murmur, open the calendar"))
+        await settle()
+        XCTAssertEqual(seen.commands, ["open the calendar"])
+        live.stop(nil)
     }
 
     func testOffEverythingIsTakenAsBefore() async {

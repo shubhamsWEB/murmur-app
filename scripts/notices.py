@@ -183,6 +183,8 @@ def main():
                 "and forgive others. May you share freely, never taking more than you give.\""),
         section("stb (https://github.com/nothings/stb), reads and writes pictures", stb_license()),
         section("miniz (https://github.com/richgel999/miniz), reads docx and odt files", miniz_license()),
+        section("SVARANVA-1 (https://huggingface.co/Abhitodan/svaranva-1-voice), Murmur's English voice, run by Murmur's own "
+                "code", need(LICENSES / "voice/NOTICE.txt"), need(LICENSES / "voice/LICENSE.txt")),
         section("Swift's runtime, Foundation and libdispatch (https://swift.org), which Murmur's helper is written with",
                 swift_license()),
         section("ICU (https://icu.unicode.org), in Swift's Foundation and in PDFium (the same license, printed with "

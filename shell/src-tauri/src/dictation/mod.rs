@@ -836,6 +836,7 @@ impl Inner {
         self.command.store(false, Ordering::SeqCst);
         self.typing.store(false, Ordering::SeqCst);
         self.look_around();
+        crate::voice::stop(); // Murmur doesn't talk while you do, nor into the recording
         let app = self.app.clone();
         let started = Instant::now();
         let recording = audio::Recording::start(&config.microphone, move |level| pill::level(&app, level));

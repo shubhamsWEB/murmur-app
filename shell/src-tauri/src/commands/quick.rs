@@ -188,6 +188,10 @@ const VERBS: &[&str] = &["open", "launch", "start", "switch", "go", "visit", "sh
 /// All the actions in a chained command, in order, or None unless every part is a known command. Splits only where
 /// the next part starts with a command verb, so "search for salt and pepper" stays whole.
 pub fn parse_all(utterance: &str, apps: &dyn Apps) -> Option<Vec<Action>> {
+    // One of Murmur's own settings ("turn on grammar fixing"): the command does it itself (own_settings.rs).
+    if let Some(own) = super::own_settings::asked(utterance, None).filter(|own| own.plain && own.rest.is_none()) {
+        return Some(vec![action("murmur_setting", &[("name", own.setting), ("value", if own.on { "on" } else { "off" })])]);
+    }
     let text = clean(utterance);
     if text.is_empty() || text.chars().count() >= 200 {
         return None;

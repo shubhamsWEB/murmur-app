@@ -67,6 +67,8 @@ cp Resources/Acknowledgements.txt "$APP/Contents/Resources/Acknowledgements.txt"
 ditto Resources/Skills "$APP/Contents/Resources/Skills"
 # The starling's moves for Live mode (LiveMascot): rendered frames, one folder a move.
 ditto Resources/Mascot "$APP/Contents/Resources/Mascot"
+# Murmur's English voice, for spoken answers (Resources/Voice/README.md).
+ditto Resources/Voice "$APP/Contents/Resources/Voice"
 
 # Sparkle (in-app updates): the framework in Frameworks/, where the app's runpath looks. Its XPC services are for
 # sandboxed apps and its headers for building against it: left out.

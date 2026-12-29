@@ -222,6 +222,10 @@ public enum QuickCommands {
     /// All the actions in a chained command, in order, or nil unless every part is a known command.
     /// Splits only where the next part starts with a command verb, so "search for salt and pepper" stays whole.
     public static func parseAll(_ utterance: String) -> [Action]? {
+        // One of Murmur's own settings ("turn on grammar fixing"): the command runs it itself (CommandAgent.ownSetting).
+        if let own = OwnSettings.asked(utterance), own.plain, own.rest == nil {
+            return [Action(tool: "murmur_setting", arguments: ["name": own.setting, "value": own.value])]
+        }
         if let build = codingTask(utterance) { return [build] }
         let text = clean(utterance)
         guard !text.isEmpty, text.count < 200 else { return nil }

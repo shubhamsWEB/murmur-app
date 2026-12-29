@@ -14,6 +14,7 @@ pub mod improve;
 pub mod intent;
 pub mod memory;
 pub mod outline;
+pub mod own_settings;
 pub mod places;
 pub mod quick;
 pub mod screen;
@@ -526,6 +527,7 @@ impl Assistant {
                   log: &(dyn Fn(&str) + Sync)) {
         // A new command stops the one before it (after the step it's on), so two never run at once.
         let me = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        crate::voice::stop(); // the last answer, still being said
         if self.busy.load(Ordering::SeqCst) {
             log("command: a new command; stopping the one before it");
         }
@@ -539,6 +541,14 @@ impl Assistant {
             return;
         }
         self.busy.store(true, Ordering::SeqCst);
+        // "Don't speak from now on", "turn on grammar fixing": Murmur's own settings, and then what else was asked.
+        let left = own_settings::handle(&self.app, text, log);
+        if left.as_deref() == Some("") {
+            crate::dictation::pill_hide(&self.app);
+            self.busy.store(false, Ordering::SeqCst);
+            return;
+        }
+        let text = left.as_deref().unwrap_or(text);
         let question = self.take_question();
         let (target, program, title) = match &front {
             Some((hwnd, program, title)) => (Some(*hwnd), Some(program.clone()), Some(title.clone())),

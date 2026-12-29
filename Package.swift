@@ -76,7 +76,7 @@ let appTargets: [Target] = [
     // Murmur's dictation: microphone, Parakeet and Whisper, the dictation key, pasting into the focused app, the HUD.
     .target(
         name: "VoiceKit",
-        dependencies: ["AgentKit", "MurmurBrowser", "MurmurObjC", "MurmurScreenAgent", "StarlingBrain", .product(name: "FluidAudio", package: "FluidAudio"),
+        dependencies: ["AgentKit", "MurmurBrowser", "MurmurObjC", "MurmurScreenAgent", "MurmurVoice", "StarlingBrain", .product(name: "FluidAudio", package: "FluidAudio"),
                        .product(name: "WhisperKit", package: "WhisperKit")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
@@ -140,12 +140,16 @@ let package = Package(
         // The engine: crawler, extractors, index store, the embedder interface and worker client, search. No UI.
         // Platform/ holds what differs by OS (Apple's frameworks on macOS, the C libraries above elsewhere).
         .target(name: "MurmurIndex", dependencies: engineDependencies, linkerSettings: engineLink),
+        // Murmur's English voice: text to sound on the processor, for the Mac app and, in the helper, the Windows one.
+        .target(name: "MurmurVoice", swiftSettings: [.swiftLanguageMode(.v5)]),
         // llama.cpp (scripts/build-llama.sh builds it into Vendor/llama) and EmbeddingGemma 2 on it.
         .systemLibrary(name: "CLlama", path: llamaModule),
         .target(name: "LlamaRuntime", dependencies: ["CLlama", "MurmurIndex"], linkerSettings: llamaLink),
         // Developer CLI: estimate / index / search / status / eval. Doubles as the eval harness, and the app runs it as
         // its indexing helper and its query encoder.
-        .executableTarget(name: "MurmurEngine", dependencies: ["MurmurIndex", "LlamaRuntime"]),
+        .executableTarget(name: "MurmurEngine", dependencies: ["MurmurIndex", "LlamaRuntime", "MurmurVoice"]),
+        // With the voice's own files (Resources/Voice), read by path.
+        .testTarget(name: "MurmurVoiceTests", dependencies: ["MurmurVoice"], swiftSettings: [.swiftLanguageMode(.v5)]),
         // Pictures/ holds ImageTests' pictures (scripts/testbed/make_test_pictures.swift), read by path.
         .testTarget(name: "MurmurIndexTests", dependencies: ["MurmurIndex"] + testDependencies,
                     exclude: ["Pictures", "Videos"]),

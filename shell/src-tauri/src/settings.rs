@@ -85,6 +85,8 @@ pub struct Settings {
     /// Grammar fixing of dictation (off by default, as on the Mac), on the clean-up model.
     pub grammar_fix: bool,
     pub detect_commands_off: bool,
+    /// Answers to commands are said aloud as well as shown (voice.rs). Off until it's turned on.
+    pub speak_answers: bool,
     /// Commands don't learn from their mistakes (they do unless this is turned on).
     pub learn_off: bool,
     /// Every command goes to the new agent brain (screen_agent.rs): on unless this is turned on (Murmur's own agent).

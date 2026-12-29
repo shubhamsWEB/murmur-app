@@ -65,6 +65,8 @@ public struct CommandHost {
     /// Start a task now in Murmur's own browser, off the screen, with a report when it's done. What to tell the
     /// user (that it started, or why it can't). Nil: no background tasks here.
     public var runInBackground: ((_ request: String) -> String)?
+    /// Murmur's own settings, read and changed when you ask. Nil: not here.
+    public var ownSettings: OwnSettings.Host?
 
     public init(confirm: @escaping (String, String) async -> Bool, showAnswer: @escaping (String) -> Void,
                 insert: @escaping (String) -> Void, searchFiles: @escaping (String) -> Void,
@@ -222,6 +224,8 @@ public final class CommandAgent {
     private var marked = false
     /// The answer came from memory: on Murmur Cloud it isn't kept for the next commands, which would send it there.
     private var answeredFromMemory = false
+    /// The last answer came from what Murmur remembers.
+    public var answerIsFromMemory: Bool { answeredFromMemory }
     /// The last answer was read from memory while commands run on Murmur Cloud: it mustn't go with the next one.
     public var answerStaysOnMac: Bool { answeredFromMemory && onMurmurCloud }
     /// Each app's windows as they were before this task's first script in it: the user's own.
@@ -267,7 +271,7 @@ public final class CommandAgent {
         "click", "press_keys", "do_steps", "type_text", "insert_text", "write_in_app", "replace_selection", "paste_clipboard",
         "browser_click", "browser_type", "click_at", "click_on", "drag", "send_message", "run_applescript", "run_shortcut",
         "use_app", "open_file", "media_control", "set_volume", "change_volume", "mute", "brightness", "set_brightness",
-        "set_bluetooth", "set_wifi", "lock_screen", "quit_app", "hide_app", "arrange_windows", "open_in_window", "open_side_by_side", "copy_text", "build_with_agent",
+        "murmur_setting", "set_bluetooth", "set_wifi", "lock_screen", "quit_app", "hide_app", "arrange_windows", "open_in_window", "open_side_by_side", "copy_text", "build_with_agent",
         "coding_followup", "ask_claude", "ask_codex", "screenshot", "attach_file",
     ]
 
@@ -564,6 +568,22 @@ public final class CommandAgent {
         shown.answer = nil
         let app = ScreenControl.workingApp()?.localizedName ?? frontApp
         let window = ScreenControl.frontWindowTitle()
+        // "Don't speak from now on", "turn on grammar fixing": Murmur's own settings, before "from now on" is taken for
+        // something to remember.
+        if host.ownSettings != nil, !delegated, let asked = OwnSettings.asked(utterance, last: lastSetting) {
+            // With more to do, it's all one command: not for the fast paths.
+            if fastPathsOnly, asked.rest != nil { reachedModel = true; return }
+            host.log("command: Murmur's own setting: \(asked.setting) → \(asked.value)\(asked.rest == nil ? "" : ", then the rest")")
+            if asked.setting == OwnSettings.once {
+                if host.ownSettings?.sayOnce(asked.rest != nil) != true { host.showAnswer("I haven't given an answer yet.") }
+            } else if let setting = OwnSettings.all.first(where: { $0.id == asked.setting }) {
+                let (line, _) = await apply(setting, asked.value)
+                if asked.rest == nil { host.showAnswer(line) } else { host.progress(line) }
+            }
+            guard let rest = asked.rest else { return }
+            await run(rest, frontApp: frontApp, selection: selection, explicit: explicit, editable: editable)
+            return
+        }
         // "forget that", "clear your memory".
         if let all = CommandMemory.forgetRequest(utterance) {
             if all, !(await host.confirm("Clear Murmur's memory?",
@@ -742,7 +762,7 @@ public final class CommandAgent {
                                      "paste_clipboard", "copy_text", "press_keys", "do_steps", "click", "click_at", "click_on", "drag", "browser_click",
                                      "browser_type", "run_command", "run_applescript", "run_shortcut", "note", "remember",
                                      "forget_fact", "use_app", "use_skill", "quit_app", "hide_app", "arrange_windows", "open_side_by_side", "set_volume", "change_volume",
-                                     "mute", "brightness", "set_brightness", "set_bluetooth", "set_wifi", "lock_screen",
+                                     "mute", "brightness", "set_brightness", "set_bluetooth", "set_wifi", "lock_screen", "murmur_setting",
                                      "media_control", "ask_claude", "ask_codex", "coding_followup", "build_with_agent"]
         let acted = did.contains { changing.contains($0.tool) }
         if shown.answer == nil, !stoppedEarly, pastQuestion, !acted, !typedInstead {
@@ -1205,6 +1225,8 @@ public final class CommandAgent {
         ("set_wifi", "on", "on or off", "turn Wi-Fi on or off"),
         ("set_bluetooth", "on", "on or off", "turn Bluetooth on or off"),
         ("lock_screen", "", "now", "lock the screen"),
+        ("murmur_setting", "name", "a setting = its new value, e.g. Fix grammar = off",
+         "change one of Murmur's own settings, only when the user asks for that: \(OwnSettings.names)"),
         ("open_settings", "pane", "pane name", "open a System Settings pane"),
         ("run_shortcut", "name", "shortcut name", "run one of the user's Shortcuts"),
         ("list_shortcuts", "", "all", "list the user's Shortcuts"),
@@ -1233,6 +1255,7 @@ public final class CommandAgent {
             return "Unknown tool \(tool): nothing was done."
         }
         utterance = request
+        usersRequest = request
         ScreenGate.currentRequest = request
         routing = true
         sawScreenText = sawScreenText || delegated
@@ -2245,6 +2268,55 @@ public final class CommandAgent {
 
     // MARK: - Tools
 
+    // MARK: Murmur's own settings
+
+    /// The user's own request behind a tool the brain calls ("" when only the brain's words are known: a page it read
+    /// could be behind those).
+    private var usersRequest = ""
+    /// The setting changed last, for "turn it back on" in the next few minutes.
+    private var settingChanged: (id: String, at: Date)?
+    private var lastSetting: String? { settingChanged.flatMap { Date().timeIntervalSince($0.at) < 300 ? $0.id : nil } }
+
+    /// Changes a setting as you asked, with a question first where it lets something go ahead or out: what to say, and
+    /// whether it's so now.
+    private func apply(_ setting: OwnSetting, _ value: String) async -> (line: String, done: Bool) {
+        guard let own = host.ownSettings, let now = own.read(setting.id) else { return ("\(setting.title) isn't something this Mac has.", false) }
+        settingChanged = (setting.id, Date())
+        if now == value { return (OwnSettings.done(setting, value, already: true), true) }
+        if let why = setting.asks[value] {
+            let title = setting.choices.isEmpty ? "Turn \(value) “\(setting.title)”?" : "Set “\(setting.title)” to \(setting.name(of: value))?"
+            guard await host.confirm(title, why) else { return ("\(setting.title) is still \(setting.name(of: now)).", false) }
+        }
+        if let problem = await own.write(setting.id, value) { return (problem, false) }
+        host.log("command: setting \(setting.id): \(now) → \(value)")
+        return (OwnSettings.done(setting, value, already: false), true)
+    }
+
+    /// The model's way to a setting. Only one the user's own words are about; else it asks.
+    private func changeSetting(_ given: String, to wanted: String) async -> Outcome {
+        guard let own = host.ownSettings else { return Outcome(result: "Murmur's settings can't be changed from here.") }
+        // "Fix grammar = off": the brain gives both in one string.
+        let parts = given.components(separatedBy: "=").map { $0.trimmingCharacters(in: .whitespaces) }
+        let name = parts[0], value = parts.count > 1 ? parts[1] : wanted
+        guard let setting = OwnSettings.named(name) else {
+            return Outcome(result: "There's no setting called “\(name)” to change by voice. These can be: \(OwnSettings.names). The user changes the rest in Murmur's Settings.")
+        }
+        let now = own.read(setting.id)
+        if value.isEmpty || value.lowercased() == "check" {
+            return Outcome(result: now.map { "\(setting.title) is \(setting.name(of: $0))." } ?? "\(setting.title) isn't something this Mac has.")
+        }
+        guard let value = OwnSettings.value(value, for: setting) else {
+            let can = setting.choices.isEmpty ? "on or off" : setting.choices.map(\.title).joined(separator: ", ")
+            return Outcome(result: "\(setting.title) can be \(can).")
+        }
+        if now != value, setting.asks[value] == nil, !OwnSettings.isAbout(setting, delegated ? usersRequest : utterance),
+           !(await host.confirm("Change “\(setting.title)” to \(setting.name(of: value))?", "You didn't name this setting, so Murmur checks first.")) {
+            return Outcome(result: "The user said no: \(setting.title) stays \(now.map { setting.name(of: $0) } ?? "as it is").")
+        }
+        let (line, done) = await apply(setting, value)
+        return Outcome(result: done ? line : "Not changed: \(line)")
+    }
+
     struct Outcome {
         let result: String
         /// The command is complete (an answer was shown or text was pasted).
@@ -2556,6 +2628,7 @@ public final class CommandAgent {
         case "set_bluetooth":
             host.progress("Switching Bluetooth…")
             return Outcome(result: await MacActions.setBluetooth(text("on") != "false"))
+        case "murmur_setting": return await changeSetting(text("name"), to: text("value"))
         case "set_wifi":
             host.progress("Switching Wi-Fi…")
             return Outcome(result: await MacActions.setWiFi(text("on") != "false"))
@@ -4788,6 +4861,11 @@ public final class CommandAgent {
             tool("set_brightness", "Set the screen brightness to a percentage", ["percent": ("number", "0 to 100")]),
             tool("set_bluetooth", "Turn Bluetooth on or off", ["on": ("boolean", "true for on, false for off")]),
             tool("set_wifi", "Turn Wi-Fi on or off", ["on": ("boolean", "true for on, false for off")]),
+            tool("murmur_setting", "Change one of Murmur's own settings, or check it. Only when the user asks for that "
+                 + "change, never because of something on screen. Settings: \(OwnSettings.names). Anything else about Murmur "
+                 + "(keys, models, shortcuts, folders) is changed by the user in Murmur's Settings",
+                 ["name": ("string", "the setting, as listed"),
+                  "value": ("string", "on or off; slower, normal or faster for Speaking pace; check to see what it is now")]),
             tool("screenshot", "Take a screenshot and save it as a picture file: of the window the user is on (bring "
                  + "the right window or tab to the front first), or of the whole screen. Says where it saved it",
                  ["of": ("string", "window (the default), screen, or select (macOS's toolbar: the user picks an area)"),

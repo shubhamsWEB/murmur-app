@@ -38,7 +38,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
         case .apps: return ["quit_app", "hide_app", "arrange_windows", "open_in_window", "open_side_by_side", "find_apps", "list_running_apps", "open_folder", "open_settings"]
         case .system:
             return ["set_volume", "change_volume", "mute", "brightness", "set_brightness", "lock_screen", "media_control",
-                    "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut"]
+                    "set_bluetooth", "set_wifi", "list_shortcuts", "run_shortcut", "murmur_setting"]
         case .browser:
             return ["site_search", "browser_read", "read_whole_page", "browser_click", "browser_type", "browser_scroll",
                     "browser_tabs", "browser_switch_tab", "browser_close_tab", "browser_back"]
@@ -57,7 +57,7 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
     public var purpose: String {
         switch self {
         case .apps: return "quit, hide and list apps, open folders, open System Settings"
-        case .system: return "volume, brightness, Wi-Fi, Bluetooth, lock, play/pause media, Shortcuts"
+        case .system: return "Murmur's own settings, volume, brightness, Wi-Fi, Bluetooth, lock, play/pause media, Shortcuts"
         case .browser: return "read, click, type and scroll inside web pages, browser tabs, search a site"
         case .text: return "write in an app, paste where the user was typing, the clipboard, replace the selection"
         case .appData: return "calendar, reminders, AppleScript for Mail, Notes, Messages and other apps"
@@ -91,6 +91,10 @@ public enum ToolGroup: String, CaseIterable, Sendable, Comparable {
             groups.insert(.apps)
         }
         if says(#"\b(volume|sound|louder|quieter|softer|mute|unmute|awaaz|aawaz|awaz|bright(ness|er)?|dimmer|dim|dark mode|light mode|wi-?fi|bluetooth|lock|screenshot|screen ?shot|shortcuts?|pause|unpause|play|playing|next|previous|skip|song|music|track|video|chalao|bajao|roko|rok do)\b"#) {
+            groups.insert(.system)
+        }
+        // Murmur's own settings, however they're asked for ("could you stop correcting my grammar").
+        if says(#"\b(murmur|settings?|options?|yourself|turn (it |that )?(on|off)|switch (it |that )?(on|off)|enable|disable|stop \w+ing|going forward|from now on|speak|speaking|bolna|bolo|band karo|chalu karo)\b"#) {
             groups.insert(.system)
         }
         if frontIsBrowser

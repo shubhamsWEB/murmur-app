@@ -13,6 +13,13 @@ The Hinglish speech model, downloaded on first use: Oriserve Whisper-Hindi2Hingl
 (https://huggingface.co/Oriserve/Whisper-Hindi2Hinglish-Apex), Apache License 2.0, a
 fine-tune of OpenAI Whisper (MIT); Core ML conversion by raghuramr14 on Hugging Face.
 
+SVARANVA-1 (https://huggingface.co/Abhitodan/svaranva-1-voice), Apache License 2.0, by
+Abhitodan: Murmur's English voice, and how Murmur turns text into sound. It builds on
+Kokoro-82M and misaki (hexgrad) and Paradee (Sahil Mahendrakar), Apache License 2.0;
+StyleTTS 2 (Aaron Li), MIT License; and the CMU Pronouncing Dictionary, Copyright (c)
+Carnegie Mellon University, BSD 2-Clause License. Its notices are in Murmur's source,
+scripts/licenses/voice.
+
 Cicada (https://github.com/wquguru/cicada), Apache License 2.0, Copyright wquguru.
 Parts of meeting notes are adapted from it: how speakers are labelled and named, how
 saved voices are matched, and how the microphone's echo of a call is found.
