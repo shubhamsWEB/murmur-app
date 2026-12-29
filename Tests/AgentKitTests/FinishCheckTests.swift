@@ -295,21 +295,21 @@ struct FinishCheckTests {
     }
 
     /// 29 Dec 2026: the same page read eight times over, scrolling up and down in between.
-    func testReadingTheSameTextAgainIsNoticed() {
+    @Test func readingTheSameTextAgainIsNoticed() {
         var progress = StepProgress()
         progress.read(["[3] Asha 120 games at 10, 20"], acted: false)
-        XCTAssertEqual(progress.staleStreak, 0)
+        #expect(progress.staleStreak == 0)
         progress.read(["[7] Asha 120 games at 10, 400"], acted: false)  // scrolled: the same words elsewhere
         progress.read([], acted: false)                                  // a scroll by itself
         progress.read(["[3] Asha 120 games at 10, 20"], acted: false)
-        XCTAssertEqual(progress.staleStreak, StepProgress.staleNudgeAt)
+        #expect(progress.staleStreak == StepProgress.staleNudgeAt)
         // Something new, figures alone counting: getting somewhere again.
         progress.read(["[3] Asha 121 games at 10, 20"], acted: false)
-        XCTAssertEqual(progress.staleStreak, 0)
+        #expect(progress.staleStreak == 0)
         // After an action the screen is a new one, whatever is on it.
         progress.read(["[3] Asha 121 games"], acted: false)
         progress.read([], acted: true)
         progress.read(["[3] Asha 121 games"], acted: false)
-        XCTAssertEqual(progress.staleStreak, 0)
+        #expect(progress.staleStreak == 0)
     }
 }
