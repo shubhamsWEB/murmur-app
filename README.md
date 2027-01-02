@@ -93,8 +93,7 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [Build from source](docs/build
 
 ## Credits
 
-File search is built on [DigUp](https://github.com/ARahim3/DigUp) by Abdur Rahim. The screen agent is ported from
-Freefall (MIT, [licence](scripts/licenses/screen-agent-LICENSE.txt)). Speech runs on
+File search is built on [DigUp](https://github.com/ARahim3/DigUp) by Abdur Rahim. Speech runs on
 [FluidAudio](https://github.com/FluidInference/FluidAudio) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 Full notices are in [Acknowledgements](Resources/Acknowledgements.txt).
 
