@@ -1,0 +1,98 @@
+# Runs the tests on every pull request, and on main after a merge: the Mac app's, the Windows app's, and the parts both
+# share. For anyone's pull request, so nothing here has a secret: it can read the code and nothing else, and it builds
+# no installer (mac.yml and windows.yml do, for releases). A pull request from someone outside the project runs once
+# the maintainer approves it.
+name: Tests
+
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "updates/**", "scripts/release-notes/**", "funding.json"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "updates/**", "scripts/release-notes/**", "funding.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request stops the run of the one before.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          swift --version
+      # llama.cpp is built once per version of its build script (build-llama.sh does nothing when it's there).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Vendor/llama
+          key: llama-mac-${{ hashFiles('scripts/build-llama.sh', 'scripts/llama.cpp-no-logits.patch') }}
+      - name: llama.cpp
+        run: scripts/build-llama.sh
+      - name: Build the app and the tests
+        run: swift build --build-tests
+      - name: Test
+        run: swift test --skip-build
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            shell/src-tauri/target
+          key: windows-tests-${{ hashFiles('shell/src-tauri/Cargo.lock') }}
+          restore-keys: windows-tests-
+      - name: Speech runtime
+        run: scripts/fetch-speech-runtime.sh
+      - name: Test
+        run: |
+          # MSVC's tools before Git's: Git's /usr/bin/link (coreutils) would stand in for link.exe.
+          export PATH="$(dirname "$(command -v cl)"):$PATH"
+          cd shell/src-tauri
+          cargo test --locked
+
+  # The agent's brain, its safety checks and the protocol, in Rust: the same code on every system.
+  shared:
+    name: Shared
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            shell/starling/clients/target
+          key: shared-tests-${{ hashFiles('shell/starling/clients/Cargo.lock') }}
+          restore-keys: shared-tests-
+      - name: Test
+        working-directory: shell/starling/clients
+        run: >-
+          cargo test --locked -p starling-gate -p starling-pycompat -p starling-lines -p starling-brain
+          -p starling-protocol -p starling-client-core

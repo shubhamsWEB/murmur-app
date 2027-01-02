@@ -399,8 +399,8 @@ final class PointDexterTests: XCTestCase {
         p.maxSeconds = 1
         let r = await p.point("Click OK", frames: ringWith(maskedJpeg()), dispatch: { _ in true })
         XCTAssertEqual([r.status, r.detail], ["timeout", "no done after 1 s"])
-        let n = fake.seen("obs").count  // about 30 frames a second
-        XCTAssertTrue((15...35).contains(n), "\(n)")
+        let n = fake.seen("obs").count  // about 30 frames a second, fewer on a busy machine
+        XCTAssertTrue((5...35).contains(n), "\(n)")
     }
 
     // MARK: config

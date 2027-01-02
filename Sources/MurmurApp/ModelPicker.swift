@@ -21,7 +21,8 @@ struct ModelPicker: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Picker("", selection: Binding(get: { current }, set: choose)) {
+            // `set: choose` crashes Xcode 26.6's compiler (Swift 6.3.3).
+            Picker("", selection: Binding(get: { current }, set: { choose($0) })) {
                 ForEach(options) { option in
                     Text(option.id == fallback ? "\(option.name) (default)" : option.name).tag(option.id)
                 }

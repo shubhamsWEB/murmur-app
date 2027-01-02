@@ -20,6 +20,8 @@ Thanks for helping. Murmur has one maintainer, so small pull requests that do on
 
 ## Pull requests
 
+- The Mac, Windows and shared tests run on every pull request (`.github/workflows/tests.yml`). On your first ones, they
+  start once the maintainer approves the run.
 - One change per pull request. Say what changed, why, and how you tested it.
 - Murmur behaves the same on Mac and Windows. If you change a feature on one, say in the pull request whether the other
   needs the same change. Meeting files (Markdown and SRT) must come out byte for byte the same from both apps.

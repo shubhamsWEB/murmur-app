@@ -11,6 +11,9 @@ import XCTest
 @testable import StarlingBrain
 
 final class SafetyGateParityTests: XCTestCase {
+    /// Process-wide, and with Xcode 26 every test module runs in one process: another may have set it.
+    override func setUp() { STBrand.name = "" }
+
     typealias F = GateFixtures
     static let dir = "shell/starling/clients/brain/gate/tests/fixtures"
 

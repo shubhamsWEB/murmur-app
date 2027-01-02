@@ -119,6 +119,12 @@ async fn socks5_proxy(creds: Option<(&'static str, &'static str)>, refuse: bool)
                         c.read_exact(&mut h).await.unwrap();
                         String::from_utf8(h).unwrap()
                     }
+                    // localhost is ::1 first on some systems (GitHub's Linux).
+                    4 => {
+                        let mut a = [0u8; 16];
+                        c.read_exact(&mut a).await.unwrap();
+                        std::net::Ipv6Addr::from(a).to_string()
+                    }
                     _ => panic!("atyp {}", req[3]),
                 };
                 let mut p = [0u8; 2];
@@ -129,7 +135,7 @@ async fn socks5_proxy(creds: Option<(&'static str, &'static str)>, refuse: bool)
                     c.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await.unwrap();
                     return;
                 }
-                let mut up = TcpStream::connect((host.as_str(), port)).await.unwrap();
+                let mut up = TcpStream::connect((if host == "::1" { "127.0.0.1" } else { host.as_str() }, port)).await.unwrap();
                 c.write_all(&[5, 0, 0, 1, 127, 0, 0, 1, 0, 0]).await.unwrap();
                 let _ = tokio::io::copy_bidirectional(&mut c, &mut up).await;
             });
@@ -327,7 +333,7 @@ fn socks5_with_credentials_end_to_end() {
             .await
             .unwrap();
         let t = seen.lock().unwrap().target[1].clone();
-        assert!(t == ("127.0.0.1".to_string(), echo), "{t:?}");
+        assert!(["127.0.0.1", "::1"].contains(&t.0.as_str()) && t.1 == echo, "{t:?}");
         // NO_PROXY sends the host directly.
         set("NO_PROXY", "localhost");
         round_trip(&format!("ws://localhost:{echo}/x"), WsProxy::System)
