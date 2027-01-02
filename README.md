@@ -18,11 +18,7 @@ You talk, and it gets the task done across your apps. Open source, for Mac and W
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-<p align="center">
-  <a href="https://usemurmur.org/film/"><img src="docs/media/film-poster.jpg" width="760" alt="Watch the film: a day with Murmur, 1 minute 10 seconds"></a>
-  <br>
-  <sub><a href="https://usemurmur.org/film/">Watch a day with Murmur</a> (70 seconds)</sub>
-</p>
+https://github.com/user-attachments/assets/a6319dc6-49cc-407c-9516-26d16e22e90a
 
 ## What it does
 
