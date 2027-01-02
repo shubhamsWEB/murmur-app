@@ -12,7 +12,9 @@ GitHub issues are for bugs and feature requests only. For general questions, ple
 
 ## Documentation
 
-- [README](README.md) — install, usage and build instructions
+- [README](README.md) — what Murmur does and how to install it
+- [Using Murmur on the Mac](docs/using-murmur.md) and [Murmur for Windows](docs/windows.md)
+- [Build from source](docs/building.md)
 - [Contributing](CONTRIBUTING.md) — how to contribute
 - [Security policy](SECURITY.md) — how to report vulnerabilities privately
 

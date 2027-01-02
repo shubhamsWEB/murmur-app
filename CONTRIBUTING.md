@@ -13,10 +13,10 @@ Thanks for helping. Murmur has one maintainer, so small pull requests that do on
 
 ## Build and test
 
-- **Mac:** follow [Build from source](README.md#build-from-source) in the README. Run the tests with `swift test`
+- **Mac:** follow [Build from source](docs/building.md). Run the tests with `swift test`
   (or `swift test --filter VoiceKitTests` for the speech and meetings code).
 - **Windows:** the app is a Tauri shell in `shell/src-tauri`. Run its tests with `cargo test` from that folder. The
-  same README section covers the Windows build, including `scripts\windows-build.ps1` for building on a Windows PC.
+  same page covers the Windows build, including `scripts\windows-build.ps1` for building on a Windows PC.
 
 ## Pull requests
 
@@ -26,7 +26,7 @@ Thanks for helping. Murmur has one maintainer, so small pull requests that do on
 - Speech stays on the device by default. Anything that sends audio or text to an online service must be off until the
   user turns it on, and must say so where it's turned on.
 - New dependencies need a licence that allows Murmur to stay MIT. The Windows packaging script refuses GPL code (see
-  the README).
+  [Build from source](docs/building.md#windows)).
 - Don't commit API keys, recordings of other people, or personal files.
 
 By contributing, you agree that your work is released under the [MIT licence](LICENSE).
